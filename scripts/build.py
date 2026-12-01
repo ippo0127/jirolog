@@ -1241,11 +1241,147 @@ def list_late(s):
     return text, -max(vals.values())
 
 
+WEEK = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+
+
+def list_monday(s):
+    r = (s.get("hours") or {}).get("mon")
+    return (L("月", "Mon") + " " + fmt_ranges(r), 0) if r else None
+
+
+def list_holiday(s):
+    r = (s.get("hours") or {}).get("holiday")
+    return (L("祝", "Holidays") + " " + fmt_ranges(r), 0) if r else None
+
+
+def nobreak_span(r):
+    """その日の営業が1つの時間帯だけで、14時までに開いて17時以降まで続くなら (開店, 閉店)（分）。"""
+    if r and len(r) == 1:
+        a, b = toMin(r[0][0]), toMin(r[0][1])
+        if a <= 14 * 60 and b >= 17 * 60:
+            return a, b
+    return None
+
+
+def list_nobreak(s):
+    h = s.get("hours") or {}
+    vals = {d: nobreak_span(h.get(d)) for d in WEEK}
+    vals = {d: v for d, v in vals.items() if v}
+    if not vals:
+        return None
+    dash = L("〜", "–")
+    text = L("、", "; ").join(f"{days} {fmt_min(v[0])}{dash}{fmt_min(v[1])}" for days, v in day_groups(vals))
+    hol = nobreak_span(h.get("holiday"))
+    if hol:
+        text += L("、祝 ", "; holidays ") + f"{fmt_min(hol[0])}{dash}{fmt_min(hol[1])}"
+    return text, 0
+
+
+def store_links(items, p):
+    return L("・", ", ").join(f'<a href="{p}stores/{e(s["id"])}.html">{e(short_name(s))}</a>' for s in items)
+
+
+def holiday_notes(s):
+    """hours_notes のうち祝日についての項目（書き出し中の言語で）。"""
+    ja = s.get("hours_notes") or []
+    en = (tr_store(s).get("hours_notes") or []) if LANG == "en" else []
+    out = []
+    for i, item in enumerate(ja):
+        t = item.get("text") if isinstance(item, dict) else item
+        if expired(item) or "祝" not in (t or ""):
+            continue
+        if LANG == "en" and i < len(en):
+            x = en[i]
+            t = x.get("text") if isinstance(x, dict) else x
+        out.append(t)
+    return out
+
+
+def hol_label(d):
+    dd = dt.date.fromisoformat(d)
+    wd = WEEKDAY_KEYS[dd.weekday()]
+    name = HOLIDAYS[d] if LANG == "ja" else HOLIDAY_EN.get(HOLIDAYS[d], "public holiday")
+    return L(f"{dd.month}/{dd.day}（{DAY_JA[wd]}）{name}", f"{DAY_EN[wd]} {dd.day} {MONTH_EN[dd.month - 1]} ({name})")
+
+
+def season_links(p):
+    return L("・", ", ").join(f'<a href="{p}lists/{SEASON_KINDS[k]["slug"]}.html">{e(label(SEASON_KINDS[k]["short"]))}</a>' for k in season_kinds_built())
+
+
+def extra_monday(stores, ctx, p):
+    off = [s for s in stores if s.get("status") == "open" and (s.get("hours") or {}).get("mon") == []]
+    if not off:
+        return ""
+    return (f'<section class="block"><h2>{L(f"月曜が定休日の店（{len(off)}店）", f"Closed on Mondays ({len(off)})")}</h2>'
+            f'<p>{store_links(off, p)}</p>'
+            f'<p class="small muted">{L("月曜が祝日の日の営業は", "For Mondays that are public holidays, see ")}'
+            f'<a href="{p}lists/holiday.html">{L("祝日に営業している店", "shops open on public holidays")}</a>{L("を見てください。", ".")}</p></section>')
+
+
+def extra_holiday(stores, ctx, p):
+    today = TODAY.isoformat()
+    nxt = [d for d in sorted(HOLIDAYS) if d >= today][:4]
+    parts = []
+    if nxt:
+        seasons = season_links(p)
+        tip = (L("年末年始・GW・お盆は特別な予定になる店が多いので、", "Many shops change plans over the New Year, Golden Week and Obon: ") + seasons
+               + L("も見てください。", ".")) if seasons else ""
+        parts.append(f'<section class="block"><h2>{L("次の祝日", "Next public holidays")}</h2>'
+                     f'<p>{L(" · ", " · ").join(e(hol_label(d)) for d in nxt)}</p><p class="small muted">{tip}</p></section>')
+    act = [s for s in stores if s.get("status") == "open" and any((s.get("hours") or {}).get(d) for d in WEEK)]
+    varies = [s for s in act if (s.get("hours") or {}).get("holiday") is None]
+    if varies:
+        rows = "".join(f'<tr><th scope="row"><a href="{p}stores/{e(s["id"])}.html">{e(short_name(s))}</a></th>'
+                       f'<td>{e(" / ".join(holiday_notes(s)) or L("公式 X で告知", "Posted on X"))}</td><td>{e(closed_days(s))}</td></tr>'
+                       for s in sorted(varies, key=lambda s: (area_rank(area_of(s)), stores.index(s))))
+        parts.append(f'<section class="block"><h2>{L(f"祝日は日によって違う店（{len(varies)}店）", f"Varies by holiday ({len(varies)})")}</h2>'
+                     f'<p class="small">{L("祝日に開けるかどうかを、その都度、公式 X で知らせる店です。出かける前に確認してください。", "These shops decide each holiday and post it on X. Check before you go.")}</p>'
+                     f'<div class="table-scroll"><table class="area-table"><thead><tr><th>{L("店", "Shop")}</th><th>{L("祝日について", "On public holidays")}</th>'
+                     f'<th>{L("定休日", "Closed")}</th></tr></thead><tbody>{rows}</tbody></table></div></section>')
+    off = [s for s in act if (s.get("hours") or {}).get("holiday") == []]
+    if off:
+        parts.append(f'<section class="block"><h2>{L(f"祝日は休みの店（{len(off)}店）", f"Closed on public holidays ({len(off)})")}</h2><p>{store_links(off, p)}</p></section>')
+    return "".join(parts)
+
+
+def extra_nobreak(stores, ctx, p):
+    """通しではないが、昼の部が15時を過ぎても続く店（昼過ぎに食べたい人向け）。"""
+    hits = []
+    for s in stores:
+        if s.get("status") != "open" or list_nobreak(s):
+            continue
+        h = s.get("hours") or {}
+        vals = {d: fmt_ranges(h[d]) for d in WEEK if h.get(d) and toMin(h[d][0][0]) <= 13 * 60 and toMin(h[d][0][1]) > 15 * 60}
+        if vals:
+            hits.append((s, L("、", "; ").join(f"{days} {v}" for days, v in day_groups(vals))))
+    if not hits:
+        return ""
+    hits.sort(key=lambda x: (area_rank(area_of(x[0])), stores.index(x[0])))
+    rows = "".join(f'<tr><th scope="row"><a href="{p}stores/{e(s["id"])}.html">{e(short_name(s))}</a></th><td>{e(t)}</td><td>{e(closed_days(s))}</td></tr>'
+                   for s, t in hits)
+    return (f'<section class="block"><h2>{L(f"15時過ぎまで休まず営業する店（{len(hits)}店）", f"Open past 15:00 without a lunch break ({len(hits)})")}</h2>'
+            f'<p class="small">{L("昼の部が15時を過ぎても続く店です。夕方に一度閉まる店も含みます。", "Their lunch service runs past 15:00; some close before the evening.")}</p>'
+            f'<div class="table-scroll"><table class="area-table"><thead><tr><th>{L("店", "Shop")}</th><th>{L("営業時間（その曜日）", "Hours on those days")}</th>'
+            f'<th>{L("定休日", "Closed")}</th></tr></thead><tbody>{rows}</tbody></table></div></section>')
+
+
 LISTS = {
     "sunday": (list_sunday, ("日曜に営業しているラーメン二郎", "Ramen Jiro shops open on Sundays"), ("日曜の営業時間", "Sunday hours"),
                ("日曜に営業している直系ラーメン二郎の一覧です。日曜の営業時間（目安）と定休日を載せています。", "Official Ramen Jiro shops that open on Sundays, with their Sunday hours (approx.) and closing days.")),
+    "monday": (list_monday, ("月曜に営業しているラーメン二郎", "Ramen Jiro shops open on Mondays"), ("月曜の営業時間", "Monday hours"),
+               ("月曜に営業している直系ラーメン二郎の一覧です。月曜の営業時間（目安）と定休日を載せています。月曜が祝日の日は、祝日の営業になる店があります。",
+                "Official Ramen Jiro shops that open on Mondays, with their Monday hours (approx.) and closing days. When a Monday is a public holiday, some shops keep holiday hours instead."),
+               extra_monday),
+    "holiday": (list_holiday, ("祝日に営業しているラーメン二郎", "Ramen Jiro shops open on public holidays"), ("祝日の営業時間", "Holiday hours"),
+                ("祝日も営業している直系ラーメン二郎の一覧です。祝日の営業時間（目安）と定休日を載せています。祝日に開けるかどうかをその都度決める店も多いので、下にまとめています。",
+                 "Official Ramen Jiro shops that open on public holidays, with their holiday hours (approx.). Many other shops decide holiday by holiday; they are listed further down."),
+                extra_holiday),
     "morning": (list_morning, ("朝から食べられるラーメン二郎（11時前に開店）", "Ramen Jiro shops that open before 11:00"), ("朝の開店時刻", "Morning opening"),
                 ("11時より前に開店する直系ラーメン二郎の一覧です。開店の早い順に並べています。", "Official Ramen Jiro shops that open before 11:00, earliest first.")),
+    "no-break": (list_nobreak, ("昼休みなし（通し営業）のラーメン二郎", "Ramen Jiro shops open all afternoon (no midday break)"), ("通しで営業する日と時間", "Days and hours without a break"),
+                 ("昼の部と夜の部の間に休みを取らず、昼から夕方（17時以降）まで続けて営業している直系ラーメン二郎の一覧です。15〜17時ごろに食べたいときの目安にしてください。",
+                  "Official Ramen Jiro shops that stay open from lunchtime into the evening (past 17:00) without an afternoon break, handy if you want to eat around 15:00–17:00."),
+                 extra_nobreak),
     "late": (list_late, ("夜遅くまで営業しているラーメン二郎（20時以降も営業）", "Ramen Jiro shops open after 20:00"), ("閉店時刻（遅い日）", "Latest closing"),
              ("20時を過ぎても営業している直系ラーメン二郎の一覧です。閉店の遅い順に並べています。", "Official Ramen Jiro shops still open after 20:00, latest first.")),
 }
@@ -1253,15 +1389,21 @@ LISTS = {
 
 def list_links(p, skip=None):
     links = "".join(f'<a class="chip chip-link" href="{p}lists/{k}.html">{e(label(v[1]))}</a>' for k, v in LISTS.items() if k != skip)
-    if skip != "new-year" and shown_season():   # 年末年始の営業カレンダー（表示期間中だけ）
-        links = f'<a class="chip chip-link chip-season" href="{p}lists/new-year.html">{L("年末年始の営業", "New Year hours")}</a>' + links
-    return links
+    shown = shown_season()
+    now = season_kind(shown) if shown else None
+    front = ""
+    if now and SEASON_KINDS[now]["slug"] != skip:   # 表示期間中の季節（年末年始など）は先頭に目立たせる
+        front = f'<a class="chip chip-link chip-season" href="{p}lists/{SEASON_KINDS[now]["slug"]}.html">{e(label(SEASON_KINDS[now]["short"]))}</a>'
+    back = "".join(f'<a class="chip chip-link" href="{p}lists/{SEASON_KINDS[k]["slug"]}.html">{e(label(SEASON_KINDS[k]["short"]))}</a>'
+                   for k in season_kinds_built() if k != now and SEASON_KINDS[k]["slug"] != skip)
+    return front + links + back
 
 
 def page_list(site, stores, ctx, key):
-    fn, (title_ja, title_en), (col_ja, col_en), (intro_ja, intro_en) = LISTS[key]
+    fn, (title_ja, title_en), (col_ja, col_en), (intro_ja, intro_en), *rest = LISTS[key]
     pg = Page(f"lists/{key}.html")
     p = pg.p
+    extra = rest[0](stores, ctx, p) if rest else ""
     hits = []
     for i, s in enumerate(stores):
         if s.get("status") != "open":
@@ -1285,6 +1427,7 @@ def page_list(site, stores, ctx, key):
     <tbody>{rows}</tbody>
   </table></div>
 </section>
+{extra}
 <ul class="store-grid">{''.join(store_card(s, p) for _, _, _, s, _ in hits)}</ul>
 <section class="block" style="margin-top:20px">
   <h2>{L('ほかの条件・エリアで探す', 'More ways to browse')}</h2>
@@ -1299,6 +1442,56 @@ SEASONS = []   # main() が読み込む
 WEEKDAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]   # date.weekday() の順
 MONTH_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 DAY_NAMES = {"12-31": ("大晦日", "New Year's Eve"), "01-01": ("元日", "New Year's Day")}
+HOLIDAYS = {}  # data/holidays.json（main() が読み込む）
+HOLIDAY_EN = {"元日": "New Year's Day", "成人の日": "Coming of Age Day", "建国記念の日": "National Foundation Day",
+              "天皇誕生日": "Emperor's Birthday", "春分の日": "Vernal Equinox Day", "昭和の日": "Showa Day",
+              "憲法記念日": "Constitution Day", "みどりの日": "Greenery Day", "こどもの日": "Children's Day", "海の日": "Marine Day",
+              "山の日": "Mountain Day", "敬老の日": "Respect for the Aged Day", "秋分の日": "Autumnal Equinox Day",
+              "スポーツの日": "Sports Day", "文化の日": "Culture Day", "勤労感謝の日": "Labour Thanksgiving Day", "休日": "substitute holiday"}
+
+# 季節の種類ごとのページと文言（special_hours.json の seasons[].kind。書いていなければ年末年始）
+SEASON_KINDS = {
+    "newyear": {
+        "slug": "new-year",
+        "noun": ("年末年始", "New Year"),
+        "short": ("年末年始の営業", "New Year hours"),
+        "title": ("ラーメン二郎 年末年始の営業 {yrs}（直系全店カレンダー）", "Ramen Jiro New Year opening hours {yrs} (all shops)"),
+        "lead": ("直系ラーメン二郎の年末年始（{span}）の営業予定です。", "Opening plans of every official Ramen Jiro shop over the New Year holidays ({span})."),
+        "when": ("例年、12月中旬〜下旬に各店の公式 X で発表されます。", "Shops usually post their schedule on X in mid-to-late December. "),
+        "desc": ("直系ラーメン二郎全店の年末年始（{span}）の営業予定。大晦日・元日・三が日に開いている店を日付ごとにまとめています。",
+                 "New Year opening plans of every official Ramen Jiro shop ({span}): which shops open on New Year's Eve and the first days of January."),
+    },
+    "gw": {
+        "slug": "golden-week",
+        "noun": ("GW", "Golden Week"),
+        "short": ("GWの営業", "Golden Week hours"),
+        "title": ("ラーメン二郎 GW（ゴールデンウィーク）の営業 {yrs}（直系全店カレンダー）", "Ramen Jiro Golden Week opening hours {yrs} (all shops)"),
+        "lead": ("直系ラーメン二郎のゴールデンウィーク（{span}）の営業予定です。", "Opening plans of every official Ramen Jiro shop over Golden Week ({span})."),
+        "when": ("", ""),
+        "hint": ("ふだんの祝日の営業は「{link}」にまとめています。", "Usual public-holiday hours are on {link}."),
+        "desc": ("直系ラーメン二郎全店のゴールデンウィーク（{span}）の営業予定。祝日と連休中に開いている店を日付ごとにまとめています。",
+                 "Golden Week opening plans of every official Ramen Jiro shop ({span}): which shops open on each day of the holidays."),
+    },
+    "obon": {
+        "slug": "obon",
+        "noun": ("お盆", "Obon"),
+        "short": ("お盆の営業", "Obon hours"),
+        "title": ("ラーメン二郎 お盆の営業・夏休み {yrs}（直系全店カレンダー）", "Ramen Jiro Obon opening hours and summer breaks {yrs} (all shops)"),
+        "lead": ("直系ラーメン二郎のお盆（{span}）の営業予定と夏休みです。", "Opening plans and summer breaks of every official Ramen Jiro shop around Obon ({span})."),
+        "when": ("", ""),
+        "desc": ("直系ラーメン二郎全店のお盆（{span}）の営業予定と夏休み。お盆に開いている店を日付ごとにまとめています。",
+                 "Obon opening plans and summer breaks of every official Ramen Jiro shop ({span}), day by day."),
+    },
+}
+
+
+def season_kind(season):
+    return season.get("kind") or "newyear"
+
+
+def season_kinds_built():
+    """カレンダーのページを作る季節の種類（データがあるものだけ）。"""
+    return [k for k in SEASON_KINDS if any(season_kind(x) == k for x in SEASONS)]
 
 
 def season_dates(season, start="from", end="to"):
@@ -1312,8 +1505,9 @@ def shown_season():
     return next((x for x in SEASONS if x["show_from"] <= today <= x["show_to"]), None)
 
 
-def latest_season():
-    return max(SEASONS, key=lambda x: x["from"]) if SEASONS else None
+def latest_season(kind=None):
+    xs = [x for x in SEASONS if kind is None or season_kind(x) == kind]
+    return max(xs, key=lambda x: x["from"]) if xs else None
 
 
 def season_years(season):
@@ -1372,6 +1566,8 @@ def day_label(date):
     d = dt.date.fromisoformat(date)
     wd = WEEKDAY_KEYS[d.weekday()]
     name = DAY_NAMES.get(date[5:])
+    if not name and date in HOLIDAYS:
+        name = (HOLIDAYS[date], HOLIDAY_EN.get(HOLIDAYS[date], "public holiday"))
     text = L(f"{d.month}/{d.day}（{DAY_JA[wd]}）", f"{DAY_EN[wd]} {d.day} {MONTH_EN[d.month - 1]}")
     return text + (f" {label(name)}" if name else "")
 
@@ -1414,8 +1610,10 @@ def season_box(store, ctx, p):
     if not season or store.get("status") != "open":
         return ""
     ent = (season.get("stores") or {}).get(store["id"])
+    K = SEASON_KINDS[season_kind(season)]
     if not ent:
-        body = f'<p>{L("まだ発表されていません。例年、12月中旬〜下旬に公式 X で発表されます。分かりしだい載せます。", "Not announced yet. Shops usually post their schedule on X in mid-to-late December; we add it once it is out.")}</p>'
+        when_ja, when_en = K["when"]
+        body = f'<p>{L(f"まだ発表されていません。{when_ja}分かりしだい載せます。", f"Not announced yet. {when_en}We add it once it is out.")}</p>'
     else:
         hol = ctx["holidays"]
         partial = ent.get("partial")
@@ -1425,14 +1623,16 @@ def season_box(store, ctx, p):
         rest = (L("ほかの日はまだ分かりません", "Other days: not announced yet") if partial else L("ほかの日はふだんどおり", "Other days: usual hours")) + (f" · {e(note)}" if note else "")
         body = (f'<ul class="season-days">{items}</ul><p class="small">{rest}</p>'
                 f'<p class="small muted">{L("出典", "Source")}: {season_source(ent)}</p>')
-    head = L(f"年末年始の営業（{season_years(season)}）", f"New Year hours ({season_years(season)})")
+    yrs = season_years(season)
+    head = L(f"{K['noun'][0]}の営業（{yrs}）", f"{K['short'][1]} ({yrs})")
     return (f'<section class="block season-box"><div class="block-head"><h2>{e(head)}</h2>'
-            f'<a class="small" href="{p}lists/new-year.html">{L("全店のカレンダー", "All shops")} →</a></div>{body}</section>')
+            f'<a class="small" href="{p}lists/{K["slug"]}.html">{L("全店のカレンダー", "All shops")} →</a></div>{body}</section>')
 
 
-def page_newyear(site, stores, ctx):
-    season = latest_season()
-    pg = Page("lists/new-year.html")
+def page_season(site, stores, ctx, kind):
+    season = latest_season(kind)
+    K = SEASON_KINDS[kind]
+    pg = Page(f"lists/{K['slug']}.html")
     p, hol = pg.p, ctx["holidays"]
     shops = sorted((s for s in stores if s.get("status") == "open"), key=lambda s: (area_rank(area_of(s)), stores.index(s)))
     dates = season_dates(season)
@@ -1441,16 +1641,21 @@ def page_newyear(site, stores, ctx):
     full = sum(1 for s in announced if not ents[s["id"]].get("partial"))
     part = len(announced) - full
     yrs = season_years(season)
-    title = L(f"ラーメン二郎 年末年始の営業 {yrs}（直系全店カレンダー）", f"Ramen Jiro New Year opening hours {yrs} (all shops)")
+    title = L(K["title"][0].format(yrs=yrs), K["title"][1].format(yrs=yrs))
     d0, d1 = dt.date.fromisoformat(season["from"]), dt.date.fromisoformat(season["to"])
     span = L(f"{d0.month}月{d0.day}日〜{d1.month}月{d1.day}日", f"{d0.day} {MONTH_EN[d0.month - 1]} – {d1.day} {MONTH_EN[d1.month - 1]}")
     status = L(f"発表済み <strong>{full}</strong> 店" + (f" · 一部の日だけ判明 {part} 店" if part else "") + f"（全 {len(shops)} 店） · 最終更新 {e(season['checked'])}",
                f"Announced: <strong>{full}</strong>" + (f", partly known: {part}" if part else "") + f" (of {len(shops)} shops) · updated {e(season['checked'])}")
     notice = ""
     if TODAY.isoformat() > season["to"]:
-        notice = f'<p class="status-note">{L("このシーズンは終わりました。次の年末年始の予定は、発表されしだい載せます。", "This season is over. The next schedule will be added once it is announced.")}</p>'
+        noun_ja = K["noun"][0]
+        notice = f'<p class="status-note">{L(f"このシーズンは終わりました。次の{noun_ja}の予定は、発表されしだい載せます。", "This season is over. The next schedule will be added once it is announced.")}</p>'
     elif not announced:
-        notice = f'<p class="status-note">{L("まだ発表した店はありません。例年、12月中旬〜下旬に各店の公式 X で発表されます。発表されしだい載せます。", "No shop has announced its schedule yet. Shops usually post it on X in mid-to-late December; we add it as soon as it is out.")}</p>'
+        when_ja, when_en = K["when"]
+        notice = f'<p class="status-note">{L(f"まだ発表した店はありません。{when_ja}発表されしだい載せます。", f"No shop has announced its schedule yet. {when_en}We add it as soon as it is out.")}</p>'
+    if K.get("hint"):
+        link = f'<a href="{p}lists/holiday.html">{L("祝日に営業しているラーメン二郎", "shops open on public holidays")}</a>'
+        notice += f'<p class="small">{L(K["hint"][0], K["hint"][1]).format(link=link)}</p>'
 
     # 日付ごと: その日に開いている店（発表済みの店だけ。未発表の店は数だけ）
     usual = f' <span class="muted small">{L("（ふだんどおり）", "(usual hours)")}</span>'
@@ -1485,7 +1690,7 @@ def page_newyear(site, stores, ctx):
             rows.append(f'<tr class="cal-area"><th scope="rowgroup" colspan="{len(dates) + 1}">{e(area_label(cur))}</th></tr>')
         cells = "".join(cal_cell(*season_day(season, s, d, hol)) for d in dates)
         rows.append(f'<tr><th scope="row"><a href="{p}stores/{e(s["id"])}.html">{e(short_name(s))}</a></th>{cells}</tr>')
-    legend = L('<span class="c-sp">11–15</span> 年末年始の特別な営業 · <span class="c-norm">11–15</span> ふだんどおり · <span class="c-off">休</span> 休み · <span class="c-unk">?</span> 未発表・要確認',
+    legend = L(f'<span class="c-sp">11–15</span> {K["noun"][0]}の特別な営業 · <span class="c-norm">11–15</span> ふだんどおり · <span class="c-off">休</span> 休み · <span class="c-unk">?</span> 未発表・要確認',
                '<span class="c-sp">11–15</span> special hours · <span class="c-norm">11–15</span> usual hours · <span class="c-off">off</span> closed · <span class="c-unk">?</span> not announced / check')
 
     notes = "".join(f'<li><a href="{p}stores/{e(s["id"])}.html">{e(short_name(s))}</a>'
@@ -1512,10 +1717,10 @@ def page_newyear(site, stores, ctx):
   </table></div>
 </section>"""
     body = f"""
-<nav class="crumb" aria-label="{L('パンくず', 'Breadcrumb')}"><a href="{p}index.html">{L('ホーム', 'Home')}</a> › <a href="{p}stores/index.html">{L('店舗', 'Shops')}</a> › {L('年末年始の営業', 'New Year hours')}</nav>
+<nav class="crumb" aria-label="{L('パンくず', 'Breadcrumb')}"><a href="{p}index.html">{L('ホーム', 'Home')}</a> › <a href="{p}stores/index.html">{L('店舗', 'Shops')}</a> › {e(label(K['short']))}</nav>
 <h1 class="page-title">{e(title)}</h1>
-<p>{L(f'直系ラーメン二郎の年末年始（{span}）の営業予定です。各店の公式 X と直系二郎大好きマンの発信をもとに、発表されしだい更新します。営業時間は目安で、材料切れで早く終わることもあります。',
-      f'Opening plans of every official Ramen Jiro shop over the New Year holidays ({span}), from each shop’s posts on X and Jiro Daisuki Man’s updates. Hours are approximate; shops may close early when they run out.')}</p>
+<p>{L(K['lead'][0].format(span=span) + '各店の公式 X と直系二郎大好きマンの発信をもとに、発表されしだい更新します。営業時間は目安で、材料切れで早く終わることもあります。',
+      K['lead'][1].format(span=span) + ' Based on each shop’s posts on X and Jiro Daisuki Man’s updates. Hours are approximate; shops may close early when they run out.')}</p>
 <p class="small">{status}</p>
 {notice}
 {calendar if announced else ''}
@@ -1523,10 +1728,9 @@ def page_newyear(site, stores, ctx):
 {trend_html}
 <section class="block">
   <h2>{L('ほかの条件・エリアで探す', 'More ways to browse')}</h2>
-  <div class="chips">{list_links(p, 'new-year')}{''.join(f'<a class="chip chip-link" href="{p}areas/{sl}.html">{e(area_label(ar))}</a>' for ar, sl in ctx["area_pages"].items())}<a class="chip chip-link" href="{p}stores/index.html">{L('全店舗', 'All shops')}</a></div>
+  <div class="chips">{list_links(p, K['slug'])}{''.join(f'<a class="chip chip-link" href="{p}areas/{sl}.html">{e(area_label(ar))}</a>' for ar, sl in ctx["area_pages"].items())}<a class="chip chip-link" href="{p}stores/index.html">{L('全店舗', 'All shops')}</a></div>
 </section>"""
-    desc = L(f"直系ラーメン二郎全店の年末年始（{span}）の営業予定。大晦日・元日・三が日に開いている店を日付ごとにまとめています。",
-             f"New Year opening plans of every official Ramen Jiro shop ({span}): which shops open on New Year's Eve and the first days of January.")
+    desc = L(K["desc"][0].format(span=span), K["desc"][1].format(span=span))
     return pg, layout(site, pg, title=title, body=body, page="stores", description=desc, ad=True)
 
 
@@ -1562,7 +1766,9 @@ def page_index(site, stores, ctx):
     rs = ctx["ramenscene"].get("site", {})
     dml = (ctx["daisukiman"].get("profile") or {}).get("links") or {}
     rs_about = rs.get("about") if LANG == "ja" else TR.get("ramenscene_about")
-    season_btn = (f'<a class="btn btn-season" href="{p}lists/new-year.html">{L("年末年始の営業", "New Year hours")}</a>' if shown_season() else "")
+    shown = shown_season()
+    sk = SEASON_KINDS[season_kind(shown)] if shown else None
+    season_btn = (f'<a class="btn btn-season" href="{p}lists/{sk["slug"]}.html">{e(label(sk["short"]))}</a>' if sk else "")
     hero_h1 = L('<span class="hero-brand">二郎ログ</span>いま開いてる<em>二郎</em>は<span class="hero-count" data-open-count>—</span>店',
                 '<span class="hero-brand">Jiro Log</span><span class="hero-count" data-open-count>—</span> <em>Jiro</em> shops are open now')
     body = f"""
@@ -1659,7 +1865,7 @@ def page_stores(site, stores, ctx):
 <h1 class="page-title">{L('直系店舗一覧', 'Ramen Jiro shops')}</h1>
 <p>{L(f'直系ラーメン二郎の全 {len([s for s in active if s.get("status") != "upcoming"])} 店（休業中を含む）の営業時間・定休日・アクセスの一覧です。いま営業中・日曜営業・朝営業などで絞り込めます。店名を押すと、メニューや店ごとのルール、近くの直系も見られます。',
          f'All {len([s for s in active if s.get("status") != "upcoming"])} official Ramen Jiro shops with hours, closing days and access. Filter by open now, Sunday hours, morning or late opening, then open a shop for its menu and house rules.')}</p>
-<p class="small">{L('条件別の一覧', 'Lists')}: {" · ".join(f'<a href="{p}lists/{k}.html">{e(label(v[1]))}</a>' for k, v in LISTS.items())}</p>
+<p class="small">{L('条件別の一覧', 'Lists')}: {" · ".join([f'<a href="{p}lists/{k}.html">{e(label(v[1]))}</a>' for k, v in LISTS.items()] + [f'<a href="{p}lists/{SEASON_KINDS[k]["slug"]}.html">{e(label(SEASON_KINDS[k]["short"]))}</a>' for k in season_kinds_built()])}</p>
 <form class="filters" data-filters onsubmit="return false">
   <label class="f-search"><span class="sr">{L('店名で探す', 'Search')}</span><input type="search" name="q" placeholder="{L('店名・通称・駅で探す', 'Search by shop or station')}" autocomplete="off"></label>
   <label><span class="sr">{L('エリア', 'Area')}</span><select name="area"><option value="">{L('すべてのエリア', 'All areas')}</option>{opts}</select></label>
@@ -2187,6 +2393,8 @@ def main():
 
     geo = load("geo.json", {})
     holidays = load("holidays.json", {})
+    HOLIDAYS.clear()
+    HOLIDAYS.update(holidays)
     feeds = load("feeds.json", {}) or {}
     rs = load("ramenscene.json", {"articles": []})
     dm = load("daisukiman.json", {}) or {}
@@ -2234,8 +2442,8 @@ def main():
                  L("初めて直系ラーメン二郎に行く人向けの、食券からコール、食べ終わりまでの流れ。", "A step-by-step guide to your first Ramen Jiro: tickets, the topping call, and etiquette."), "guide.md"),
                 (page_md, "glossary", L("二郎用語集", "Jiro glossary"),
                  L("ニンニク・ヤサイ・アブラ・カラメ、ロット、宣告など二郎でよく使う言葉。", "What ninniku, yasai, abura, karame, lot and other Jiro words mean."), "glossary.md")]
-        if SEASONS:
-            jobs.append((page_newyear,))
+        for kind in season_kinds_built():
+            jobs.append((page_season, kind))
         if lang == "ja":   # プライバシーポリシーは日本語版だけ
             jobs.append((page_md, "privacy", "プライバシーポリシー", "二郎ログの広告・Cookie・外部サービスへの送信・お問い合わせについて。", "privacy.md", True))
         pages = [fn(site, stores, base, *args) for fn, *args in jobs]
@@ -2248,8 +2456,9 @@ def main():
             out.write_text(prettify_links(text), encoding="utf-8")
             written.append(pg.out)
             lastmod[pg.out] = next((s.get("checked") for s in stores if pg.path == f"stores/{s['id']}.html" and s.get("checked")), None)
-            if pg.path == "lists/new-year.html":
-                lastmod[pg.out] = latest_season()["checked"]
+            for kind in season_kinds_built():
+                if pg.path == f"lists/{SEASON_KINDS[kind]['slug']}.html":
+                    lastmod[pg.out] = latest_season(kind)["checked"]
         out404 = DIST / ("404.html" if lang == "ja" else "en/404.html")
         out404.write_text(prettify_links(page_404(site, stores, base)), encoding="utf-8")
     LANG = "ja"

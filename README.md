@@ -12,7 +12,7 @@ python3 scripts/build.py                  # data/ と content/ から dist/ を�
 python3 scripts/serve.py                  # http://localhost:8000 で確認（公開時と同じ URL の形で動く）
 ```
 
-公開先は https://jirolog.com/ （Cloudflare Pages のプロジェクト jirolog に独自ドメインとしてつないでいる。ドメインは Cloudflare Registrar で取得、毎年自動更新。古い https://jirolog.pages.dev/ は Bulk Redirects で jirolog.com へ 301 転送）。GitHub の `main` に push するたびに Cloudflare が次のビルドコマンドで作り直して公開する。毎朝 6:00（日本時間）にも `.github/workflows/daily-rebuild.yml` が Deploy hook を叩いて作り直す（新着の取り込みと期間限定メニューの自動非表示のため）。
+公開先は https://jirolog.com/ （Cloudflare Pages のプロジェクト jirolog に独自ドメインとしてつないでいる。ドメインは Cloudflare Registrar で取得、毎年自動更新。古い https://jirolog.pages.dev/ は `functions/_middleware.js` で jirolog.com へ 301 転送。マイログの引き継ぎのため、古い `/log` だけは `bridge.html` を通す。アカウントの Bulk Redirects は止めてある）。GitHub の `main` に push するたびに Cloudflare が次のビルドコマンドで作り直して公開する。毎朝 6:00（日本時間）にも `.github/workflows/daily-rebuild.yml` が Deploy hook を叩いて作り直す（新着の取り込みと期間限定メニューの自動非表示のため）。
 
 ```sh
 python3 scripts/fetch_holidays.py; python3 scripts/fetch_feeds.py; python3 scripts/build.py   # 出力先: dist
@@ -79,7 +79,7 @@ python3 scripts/fetch_holidays.py; python3 scripts/fetch_feeds.py; python3 scrip
 
 - **Google**：Search Console に登録済み（確認用タグは `data/site.json` の `google_site_verification`）。`sitemap.xml` を送信してある。
 - **Bing など**：`scripts/indexnow.py` が IndexNow で更新を知らせる（毎週月曜に自動。大きく変えたあとは `--all` で手動実行）。
-- **ページ**：各店のページは通称（〇〇二郎）入りのタイトルと、データから作る紹介文・構造化データ（店舗・パンくず）を持つ。エリア別（`areas/`）と条件別（`lists/`：日曜営業・朝・夜）の一覧ページもある。
+- **ページ**：各店のページは通称（〇〇二郎）入りのタイトルと、データから作る紹介文・構造化データ（店舗・パンくず）を持つ。エリア別（`areas/`）と条件別（`lists/`：日曜・月曜・祝日に営業、朝・昼休みなし・夜）の一覧ページと、年末年始・GW・お盆の営業カレンダーもある。
 - **シェア**：全ページの下にシェアボタン（端末の共有・X・LINE・URL コピー）。X などに貼ると `static/og/` の画像つきカードになる。店を追加したら `python3 scripts/make_og.py` で画像を作ってコミットする。
 - **ホーム画面に追加**：`static/manifest.webmanifest` とアイコンで、スマホのホーム画面からアプリのように開ける。
 
@@ -134,7 +134,7 @@ scripts/
 
 ## 年末年始などの特別営業
 
-`data/special_hours.json` に季節ごとに書きます。カレンダーのページは `lists/new-year`（毎年同じ URL）。
+`data/special_hours.json` に季節ごとに書きます。季節の種類は `kind` で決まり、`newyear`（年末年始。書かなければこれ）・`gw`（ゴールデンウィーク）・`obon`（お盆と夏休み）の3つ。カレンダーのページは種類ごとに `lists/new-year`・`lists/golden-week`・`lists/obon`（毎年同じ URL。その種類のいちばん新しい季節を出す）。種類ごとのページの文言は `scripts/build.py` の `SEASON_KINDS`。
 
 - `from`〜`to`: カレンダーに出す期間。`core_from`〜`core_to`: まだ発表していない店を「要確認」にする期間（ふだんの営業時間で「営業中」と出さないため）。`show_from`〜`show_to`: トップと店舗ページに案内を出す期間。
 - `stores.<店id>.days`: 日付ごとの営業。`[["11:00", "15:00"]]` は特別な営業時間、`[]` は休み、`null` は要確認、`"normal"` はふだんどおり。書かなかった日はふだんどおり。
@@ -142,7 +142,8 @@ scripts/
 - `note`（英訳は `note_en`）: 持ち帰り販売などの補足。`source`: 発表の出典（`label`・`url`・`date`）。
 - 「いま営業中」の判定は、ここに書いた日をふだんの営業時間より優先します。
 - 情報源は、直系二郎大好きマンの「明日営業しているラーメン二郎一覧」（例年12月下旬から毎日）と、各店の公式 X の告知（検索結果やプロフィールで見える範囲）。X の自動収集はしない。
-- 次の年末年始は `seasons` に新しい季節を足す。前の季節は消してよい。
+- 次の年は `seasons` に新しい季節を足す（例: `newyear-2027`・`gw-2028`・`obon-2028`）。前の季節は消してよい。
+- 発表を集める定期タスク: 年末年始は `jirolog-newyear-hours-dec`・`-jan`（季節の id `newyear-2026` を見ている。翌年分は季節を足すときにタスクの文面も直す）。
 
 ## 書き方の方針
 

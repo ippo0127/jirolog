@@ -2,6 +2,7 @@
  "seasons": [
   {
    "id": "newyear-2026",
+   "kind": "newyear",
    "name": "2026→2027 年末年始",
    "name_en": "New Year holidays 2026–27",
    "label": "年末年始",
@@ -27,6 +28,38 @@
      "date": "2025-01-02"
     }
    ],
+   "stores": {}
+  },
+  {
+   "id": "gw-2027",
+   "kind": "gw",
+   "name": "2027 ゴールデンウィーク",
+   "name_en": "Golden Week 2027",
+   "label": "GW",
+   "label_en": "Golden Week",
+   "from": "2027-04-29",
+   "to": "2027-05-07",
+   "core_from": "2027-05-03",
+   "core_to": "2027-05-05",
+   "show_from": "2027-04-15",
+   "show_to": "2027-05-09",
+   "checked": "2026-12-01",
+   "stores": {}
+  },
+  {
+   "id": "obon-2027",
+   "kind": "obon",
+   "name": "2027 お盆",
+   "name_en": "Obon 2027",
+   "label": "お盆",
+   "label_en": "Obon",
+   "from": "2027-08-09",
+   "to": "2027-08-22",
+   "core_from": "2027-08-13",
+   "core_to": "2027-08-16",
+   "show_from": "2027-07-25",
+   "show_to": "2027-08-23",
+   "checked": "2026-12-01",
    "stores": {}
   }
  ]

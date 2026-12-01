@@ -13,6 +13,7 @@ STATUSES = {"open", "temporarily_closed", "closed", "upcoming"}
 TIME = re.compile(r"^([01]\d|2\d|3[0-5]):[0-5]\d$")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 SEASON_KEYS = ["id", "name", "from", "to", "core_from", "core_to", "show_from", "show_to"]
+SEASON_KINDS = {"newyear", "gw", "obon"}   # 年末年始・ゴールデンウィーク・お盆
 REQUIRED = ["id", "name", "prefecture", "address", "status", "hours"]
 
 
@@ -81,6 +82,8 @@ def check_special(data, store_ids):
                 problems.append(f"{sid}: {k} がない")
             elif k != "id" and k != "name" and not DATE.match(season[k]):
                 problems.append(f"{sid}: {k} は YYYY-MM-DD で書く")
+        if season.get("kind", "newyear") not in SEASON_KINDS:
+            problems.append(f"{sid}: kind は {'・'.join(sorted(SEASON_KINDS))} のどれか（書かなければ newyear）")
         if season.get("from", "") > season.get("to", "") or season.get("core_from", "") > season.get("core_to", ""):
             problems.append(f"{sid}: 期間の始まりと終わりが逆")
         for store_id, ent in (season.get("stores") or {}).items():
