@@ -44,6 +44,25 @@
    "show_from": "2027-04-15",
    "show_to": "2027-05-09",
    "checked": "2026-12-01",
+   "trend": "GW中も多くの店は営業しますが、祝日は休む店が増えます。2026年は、祝日の4月29日（水）に営業したのは30店で、約3分の1の店が休みでした。平日の5月1日（金）は41店が営業しました（いずれも直系二郎大好きマン調べ）。祝日は昼だけ営業する店もあり、連休中に数日まとめて休む店もあります（2025年の越谷は5月3〜6日が休み）。直系二郎大好きマンは、GW中はおもに前日の夜に「明日営業している店」の一覧を出しています。今年も同じとは限りません。",
+   "trend_en": "Most shops stay open over Golden Week, but more of them close on the public holidays. In 2026, 30 shops opened on the 29 April holiday (about a third were closed), and 41 opened on Friday 1 May (both counts by Jiro Daisuki Man). Some shops serve lunch only on holidays, and some close for several days in a row (Koshigaya was closed 3–6 May 2025). During Golden Week, Jiro Daisuki Man usually posts the next day's list of open shops the evening before. This year may differ.",
+   "sources": [
+    {
+     "label": "直系二郎大好きマン（X）2026年4月29日に営業する店",
+     "url": "https://x.com/delicious2626/status/2049080431371538936",
+     "date": "2026-04-28"
+    },
+    {
+     "label": "直系二郎大好きマン（X）2026年5月1日に営業する店",
+     "url": "https://x.com/delicious2626/status/2050033264279294347",
+     "date": "2026-05-01"
+    },
+    {
+     "label": "ラーメン二郎越谷店（X）2025年5月3〜6日の休み",
+     "url": "https://x.com/ksgy26/status/1918055697025253823",
+     "date": "2025-05-02"
+    }
+   ],
    "stores": {}
   },
   {
@@ -60,6 +79,40 @@
    "show_from": "2027-07-25",
    "show_to": "2027-08-23",
    "checked": "2026-12-01",
+   "trend": "8月に数日〜1週間あまりの夏休みを取る店があり、時期はお盆の前・最中・後と店ごとに違います（2025年の池袋は8月4〜12日、2026年の小岩は8月16〜20日）。お盆の最中も営業する店は多く、2025年8月15日（金）に営業したのは31店でした（直系二郎大好きマンの一覧から数えたもの。小岩は持ち帰りのみ）。お盆のあと、9月にかけて夏休みを取る店もあります（2025年の生田は9月13日まで）。直系二郎大好きマンは、8月上旬に各店の夏休みをまとめた動画を出しています。今年も同じとは限りません。",
+   "trend_en": "Some shops take a summer break of a few days to just over a week in August, before, during or after Obon depending on the shop (Ikebukuro closed 4–12 Aug 2025; Koiwa closed 16–20 Aug 2026). Many shops stay open over Obon itself: 31 shops were open on Friday 15 Aug 2025 (counted from Jiro Daisuki Man's list; Koiwa was takeout only). Some take their break after Obon, running into September (Ikuta was closed until 13 Sep 2025). Jiro Daisuki Man posts a round-up video of the summer breaks in early August. This year may differ.",
+   "sources": [
+    {
+     "label": "直系二郎大好きマン（X）2025年8月15日に営業する店",
+     "url": "https://x.com/delicious2626/status/1955970424841625654",
+     "date": "2025-08-14"
+    },
+    {
+     "label": "直系二郎大好きマン（YouTube）2025年お盆休み情報まとめ",
+     "url": "https://www.youtube.com/shorts/vROCBTBXmP4",
+     "date": "2025-08-10"
+    },
+    {
+     "label": "直系二郎大好きマン（YouTube）2026年お盆休み・夏季休暇の営業情報",
+     "url": "https://www.youtube.com/shorts/9h6q-3N9q_0",
+     "date": "2026-08-08"
+    },
+    {
+     "label": "ラーメン二郎池袋店（X）2025年お盆休みのお知らせ",
+     "url": "https://x.com/ikejikabuji/status/1947821478537531773",
+     "date": "2025-07-23"
+    },
+    {
+     "label": "ラーメン二郎小岩店（X）2026年お盆期間の営業カレンダー",
+     "url": "https://x.com/koiwajiro/status/2087447747649843420",
+     "date": "2026-08-12"
+    },
+    {
+     "label": "ラーメン二郎生田駅前店（X）2025年夏季休業明けの営業再開",
+     "url": "https://x.com/ikuta_jiro/status/1967013974735810570",
+     "date": "2025-09-14"
+    }
+   ],
    "stores": {}
   }
  ]

@@ -1468,7 +1468,7 @@ SEASON_KINDS = {
         "title": ("ラーメン二郎 GW（ゴールデンウィーク）の営業 {yrs}（直系全店カレンダー）", "Ramen Jiro Golden Week opening hours {yrs} (all shops)"),
         "lead": ("直系ラーメン二郎のゴールデンウィーク（{span}）の営業予定です。", "Opening plans of every official Ramen Jiro shop over Golden Week ({span})."),
         "when": ("", ""),
-        "hint": ("ふだんの祝日の営業は「{link}」にまとめています。", "Usual public-holiday hours are on {link}."),
+        "hint": ("ふだんの祝日の営業は「{link}」にまとめています。", "For usual public-holiday hours, see {link}."),
         "desc": ("直系ラーメン二郎全店のゴールデンウィーク（{span}）の営業予定。祝日と連休中に開いている店を日付ごとにまとめています。",
                  "Golden Week opening plans of every official Ramen Jiro shop ({span}): which shops open on each day of the holidays."),
     },
@@ -1478,7 +1478,7 @@ SEASON_KINDS = {
         "short": ("お盆の営業", "Obon hours"),
         "title": ("ラーメン二郎 お盆の営業・夏休み {yrs}（直系全店カレンダー）", "Ramen Jiro Obon opening hours and summer breaks {yrs} (all shops)"),
         "lead": ("直系ラーメン二郎のお盆（{span}）の営業予定と夏休みです。", "Opening plans and summer breaks of every official Ramen Jiro shop around Obon ({span})."),
-        "when": ("", ""),
+        "when": ("例年、7月下旬〜8月中旬に各店の公式 X で発表されます。", "Shops usually post their plans on X between late July and mid-August. "),
         "desc": ("直系ラーメン二郎全店のお盆（{span}）の営業予定と夏休み。お盆に開いている店を日付ごとにまとめています。",
                  "Obon opening plans and summer breaks of every official Ramen Jiro shop ({span}), day by day."),
     },
@@ -1654,7 +1654,7 @@ def page_season(site, stores, ctx, kind):
         when_ja, when_en = K["when"]
         notice = f'<p class="status-note">{L(f"まだ発表した店はありません。{when_ja}発表されしだい載せます。", f"No shop has announced its schedule yet. {when_en}We add it as soon as it is out.")}</p>'
     if K.get("hint"):
-        link = f'<a href="{p}lists/holiday.html">{L("祝日に営業しているラーメン二郎", "shops open on public holidays")}</a>'
+        link = f'<a href="{p}lists/holiday.html">{L("祝日に営業しているラーメン二郎", "Ramen Jiro shops open on public holidays")}</a>'
         notice += f'<p class="small">{L(K["hint"][0], K["hint"][1]).format(link=link)}</p>'
 
     # 日付ごと: その日に開いている店（発表済みの店だけ。未発表の店は数だけ）
