@@ -1218,9 +1218,17 @@ def day_groups(values):
     return [(lab[a] if a == b else lab[a] + L("〜", "–") + lab[b], v) for a, b, v in (g for g in out if g)]
 
 
-def list_sunday(s):
-    r = (s.get("hours") or {}).get("sun")
-    return (L("日", "Sun") + " " + fmt_ranges(r), 0) if r else None
+DAY_FULL = {"mon": ("月曜", "Monday"), "tue": ("火曜", "Tuesday"), "wed": ("水曜", "Wednesday"), "thu": ("木曜", "Thursday"),
+            "fri": ("金曜", "Friday"), "sat": ("土曜", "Saturday"), "sun": ("日曜", "Sunday")}
+DAY_SLUG = {"mon": "monday", "tue": "tuesday", "wed": "wednesday", "thu": "thursday", "fri": "friday", "sat": "saturday", "sun": "sunday"}
+
+
+def list_day(day):
+    """その曜日に営業している店（一覧の1行: 「月 11:00〜14:00 / 17:00〜21:00」）。"""
+    def fn(s):
+        r = (s.get("hours") or {}).get(day)
+        return (L(DAY_JA[day], DAY_EN[day]) + " " + fmt_ranges(r), 0) if r else None
+    return fn
 
 
 def list_morning(s):
@@ -1242,11 +1250,6 @@ def list_late(s):
 
 
 WEEK = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
-
-
-def list_monday(s):
-    r = (s.get("hours") or {}).get("mon")
-    return (L("月", "Mon") + " " + fmt_ranges(r), 0) if r else None
 
 
 def list_holiday(s):
@@ -1308,14 +1311,19 @@ def season_links(p):
     return L("・", ", ").join(f'<a href="{p}lists/{SEASON_KINDS[k]["slug"]}.html">{e(label(SEASON_KINDS[k]["short"]))}</a>' for k in season_kinds_built())
 
 
-def extra_monday(stores, ctx, p):
-    off = [s for s in stores if s.get("status") == "open" and (s.get("hours") or {}).get("mon") == []]
-    if not off:
-        return ""
-    return (f'<section class="block"><h2>{L(f"月曜が定休日の店（{len(off)}店）", f"Closed on Mondays ({len(off)})")}</h2>'
-            f'<p>{store_links(off, p)}</p>'
-            f'<p class="small muted">{L("月曜が祝日の日の営業は", "For Mondays that are public holidays, see ")}'
-            f'<a href="{p}lists/holiday.html">{L("祝日に営業している店", "shops open on public holidays")}</a>{L("を見てください。", ".")}</p></section>')
+def extra_day(day):
+    """曜日の一覧の補足: その曜日が定休日の店と、祝日に当たったときの案内。"""
+    ja, en = DAY_FULL[day]
+
+    def fn(stores, ctx, p):
+        off = [s for s in stores if s.get("status") == "open" and (s.get("hours") or {}).get(day) == []]
+        if not off:
+            return ""
+        return (f'<section class="block"><h2>{L(f"{ja}が定休日の店（{len(off)}店）", f"Closed on {en}s ({len(off)})")}</h2>'
+                f'<p>{store_links(off, p)}</p>'
+                f'<p class="small muted">{L(f"{ja}が祝日の日の営業は", f"For {en}s that are public holidays, see ")}'
+                f'<a href="{p}lists/holiday.html">{L("祝日に営業している店", "shops open on public holidays")}</a>{L("を見てください。", ".")}</p></section>')
+    return fn
 
 
 def extra_holiday(stores, ctx, p):
@@ -1366,12 +1374,14 @@ def extra_nobreak(stores, ctx, p):
 
 
 LISTS = {
-    "sunday": (list_sunday, ("日曜に営業しているラーメン二郎", "Ramen Jiro shops open on Sundays"), ("日曜の営業時間", "Sunday hours"),
-               ("日曜に営業している直系ラーメン二郎の一覧です。日曜の営業時間（目安）と定休日を載せています。", "Official Ramen Jiro shops that open on Sundays, with their Sunday hours (approx.) and closing days.")),
-    "monday": (list_monday, ("月曜に営業しているラーメン二郎", "Ramen Jiro shops open on Mondays"), ("月曜の営業時間", "Monday hours"),
-               ("月曜に営業している直系ラーメン二郎の一覧です。月曜の営業時間（目安）と定休日を載せています。月曜が祝日の日は、祝日の営業になる店があります。",
-                "Official Ramen Jiro shops that open on Mondays, with their Monday hours (approx.) and closing days. When a Monday is a public holiday, some shops keep holiday hours instead."),
-               extra_monday),
+    DAY_SLUG[d]: (list_day(d), (f"{DAY_FULL[d][0]}に営業しているラーメン二郎", f"Ramen Jiro shops open on {DAY_FULL[d][1]}s"),
+                  (f"{DAY_FULL[d][0]}の営業時間", f"{DAY_FULL[d][1]} hours"),
+                  (f"{DAY_FULL[d][0]}に営業している直系ラーメン二郎の一覧です。{DAY_FULL[d][0]}の営業時間（目安）と定休日を載せています。{DAY_FULL[d][0]}が祝日の日は、祝日の営業になる店があります。",
+                   f"Official Ramen Jiro shops that open on {DAY_FULL[d][1]}s, with their {DAY_FULL[d][1]} hours (approx.) and closing days. When a {DAY_FULL[d][1]} is a public holiday, some shops keep holiday hours instead."),
+                  extra_day(d))
+    for d in WEEK
+}
+LISTS.update({
     "holiday": (list_holiday, ("祝日に営業しているラーメン二郎", "Ramen Jiro shops open on public holidays"), ("祝日の営業時間", "Holiday hours"),
                 ("祝日も営業している直系ラーメン二郎の一覧です。祝日の営業時間（目安）と定休日を載せています。祝日に開けるかどうかをその都度決める店も多いので、下にまとめています。",
                  "Official Ramen Jiro shops that open on public holidays, with their holiday hours (approx.). Many other shops decide holiday by holiday; they are listed further down."),
@@ -1384,11 +1394,14 @@ LISTS = {
                  extra_nobreak),
     "late": (list_late, ("夜遅くまで営業しているラーメン二郎（20時以降も営業）", "Ramen Jiro shops open after 20:00"), ("閉店時刻（遅い日）", "Latest closing"),
              ("20時を過ぎても営業している直系ラーメン二郎の一覧です。閉店の遅い順に並べています。", "Official Ramen Jiro shops still open after 20:00, latest first.")),
-}
+})
 
 
 def list_links(p, skip=None):
-    links = "".join(f'<a class="chip chip-link" href="{p}lists/{k}.html">{e(label(v[1]))}</a>' for k, v in LISTS.items() if k != skip)
+    days = "".join(f'<a class="chip chip-link" href="{p}lists/{DAY_SLUG[d]}.html">{e(L(DAY_FULL[d][0] + "に営業", "Open " + DAY_FULL[d][1] + "s"))}</a>'
+                   for d in WEEK if DAY_SLUG[d] != skip)
+    links = days + "".join(f'<a class="chip chip-link" href="{p}lists/{k}.html">{e(label(v[1]))}</a>'
+                           for k, v in LISTS.items() if k != skip and k not in DAY_SLUG.values())
     shown = shown_season()
     now = season_kind(shown) if shown else None
     front = ""
@@ -1865,7 +1878,8 @@ def page_stores(site, stores, ctx):
 <h1 class="page-title">{L('直系店舗一覧', 'Ramen Jiro shops')}</h1>
 <p>{L(f'直系ラーメン二郎の全 {len([s for s in active if s.get("status") != "upcoming"])} 店（休業中を含む）の営業時間・定休日・アクセスの一覧です。いま営業中・日曜営業・朝営業などで絞り込めます。店名を押すと、メニューや店ごとのルール、近くの直系も見られます。',
          f'All {len([s for s in active if s.get("status") != "upcoming"])} official Ramen Jiro shops with hours, closing days and access. Filter by open now, Sunday hours, morning or late opening, then open a shop for its menu and house rules.')}</p>
-<p class="small">{L('条件別の一覧', 'Lists')}: {" · ".join([f'<a href="{p}lists/{k}.html">{e(label(v[1]))}</a>' for k, v in LISTS.items()] + [f'<a href="{p}lists/{SEASON_KINDS[k]["slug"]}.html">{e(label(SEASON_KINDS[k]["short"]))}</a>' for k in season_kinds_built()])}</p>
+<p class="small">{L('条件別の一覧', 'Lists')}: {" · ".join([f'<a href="{p}lists/{k}.html">{e(label(v[1]))}</a>' for k, v in LISTS.items() if k not in DAY_SLUG.values()] + [f'<a href="{p}lists/{SEASON_KINDS[k]["slug"]}.html">{e(label(SEASON_KINDS[k]["short"]))}</a>' for k in season_kinds_built()])}<br>
+{L('曜日別', 'By day')}: {L("・", " · ").join(f'<a href="{p}lists/{DAY_SLUG[d]}.html">{e(L(DAY_FULL[d][0] + "に営業", DAY_FULL[d][1]))}</a>' for d in WEEK)}</p>
 <form class="filters" data-filters onsubmit="return false">
   <label class="f-search"><span class="sr">{L('店名で探す', 'Search')}</span><input type="search" name="q" placeholder="{L('店名・通称・駅で探す', 'Search by shop or station')}" autocomplete="off"></label>
   <label><span class="sr">{L('エリア', 'Area')}</span><select name="area"><option value="">{L('すべてのエリア', 'All areas')}</option>{opts}</select></label>
