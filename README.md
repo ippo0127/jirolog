@@ -12,7 +12,7 @@ python3 scripts/build.py                  # data/ と content/ から dist/ を�
 python3 scripts/serve.py                  # http://localhost:8000 で確認（公開時と同じ URL の形で動く）
 ```
 
-公開先は https://jirolog.com/ （Cloudflare Pages のプロジェクト jirolog に独自ドメインとしてつないでいる。ドメインは Cloudflare Registrar で取得、毎年自動更新。古い https://jirolog.pages.dev/ は `functions/_middleware.js` で jirolog.com へ 301 転送。マイログの引き継ぎのため、古い `/log` だけは `bridge.html` を通す。アカウントの Bulk Redirects は止めてある）。GitHub の `main` に push するたびに Cloudflare が次のビルドコマンドで作り直して公開する。毎朝 6:00（日本時間）にも `.github/workflows/daily-rebuild.yml` が Deploy hook を叩いて作り直す（新着の取り込みと期間限定メニューの自動非表示のため）。
+公開先は https://jirolog.com/ （Cloudflare Pages のプロジェクト jirolog に独自ドメインとしてつないでいる。ドメインは Cloudflare Registrar で取得、毎年自動更新。古い https://jirolog.pages.dev/ は `functions/_middleware.js` で jirolog.com へ 301 転送。マイログの引き継ぎのため、古い `/log` だけは `bridge.html` を通す。アカウントの Bulk Redirects は止めてある）。GitHub の `main` に push するたびに Cloudflare が次のビルドコマンドで作り直して公開する。毎朝 5:41（日本時間）にも `.github/workflows/daily-rebuild.yml` が Deploy hook を叩いて作り直す（GitHub の定期実行は毎時0分に混んで何時間も遅れるので、半端な分にしている）（新着の取り込みと期間限定メニューの自動非表示のため）。
 
 ```sh
 python3 scripts/fetch_holidays.py; python3 scripts/fetch_feeds.py; python3 scripts/build.py   # 出力先: dist

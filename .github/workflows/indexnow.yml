@@ -5,7 +5,7 @@ name: IndexNow (weekly)
 
 on:
   schedule:
-    - cron: "0 22 * * 0" # 毎週月曜 7:00 JST
+    - cron: "53 21 * * 0" # 毎週月曜 6:53 JST（毎時0分は混むので避ける）
   workflow_dispatch:
 
 permissions:

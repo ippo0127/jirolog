@@ -7,7 +7,7 @@ name: Daily rebuild (Cloudflare Pages)
 
 on:
   schedule:
-    - cron: "0 21 * * *" # 毎朝 6:00 JST
+    - cron: "41 20 * * *" # 毎朝 5:41 JST（毎時0分は GitHub が混んで何時間も遅れるので避ける）
   workflow_dispatch:
 
 permissions: {}
