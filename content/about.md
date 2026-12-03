@@ -16,6 +16,7 @@
 
 - [ラーメンシーン](https://ramen-scene.com)：二郎を中心にしたラーメン情報サイト。各店のページから記事にリンクしています。
 - 直系二郎大好きマン（[Instagram](https://www.instagram.com/delicious26261126/) · [X](https://x.com/delicious2626) · [YouTube](https://www.youtube.com/channel/UCnblzHDvdCnrvx2hgaq8bpw)）：直系二郎を食べ続けている発信者。各店のページから動画や投稿にリンクしています。
+- SUSURU TV.（[YouTube](https://www.youtube.com/channel/UCXcjvt8cOfwtcqaMeE7-hqA)）：毎日ラーメン店を紹介している YouTube チャンネル。新店や営業の動きを確かめるのに使っています。
 - 各店の公式 X・公式サイト、ラーメンデータベース、食べログ、店舗情報のまとめサイト。各店のページの「情報源」に、使ったページと日付を載せています。
 
 ## 注意
