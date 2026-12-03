@@ -1066,7 +1066,8 @@ def page_store(site, store, ctx):
     head_extra += store_jsonld(site, store, pg, geo) + breadcrumb_jsonld(site, store)
     desc = clip(intro, L(120, 160))
     og = f"assets/og/stores/{sid}.png" if (STATIC / "og" / "stores" / f"{sid}.png").exists() else None
-    return pg, layout(site, pg, title=title, body=body, page="stores", description=desc, scripts=scripts, head_extra=head_extra, ad=True, og_image=og)
+    return pg, layout(site, pg, title=title, body=body, page="stores", description=desc, scripts=scripts, head_extra=head_extra, ad=True, og_image=og,
+                      noindex=superseded(store, ctx["by_id"]))
 
 
 SCHEMA_DAYS = {"mon": "Monday", "tue": "Tuesday", "wed": "Wednesday", "thu": "Thursday", "fri": "Friday", "sat": "Saturday", "sun": "Sunday"}
@@ -1074,6 +1075,19 @@ SCHEMA_DAYS = {"mon": "Monday", "tue": "Tuesday", "wed": "Wednesday", "thu": "Th
 
 def jsonld(obj):
     return '<script type="application/ld+json">' + json.dumps(obj, ensure_ascii=False).replace("</", "<\\/") + "</script>"
+
+
+def city_key(store):
+    """市区町村（言語によらない比較用）。"""
+    m = re.match(r"^(東京都|北海道|(?:京都|大阪)府|.{2,3}県)(.+?[市区町村郡])", store.get("address") or "")
+    return (m.group(1) + m.group(2)) if m else ""
+
+
+def superseded(store, by_id):
+    """移転・改名して、同じ市区町村に後継の店がある閉店店舗。
+    店名の検索で後継の店のページと競合するので、検索結果には出さない（ページは残し、後継の店へ案内する）。"""
+    succ = by_id.get(store.get("successor_id") or "")
+    return store.get("status") == "closed" and succ is not None and city_key(store) != "" and city_key(store) == city_key(succ)
 
 
 def store_jsonld(site, store, pg, geo):
@@ -1092,8 +1106,11 @@ def store_jsonld(site, store, pg, geo):
     obj = {"@context": "https://schema.org", "@type": "Restaurant", "name": full_name(store), "url": url,
            "servesCuisine": L("ラーメン", "Ramen"),
            "address": {"@type": "PostalAddress", "streetAddress": store.get("address"), "addressRegion": store.get("prefecture"), "addressCountry": "JP"}}
+    alias = search_alias(store)
     if LANG == "en":
-        obj["alternateName"] = store["name"]
+        obj["alternateName"] = [store["name"]] + ([alias] if alias else [])
+    elif alias:
+        obj["alternateName"] = alias
     if geo.get("lat"):
         obj["geo"] = {"@type": "GeoCoordinates", "latitude": geo["lat"], "longitude": geo["lng"]}
     if hours and store.get("status") == "open":
@@ -2493,6 +2510,9 @@ def main():
         b = site["base_url"].rstrip("/")
         today = TODAY.isoformat()
         noindex = {"u/index.html", "ranking.html", "en/u/index.html", "en/ranking.html"}
+        for s in stores:   # 移転前の店舗（後継の店と競合するので検索に出さない）
+            if superseded(s, ctx["by_id"]):
+                noindex |= {f"stores/{s['id']}.html", f"en/stores/{s['id']}.html"}
         urls = "".join(f"<url><loc>{e(b + '/' + pretty(path))}</loc><lastmod>{lastmod.get(path) or today}</lastmod></url>" for path in written if path not in noindex)
         (DIST / "sitemap.xml").write_text(
             f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n', encoding="utf-8")
