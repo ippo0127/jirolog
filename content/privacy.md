@@ -4,7 +4,7 @@
 
 ## 広告について
 
-このサイトの日本語ページでは、第三者配信の広告サービス **Google AdSense** を利用しています。英語ページには広告を載せていません。
+このサイトでは、第三者配信の広告サービス **Google AdSense** を利用しています（日本語ページ・英語ページとも）。
 
 - Google などの広告配信事業者は、Cookie を使って、閲覧者がこのサイトや他のサイトを過去に訪れたときの情報をもとに広告を表示することがあります。
 - Google が広告 Cookie を使うことで、Google やそのパートナーは、このサイトや他のサイトへのアクセス情報にもとづいて広告を表示できます。
@@ -17,7 +17,7 @@
 
 ページを表示したときなどに、閲覧者のブラウザから次の外部サービスへ情報（IP アドレス、ブラウザの種類、見ているページの URL など）が送られます。
 
-- **Google AdSense**（Google LLC）：広告の表示と効果の測定。日本語ページのみ。[プライバシーポリシー](https://policies.google.com/privacy)
+- **Google AdSense**（Google LLC）：広告の表示と効果の測定。[プライバシーポリシー](https://policies.google.com/privacy)
 - **Google Fonts**（Google LLC）：文字の表示に使うフォントの読み込み。[プライバシーポリシー](https://policies.google.com/privacy)
 - **Cloudflare**（Cloudflare, Inc.）：このサイトの配信、誤りの報告の受け付け、来てくれた人の数の集計。[プライバシーポリシー](https://www.cloudflare.com/privacypolicy/)
 - **unpkg** と **国土地理院**：地図ページで、地図の部品と地図画像の読み込み。

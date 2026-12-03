@@ -353,11 +353,11 @@ def layout(site, pg, *, title, body, page="", description="", scripts=(), head_e
                          f'<link rel="alternate" hreflang="x-default" href="{e(base + pretty(pg.path))}">'))
     other_lang = (f'<a class="lang-switch" href="{e(other)}" hreflang="en" lang="en">EN</a>' if LANG == "ja"
                   else f'<a class="lang-switch" href="{e(other)}" hreflang="ja" lang="ja">日本語</a>')
-    # 広告は日本語ページだけ（英語ページには載せない）
-    client = site.get("adsense_client") if LANG == "ja" else ""
+    # 広告は日本語・英語の両方のページに載せる（広告の枠の見出しも言語に合わせる）
+    client = site.get("adsense_client") or ""
     ad_script = (f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={e(client)}" crossorigin="anonymous"></script>'
                  if client else "")
-    ad_unit = (f'<aside class="ad-slot" aria-label="広告"><p class="ad-label">広告</p>'
+    ad_unit = (f'<aside class="ad-slot" aria-label="{L("広告", "Advertisement")}"><p class="ad-label">{L("広告", "Ad")}</p>'
                f'<ins class="adsbygoogle" style="display:block" data-ad-client="{e(client)}" data-ad-slot="{e(site["adsense_slot"])}" '
                f'data-ad-format="auto" data-full-width-responsive="true"></ins>'
                f'<script>(adsbygoogle = window.adsbygoogle || []).push({{}});</script></aside>'
@@ -746,18 +746,57 @@ def store_tips(sid, ctx):
     return out
 
 
+NOODLE_RE = re.compile(r"(麺|量).*?\d+(?:〜\d+)?\s*g|\d+(?:〜\d+)?\s*g.*?(麺|量)")
+
+
+def split_noodle(store):
+    """features から麺量の目安（グラム数の書いてあるもの）を1つ取り出す → (麺量の文, 残りの features)。書き出し中の言語で。"""
+    ja = store.get("features") or []
+    en = (tr_store(store).get("features") or []) if LANG == "en" else []
+    noodle, rest = None, []
+    for i, item in enumerate(ja):
+        if expired(item):
+            continue
+        t_ja = item.get("text") if isinstance(item, dict) else item
+        t = t_ja
+        if LANG == "en" and i < len(en):
+            x = en[i]
+            t = x.get("text") if isinstance(x, dict) else x
+        if noodle is None and NOODLE_RE.search(t_ja or ""):
+            noodle = t
+        else:
+            rest.append(t)
+    return noodle, rest
+
+
+def days_off_links(store, p):
+    """定休日（曜日・祝日）に行ける店の一覧へのリンク。"""
+    h = store.get("hours") or {}
+    links = [f'<a href="{p}lists/{DAY_SLUG[d]}.html">{e(L(DAY_FULL[d][0] + "に営業している店", "open on " + DAY_FULL[d][1] + "s"))}</a>'
+             for d in WEEK if h.get(d) == []]
+    if h.get("holiday") is None or h.get("holiday") == []:
+        links.append(f'<a href="{p}lists/holiday.html">{L("祝日に営業している店", "open on public holidays")}</a>')
+    if not links or not any(h.get(d) for d in WEEK):
+        return ""
+    return f'<p class="small">{L("休みの日に行くなら", "When this shop is closed")}: {" · ".join(links)}</p>'
+
+
 def near_block(sid, ctx, p):
     near = ctx["near"].get(sid) or []
+    close = [x for x in near if x[1] <= 30]
+    near = close if len(close) >= 3 else near[:3]
     if not near:
         return ""
     items = "".join(f'<li><a class="chip chip-link" href="{p}stores/{e(n)}.html">{e(short_name(ctx["by_id"][n]))} '
-                    f'<b>{L("約", "")}{km:.1f}km</b></a></li>' if km < 10 else
+                    f'<b>{L("約", "")}{km:.1f}km</b> <span class="live-badge" data-live="{e(n)}"></span></a></li>' if km < 10 else
                     f'<li><a class="chip chip-link" href="{p}stores/{e(n)}.html">{e(short_name(ctx["by_id"][n]))} '
-                    f'<b>{L("約", "")}{km:.0f}km</b></a></li>' for n, km in near)
-    return f'<section class="block"><h2>{L("近くの直系ラーメン二郎", "Nearby Ramen Jiro shops")}</h2><ul class="chips">{items}</ul></section>'
+                    f'<b>{L("約", "")}{km:.0f}km</b> <span class="live-badge" data-live="{e(n)}"></span></a></li>' for n, km in near)
+    return (f'<section class="block"><h2>{L("近くの直系ラーメン二郎", "Nearby Ramen Jiro shops")}</h2><ul class="chips">{items}</ul>'
+            f'<p class="small muted">{L("いま営業中かどうかも表示しています。", "Shows whether each shop is open right now.")}'
+            f'<a href="{p}map.html">{L("地図で探す", "See the map")}</a></p></section>')
 
 
-def nearest(stores, geo, k=3):
+def nearest(stores, geo, k=5):
     """各店から近い営業中の直系 k 店（直線距離）。"""
     import math
     def km(a, b):
@@ -905,6 +944,9 @@ def page_store(site, store, ctx):
                        f"<td>{yen(m.get('price'))}{'〜' if m.get('price_from') else ''}</td></tr>" for m in menu)
         checked = f'<p class="muted small">{L("価格の確認時期", "Prices checked")}: {e(store["menu_checked"])}</p>' if store.get("menu_checked") else ""
         menu_html = f'<table class="menu"><tbody>{rows}</tbody></table>{checked}'
+    noodle, feats = split_noodle(store)
+    if noodle:
+        menu_html += f'<p class="small"><strong>{L("麺量の目安", "Noodle portion")}:</strong> {e(noodle)}</p>'
 
     rules = live_list(store, "rules")
     common = f'<a href="{p}guide.html">{L("はじめての二郎", "How to order")}</a>'
@@ -912,7 +954,7 @@ def page_store(site, store, ctx):
                   + f'<p class="muted small">{L("代表待ちの禁止など、どの店でも共通のマナーは", "Manners common to every shop (no saving places in line, etc.) are in ")}{common}{L("へ。", ".")}</p>'
                   if rules else
                   f'<p class=muted>{L("特記事項なし。どの店でも共通の流れとマナーは", "Nothing specific to this shop. For the usual routine and manners, see ")}{common}{L("へ。", ".")}</p>')
-    feats_html = "".join(f'<span class="chip">{e(f)}</span>' for f in live_list(store, "features"))
+    feats_html = "".join(f'<span class="chip">{e(f)}</span>' for f in feats)
 
     sns = store.get("sns") or {}
     sns_items = []
@@ -1001,23 +1043,24 @@ def page_store(site, store, ctx):
 
   <div class="grid-2">
     <section class="block">
-      <h2>{L('当時の営業時間', 'Former hours') if st == 'closed' else L('営業時間', 'Hours')} <span class="muted small">{L('目安', 'approx.')}</span></h2>
+      <h2>{L('当時の営業時間', 'Former hours') if st == 'closed' else L(f'{name}の営業時間', 'Hours')} <span class="muted small">{L('目安', 'approx.')}</span></h2>
       {week_table(store)}
       {'' if st == 'closed' else f"<p class=small><strong>{L('定休日', 'Closed')}:</strong> {e(closed_days(store))}</p>"}
+      {'' if st == 'closed' else days_off_links(store, p)}
       {f'<ul class="notes small">{notes}</ul>' if notes else ''}
     </section>
     <section class="block">
-      <h2>{L('場所', 'Location')}</h2>
+      <h2>{L(f'{name}の場所・アクセス', 'Location & access')}</h2>
       {addr_html}
       {f'<ul class="access small">{access}</ul>' if access else ''}
       {f'<div class="mini-map" data-lat="{geo["lat"]}" data-lng="{geo["lng"]}" data-name="{e(name)}"></div>' if geo.get('lat') else ''}
     </section>
     <section class="block">
-      <h2>{L('メニュー', 'Menu')}</h2>
+      <h2>{L(f'{name}のメニュー・値段', 'Menu & prices')}</h2>
       {menu_html}
     </section>
     <section class="block">
-      <h2>{L('この店ならではのルール', 'House rules')}</h2>
+      <h2>{L(f'{name}のルール', 'House rules')}{L(' <span class="muted small">この店ならでは</span>', '')}</h2>
       {rules_html}
       {f'<div class="chips">{feats_html}</div>' if feats_html else ''}
     </section>

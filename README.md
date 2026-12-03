@@ -64,12 +64,12 @@ python3 scripts/fetch_holidays.py; python3 scripts/fetch_feeds.py; python3 scrip
 
 ## 広告（Google AdSense）
 
-広告は**日本語ページだけ**に載せる。英語ページには入れない。`data/site.json` の次の2つが空のあいだは、広告のコードも `ads.txt` も出ない。
+広告は日本語ページと英語ページの両方に載せる（2026-12 から。それまでは日本語ページだけ）。`data/site.json` の次の2つが空のあいだは、広告のコードも `ads.txt` も出ない。
 
 | 項目 | 入れるもの | 効果 |
 |---|---|---|
-| `adsense_client` | AdSense のサイト運営者 ID（`ca-pub-` で始まる） | 日本語の全ページに AdSense のコードを入れ、`dist/ads.txt` を作る（審査と自動広告に必要） |
-| `adsense_slot` | 広告ユニットの ID（AdSense の「広告ユニットごと」で作る） | 日本語の店舗ページの本文の下に「広告」枠を1つ置く |
+| `adsense_client` | AdSense のサイト運営者 ID（`ca-pub-` で始まる） | 全ページ（日本語・英語）に AdSense のコードを入れ、`dist/ads.txt` を作る（審査と自動広告に必要） |
+| `adsense_slot` | 広告ユニットの ID（AdSense の「広告ユニットごと」で作る） | 店舗ページなどの本文の下に「広告」枠を1つ置く |
 
 - AdSense の審査は、自分のドメイン（例: `jirolog.jp`）でないと申し込めない。独自ドメインに移したら、`site.json` の `base_url` と、報告の中継（`report-worker/`）の `ALLOWED_ORIGINS` も新しいドメインに変える。
 - 広告やクッキー、外部への送信のしかたを変えたら `content/privacy.md`（プライバシーポリシー、日本語版のみ）も直す。
