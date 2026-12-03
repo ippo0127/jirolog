@@ -11,6 +11,8 @@ export async function onRequest({ request, next }) {
   if (url.hostname !== OLD) return next();
   const path = url.pathname.replace(/\.html$/, "");
   if (path === "/bridge") return next();
+  // 移転前の URL の一覧（Search Console の旧プロパティに出して、Google が旧 URL を読み直して転送に気づくのを早める）
+  if (url.pathname === "/sitemap-old.xml") return next();
   if (path === "/log" || path === "/en/log") {
     return Response.redirect(`https://${OLD}/bridge?back=${encodeURIComponent(path)}`, 302);
   }

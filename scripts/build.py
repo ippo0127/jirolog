@@ -27,6 +27,8 @@ CONTENT = ROOT / "content"
 DIST = ROOT / "dist"
 
 LANG = "ja"   # 書き出し中の言語。main() が切り替える
+OLD_BASE = "https://jirolog.pages.dev"   # 2026-11-26 まで使っていたアドレス（functions/_middleware.js が jirolog.com へ 301）
+MOVED_ON = "2026-11-26"
 TR = {}       # data/en.json
 
 
@@ -1000,6 +1002,16 @@ def page_store(site, store, ctx):
     dm_parts.append(f'<p class="small">{ext(x_search_url(f"from:{dm_x} {q}"), L(f"X で「{e(q)}」の投稿を検索", f"Search their X posts about this shop"))}'
                     f'　<span class="muted">{L("（X のログインが必要な場合があります）", "(may require an X login; posts are in Japanese)")}</span></p>')
 
+    su_v = sorted((v for v in ctx.get("susuru", []) if sid in (v.get("store_ids") or [])), key=lambda v: v.get("date") or "", reverse=True)
+    su_html = ""
+    if su_v:
+        more = (f'<details class="more"><summary>{L(f"以前の回（{len(su_v) - 3}本）", f"Older episodes ({len(su_v) - 3})")}</summary><ul class="videos">' +
+                "".join(video_block(v, ctx) for v in su_v[3:]) + "</ul></details>") if len(su_v) > 3 else ""
+        su_html = (f'<section class="block"><h2>{L("SUSURU TV. の動画", "SUSURU TV. videos")}</h2>'
+                   f'<p class="small muted">{L("ラーメン YouTuber の SUSURU さんが、この店で食べた回です。", "Episodes in which ramen YouTuber SUSURU eats at this shop (in Japanese).")}</p>'
+                   f'<ul class="videos">{"".join(video_block(v, ctx) for v in su_v[:3])}</ul>{more}'
+                   f'<p class="small">{ext(ctx["susuru_channel"], L("SUSURU TV. のチャンネル", "SUSURU TV. channel"))}</p></section>')
+
     news = [n for n in ctx["news"] if n.get("store_id") == sid]
     news_html = (f'<section class="block"><h2>{L("この店のニュース", "News")}</h2><ul class="news-list">' +
                  "".join(news_item(n, ctx, p) for n in news) + "</ul></section>") if news else ""
@@ -1070,6 +1082,8 @@ def page_store(site, store, ctx):
     <h2>{L('直系二郎大好きマンの最新情報', 'Latest from Chokkei Jiro Daisuki Man')}</h2>
     {''.join(dm_parts)}
   </section>
+
+  {su_html}
 
   {near_block(sid, ctx, p)}
 
@@ -2371,6 +2385,10 @@ def merge_feeds(ctx, feeds):
     for it in feeds.get("youtube", []):
         if youtube_id(it["url"]) not in known_v:
             ctx["videos"].append({"url": it["url"], "title": it["title"], "date": it.get("date"), "store_ids": it.get("store_ids") or []})
+    known_s = {youtube_id(v["url"]) for v in ctx.get("susuru", [])}
+    for it in feeds.get("susuru", []):
+        if it.get("store_ids") and youtube_id(it["url"]) not in known_s:
+            ctx.setdefault("susuru", []).append({"url": it["url"], "title": it["title"], "date": it.get("date"), "store_ids": it["store_ids"]})
     feed = ([dict(x, kind="article", source=L("ラーメンシーン", "Ramen Scene")) for x in feeds.get("ramenscene", [])] +
             [dict(x, kind="video", source="YouTube") for x in feeds.get("youtube", [])])
     feed.sort(key=lambda x: x.get("date") or "", reverse=True)
@@ -2472,6 +2490,7 @@ def main():
     feeds = load("feeds.json", {}) or {}
     rs = load("ramenscene.json", {"articles": []})
     dm = load("daisukiman.json", {}) or {}
+    su = load("susuru.json", {}) or {}
     ctx = {
         "geo": geo,
         "news": sorted(load("news.json", []), key=lambda n: n.get("date") or "", reverse=True),
@@ -2479,6 +2498,8 @@ def main():
         "daisukiman": dm,
         "articles": list(rs.get("articles", [])),
         "videos": list(dm.get("videos", [])),
+        "susuru": list(su.get("videos", [])),
+        "susuru_channel": (su.get("channel") or {}).get("url") or "https://www.youtube.com/channel/UCXcjvt8cOfwtcqaMeE7-hqA",
         "stores": stores,
         "by_id": {s["id"]: s for s in stores},
         "lineage": lineage_index(load("lineage.json", {}) or {}, stores),
@@ -2508,7 +2529,7 @@ def main():
         LANG = lang
         # 店舗ページなどで使う索引にもフィード分を足す（言語に依存しない）
         base = dict(ctx)
-        base["articles"], base["videos"] = list(ctx["articles"]), list(ctx["videos"])
+        base["articles"], base["videos"], base["susuru"] = list(ctx["articles"]), list(ctx["videos"]), list(ctx["susuru"])
         merge_feeds(base, feeds)
         jobs = [(page_index,), (page_stores,), (page_closed,), (page_lineage,), (page_map,), (page_log,), (page_news,), (page_about,), (page_report,),
                 (page_profile,), (page_ranking,),
@@ -2560,6 +2581,11 @@ def main():
         (DIST / "sitemap.xml").write_text(
             f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n', encoding="utf-8")
         (DIST / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {b}/sitemap.xml\n", encoding="utf-8")
+        # 移転前のアドレスの一覧（jirolog.pages.dev/sitemap-old.xml でだけ開く。Search Console の旧プロパティに出して、
+        # 旧 URL の読み直しと 301 の発見を早める。移転の評価が移りきったら消してよい）
+        old_urls = "".join(f"<url><loc>{e(OLD_BASE + '/' + pretty(path))}</loc><lastmod>{MOVED_ON}</lastmod></url>" for path in written)
+        (DIST / "sitemap-old.xml").write_text(
+            f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{old_urls}</urlset>\n', encoding="utf-8")
     if site.get("adsense_client"):
         pub = site["adsense_client"].removeprefix("ca-")
         (DIST / "ads.txt").write_text(f"google.com, {pub}, DIRECT, f08c47fec0942fa0\n", encoding="utf-8")

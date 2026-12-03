@@ -12,7 +12,7 @@ python3 scripts/build.py                  # data/ と content/ から dist/ を�
 python3 scripts/serve.py                  # http://localhost:8000 で確認（公開時と同じ URL の形で動く）
 ```
 
-公開先は https://jirolog.com/ （Cloudflare Pages のプロジェクト jirolog に独自ドメインとしてつないでいる。ドメインは Cloudflare Registrar で取得、毎年自動更新。古い https://jirolog.pages.dev/ は `functions/_middleware.js` で jirolog.com へ 301 転送。マイログの引き継ぎのため、古い `/log` だけは `bridge.html` を通す。アカウントの Bulk Redirects は止めてある）。GitHub の `main` に push するたびに Cloudflare が次のビルドコマンドで作り直して公開する。毎朝 5:41（日本時間）にも `.github/workflows/daily-rebuild.yml` が Deploy hook を叩いて作り直す（GitHub の定期実行は毎時0分に混んで何時間も遅れるので、半端な分にしている）（新着の取り込みと期間限定メニューの自動非表示のため）。
+公開先は https://jirolog.com/ （Cloudflare Pages のプロジェクト jirolog に独自ドメインとしてつないでいる。ドメインは Cloudflare Registrar で取得、毎年自動更新。古い https://jirolog.pages.dev/ は `functions/_middleware.js` で jirolog.com へ 301 転送。マイログの引き継ぎのため、古い `/log` だけは `bridge.html` を通す。古いアドレスの `/sitemap-old.xml`（旧 URL の一覧）だけは転送せずに開き、Search Console の旧プロパティに出して、Google が旧 URL の転送に早く気づくようにしている。アカウントの Bulk Redirects は止めてある）。GitHub の `main` に push するたびに Cloudflare が次のビルドコマンドで作り直して公開する。毎朝 5:41（日本時間）にも `.github/workflows/daily-rebuild.yml` が Deploy hook を叩いて作り直す（GitHub の定期実行は毎時0分に混んで何時間も遅れるので、半端な分にしている）（新着の取り込みと期間限定メニューの自動非表示のため）。
 
 ```sh
 python3 scripts/fetch_holidays.py; python3 scripts/fetch_feeds.py; python3 scripts/build.py   # 出力先: dist
@@ -23,7 +23,7 @@ python3 scripts/fetch_holidays.py; python3 scripts/fetch_feeds.py; python3 scrip
 | 内容 | 更新のしかた |
 |---|---|
 | いま営業中・今日の営業 | 見る人のブラウザが日本時間で毎回計算する（自動） |
-| 各店ページの「ラーメンシーンの記事」「直系二郎大好きマンの最新情報」への新着の追加 | `scripts/fetch_feeds.py` が公式フィードから取り込み、タイトルの店名で各店に振り分ける（毎朝の自動ビルドで） |
+| 各店ページの「ラーメンシーンの記事」「直系二郎大好きマンの最新情報」「SUSURU TV. の動画」への新着の追加 | `scripts/fetch_feeds.py` が公式フィードから取り込み、タイトルの店名で各店に振り分ける（毎朝の自動ビルドで。SUSURU TV. はタイトルに「ラーメン二郎」と営業中の直系の店名がある回だけ） |
 | 営業時間・価格・ルール・ニュース・系譜・閉店店舗 | `data/` の JSON を直して作り直す（手動） |
 
 各店の公式 X の臨時休業告知は、自動取得が規約上できないため、店舗ページから公式 X へリンクしています。
@@ -93,6 +93,7 @@ data/
   news.json        開店・閉店・移転・休業のニュース
   ramenscene.json  ラーメンシーンの記事索引（店舗ページからリンク）
   daisukiman.json  直系二郎大好きマンの動画・投稿の索引（店舗ページからリンク）
+  susuru.json      SUSURU TV. で直系二郎の店を扱った回の索引（店舗ページの「SUSURU TV. の動画」。新しい回は fetch_feeds.py が足す）
   feeds.json       フィードから取り込んだ新着（scripts/fetch_feeds.py が作る）
   geo.json         住所から求めた緯度経度（scripts/geocode.py が作る）
   holidays.json    祝日（scripts/fetch_holidays.py が作る）
@@ -155,7 +156,7 @@ scripts/
 
 ## 情報源と SNS の扱い
 
-- [ラーメンシーン](https://ramen-scene.com)、直系二郎大好きマン（[Instagram](https://www.instagram.com/delicious26261126/) / [X](https://x.com/delicious2626) / [YouTube](https://www.youtube.com/channel/UCnblzHDvdCnrvx2hgaq8bpw)）の記事・投稿は**転載せず、リンクと公式埋め込みだけ**にしています。埋め込みは閲覧者が「ここに表示」を押したときだけ読み込みます。
+- [ラーメンシーン](https://ramen-scene.com)、直系二郎大好きマン（[Instagram](https://www.instagram.com/delicious26261126/) / [X](https://x.com/delicious2626) / [YouTube](https://www.youtube.com/channel/UCnblzHDvdCnrvx2hgaq8bpw)）、SUSURU TV.（[YouTube](https://www.youtube.com/channel/UCXcjvt8cOfwtcqaMeE7-hqA)）の記事・投稿・動画は**転載せず、リンクと公式埋め込みだけ**にしています。埋め込みは閲覧者が「ここに表示」を押したときだけ読み込みます。
 - 気になる投稿を店舗ページに出したいときは、`data/daisukiman.json` の `posts` に URL と `store_ids` を足します。
 - Instagram・X の自動収集（スクレイピング）は各サービスの規約に反するので入れていません。
 

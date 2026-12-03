@@ -1,0 +1,8 @@
+{
+ "channel": {
+  "name": "SUSURU TV.",
+  "url": "https://www.youtube.com/channel/UCXcjvt8cOfwtcqaMeE7-hqA"
+ },
+ "note": "SUSURU TV. で直系ラーメン二郎の店を扱った回の索引。新しい回は scripts/fetch_feeds.py が公式フィードから足す。",
+ "videos": []
+}

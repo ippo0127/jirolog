@@ -109,6 +109,18 @@ def check_special(data, store_ids):
 def main():
     stores = json.loads((ROOT / "data" / "stores.json").read_text(encoding="utf-8"))
     problems = check_stores(stores)
+    susuru = ROOT / "data" / "susuru.json"
+    if susuru.exists():
+        ids = {s["id"] for s in stores}
+        for i, v in enumerate(json.loads(susuru.read_text(encoding="utf-8")).get("videos") or []):
+            where = f"susuru.videos[{i}]"
+            if not str(v.get("url", "")).startswith("https://www.youtube.com/"):
+                problems.append(f"{where}: url は https://www.youtube.com/ の動画")
+            if not DATE.match(str(v.get("date", ""))):
+                problems.append(f"{where}: date は YYYY-MM-DD で書く")
+            bad = [x for x in v.get("store_ids") or [] if x not in ids]
+            if not v.get("store_ids") or bad:
+                problems.append(f"{where}: store_ids がない、または知らない店 {bad}")
     special = ROOT / "data" / "special_hours.json"
     if special.exists():
         problems += check_special(json.loads(special.read_text(encoding="utf-8")), {s["id"] for s in stores})

@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""ラーメンシーンと直系二郎大好きマン（YouTube）の新着を公式フィード（RSS/Atom）から取り込み、data/feeds.json に保存する。
+"""ラーメンシーンと直系二郎大好きマン（YouTube）・SUSURU TV.（YouTube）の新着を公式フィード（RSS/Atom）から取り込み、data/feeds.json に保存する。
 
     python3 scripts/fetch_feeds.py
 
 - 取得に失敗したフィードは前回の内容を残す（YouTube のフィードはときどき一時的に 404 を返す）
 - タイトルに店名・通称が入っていれば store_ids に店の id を付ける
+- SUSURU TV. は二郎以外の店も毎日扱うので、タイトルに「ラーメン二郎」があり（二郎系・インスパイアは除く）、
+  営業中の直系の店が見つかった回だけを残す
 - 記事や動画の本文は保存しない（タイトル・URL・日付だけ）
 """
 import datetime as dt
@@ -26,7 +28,9 @@ UA = "Mozilla/5.0 (compatible; jirolog-feed/1.0; +https://github.com/)"
 FEEDS = {
     "ramenscene": "https://ramen-scene.com/category/jiro/feed",
     "youtube": "https://www.youtube.com/feeds/videos.xml?channel_id=UCnblzHDvdCnrvx2hgaq8bpw",
+    "susuru": "https://www.youtube.com/feeds/videos.xml?channel_id=UCXcjvt8cOfwtcqaMeE7-hqA",
 }
+NOT_CHOKKEI = re.compile(r"二郎系|インスパイア|系ラーメン")
 NS = {"a": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015"}
 
 
@@ -42,9 +46,12 @@ def get(url, tries=3):
     raise last
 
 
-def matcher():
-    """タイトルから店を探す。長い名前から順に当てる。通称は「二郎」を含むタイトルでだけ使う。"""
+def matcher(open_only=False):
+    """タイトルから店を探す。長い名前から順に当てる。通称は「二郎」を含むタイトルでだけ使う。
+    open_only: 営業中・休業中・開店予定の店だけを候補にする（閉店した旧店舗と名前が同じ店があるため）。"""
     stores = json.loads(STORES.read_text(encoding="utf-8"))
+    if open_only:
+        stores = [s for s in stores if s.get("status") != "closed"]
     names, nicks = [], []
     for s in stores:
         short = re.sub(r"^ラーメン二郎\s*", "", s["name"]).replace(" ", "")
@@ -107,6 +114,7 @@ def parse_atom(xml, find):
 def main():
     old = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
     find = matcher()
+    find_open = matcher(open_only=True)
     # 二郎の店にとって悪い話題のタイトルは取り込まない（data/site.json の feed_exclude）
     exclude = json.loads(SITE.read_text(encoding="utf-8")).get("feed_exclude") or []
     ok = lambda it: not any(w in it["title"] for w in exclude)
@@ -115,7 +123,10 @@ def main():
         prev = old.get(key, [])
         try:
             raw = get(url)
-            fresh = parse_rss(raw, find) if key == "ramenscene" else parse_atom(raw, find)
+            fresh = parse_rss(raw, find) if key == "ramenscene" else parse_atom(raw, find_open if key == "susuru" else find)
+            if key == "susuru":   # 直系二郎の店の回だけ
+                fresh = [it for it in fresh if "ラーメン二郎" in re.sub(r"[\s　]", "", it["title"])
+                         and not NOT_CHOKKEI.search(it["title"]) and it["store_ids"]]
             print(f"  {key}: {len(fresh)} items")
         except Exception as ex:  # noqa: BLE001
             print(f"  {key}: 取得失敗（前回の {len(prev)} 件を残す）: {ex}")

@@ -14,7 +14,7 @@
 
 - [Ramen Scene](https://ramen-scene.com) (ラーメンシーン): a Japanese blog covering every Jiro shop. Shop pages link to its articles.
 - Chokkei Jiro Daisuki Man (直系二郎大好きマン — [Instagram](https://www.instagram.com/delicious26261126/) · [X](https://x.com/delicious2626) · [YouTube](https://www.youtube.com/channel/UCnblzHDvdCnrvx2hgaq8bpw)): a Japanese creator who eats at Jiro almost every day. Shop pages link to their videos and posts.
-- SUSURU TV. ([YouTube](https://www.youtube.com/channel/UCXcjvt8cOfwtcqaMeE7-hqA)): a Japanese YouTube channel that reviews a ramen shop every day. We use it to confirm new shops and other changes.
+- SUSURU TV. ([YouTube](https://www.youtube.com/channel/UCXcjvt8cOfwtcqaMeE7-hqA)): a Japanese YouTube channel that reviews a ramen shop every day. Shop pages link to the episodes filmed there, and we use it to confirm new shops and other changes.
 - Each shop’s official X account or website, Ramen Database, Tabelog, and shop-info roundup sites. Every shop page lists the sources used and when.
 
 Both are in Japanese. Links marked **JA** go to Japanese pages.
