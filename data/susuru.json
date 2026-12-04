@@ -3,6 +3,95 @@
   "name": "SUSURU TV.",
   "url": "https://www.youtube.com/channel/UCXcjvt8cOfwtcqaMeE7-hqA"
  },
- "note": "SUSURU TV. で直系ラーメン二郎の店を扱った回の索引。新しい回は scripts/fetch_feeds.py が公式フィードから足す。",
- "videos": []
+ "note": "SUSURU TV. で直系ラーメン二郎の店に行って食べた回の索引（2026-12-04 に動画のページで題名・公開日・チャンネルを確かめて作成）。持ち帰り・鍋二郎を家で食べた回は入れない。新しい回は scripts/fetch_feeds.py が公式フィードから足す。",
+ "videos": [
+  {
+   "url": "https://www.youtube.com/watch?v=zKJ-8j5u4E0",
+   "title": "【仙台二郎】移転した仙台へ！そして仙台食べ歩き。をすする 【飯テロ】SUSURU TV.第3950回",
+   "date": "2026-09-27",
+   "store_ids": [
+    "sendai"
+   ]
+  },
+  {
+   "url": "https://www.youtube.com/shorts/rQIWJchGDxI",
+   "title": "【二郎】突如オープンした話題のラーメン二郎は果たしてうまいのか？",
+   "date": "2026-01-28",
+   "store_ids": [
+    "nagoya"
+   ]
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=MZ8vpJ586Ig",
+   "title": "【名古屋大曽根】直系二郎の最新店に３時間並んだ。名古屋で朝からラーメン旅。をすする SUSURU TV.第3698回",
+   "date": "2026-01-18",
+   "store_ids": [
+    "nagoya"
+   ]
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=KR2LbaCsPWU",
+   "title": "【24時間】超行列の朝ラーから直系二郎まで、好きな店だけ行くツアーを組んでみた。をすする【飯テロ】SUSURU TV.第3692回",
+   "date": "2026-01-12",
+   "store_ids": [
+    "kashiwa"
+   ]
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=4SW9U9eQBjU",
+   "title": "【直系二郎大好きマン】ラーメン二郎を年間1300杯喰う男と朝から晩まで二郎を連食し続けてマジ限界です。をすする【飯テロ】SUSURU TV.第3645回",
+   "date": "2025-11-26",
+   "store_ids": [
+    "shinagawa",
+    "yaen",
+    "jimbocho",
+    "kaminoge",
+    "kawasaki"
+   ]
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=CkVVllMxXlA",
+   "title": "【神奈川】名店多すぎるだろ！ラーメン二郎などうまい店だけ3軒めぐる神奈川ラーメン旅。をすする【飯テロ】SUSURU TV.第3487回",
+   "date": "2025-06-21",
+   "store_ids": [
+    "sagamiono"
+   ]
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=w8aKOYLUKUQ",
+   "title": "【限界に挑戦】徒歩のみでラーメン二郎、一日何軒回れるのか？",
+   "date": "2025-06-01",
+   "store_ids": [
+    "mita",
+    "meguro",
+    "kaminoge",
+    "ogikubo",
+    "kabukicho"
+   ]
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=RWHLDgRdp_g",
+   "title": "究極の醤油からラーメン二郎まで！元日に最高のラーメンはしごデー！をすする SUSURU TV.第1886回",
+   "date": "2021-01-03",
+   "store_ids": [
+    "shindaita"
+   ]
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=SCZrj7lOO7s",
+   "title": "【ラーメン二郎三田本店】外ラー解禁！二郎行くしかないので本店ですする ラーメン二郎 三田本店【飯テロ】SUSURU TV.第1685回",
+   "date": "2020-06-16",
+   "store_ids": [
+    "mita"
+   ]
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=p03N6HHDBZ4",
+   "title": "【毎日ラーメン生活】 ラーメン二郎 新橋店 念願の二郎をミニ四駆youtuberタザワさんとコラボですする【ラーメン 二郎 コラボ】SUSURU TV.第132回",
+   "date": "2016-03-16",
+   "store_ids": [
+    "shinbashi"
+   ]
+  }
+ ]
 }
