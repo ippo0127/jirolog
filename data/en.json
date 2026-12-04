@@ -32,7 +32,8 @@
     "小ラーメン": "Small ramen",
     "生卵": "Raw egg",
     "ウーロン茶": "Oolong tea"
-   }
+   },
+   "noodle": "Small: about 250 g of noodles (overall portion: less than the Jiro standard)"
   },
   "hibarigaoka": {
    "name": "Ramen Jiro Hibarigaoka Ekimae",
@@ -66,7 +67,8 @@
     "大ラーメン（豚2枚）": "Large ramen (2 slices of pork)",
     "小ラーメン豚入り（豚4枚）": "Small ramen with extra pork (4 slices)",
     "味つけタマゴ（現金）": "Seasoned egg (pay in cash)"
-   }
+   },
+   "noodle": "Standard Jiro noodle portion, with plenty of vegetables"
   },
   "tachikawa": {
    "name": "Ramen Jiro Tachikawa",
@@ -106,7 +108,8 @@
     "味付煮玉子": "Seasoned boiled egg",
     "ぱた郎に変更（2026年9月〜の期間・数量限定。海苔・ほうれん草・自家製鶏油入り）": "Change to Pata-ro (limited time and quantity, since September 2026; adds nori seaweed, spinach and house-made chicken oil)",
     "ネギ": "Green onions"
-   }
+   },
+   "noodle": "Small: about 300 g of noodles (overall portion: about the Jiro standard)"
   },
   "senjuohashi": {
    "name": "Ramen Jiro Senju-Ohashi Ekimae",
@@ -140,7 +143,8 @@
     "大豚ラーメン": "Large ramen + extra pork",
     "学生限定 大豚": "Students only: large ramen + extra pork",
     "生たまご": "Raw egg"
-   }
+   },
+   "noodle": "Small: about 300 g of noodles (overall portion: about the Jiro standard)"
   },
   "nishidai": {
    "name": "Ramen Jiro Nishidai Ekimae",
@@ -179,7 +183,8 @@
     "崩し（追加）": "Kuzushi (crumbled pork) add-on",
     "ショウガ（半分）": "Ginger (half portion)",
     "白ネギ／青ネギ": "White or green onions"
-   }
+   },
+   "noodle": "Small: about 350 g of noodles (overall portion: more than the Jiro standard)"
   },
   "hitotsubashi": {
    "name": "Ramen Jiro Hitotsubashi-Gakuen",
@@ -211,7 +216,8 @@
     "小ラーメン（豚1枚）": "Small ramen (1 slice of pork)",
     "大ラーメン（豚1枚）": "Large ramen (1 slice of pork)",
     "生卵": "Raw egg"
-   }
+   },
+   "noodle": "Small: about 350 g of noodles (overall portion: more than the Jiro standard)"
   },
   "kawasaki": {
    "name": "Ramen Jiro Keikyu Kawasaki",
@@ -246,7 +252,8 @@
     "大ラーメン": "Large ramen",
     "大ブタ": "Large ramen + extra pork",
     "大ダブル": "Large ramen + double pork"
-   }
+   },
+   "noodle": "Small: about 250 g of noodles (overall portion: less than the Jiro standard)"
   },
   "sagamiono": {
    "name": "Ramen Jiro Sagami-Ono",
@@ -288,7 +295,8 @@
     "賄い（まぜ麺）変更（追加券）": "Change to Makanai (mazemen, mixed noodles) — add-on ticket",
     "ブタ増し": "Extra pork",
     "ひやコロ変更（麺を冷水で締める・2026年夏の期間限定、10月4日まで）": "Hiyakoro option (noodles chilled in cold water; summer 2026 special, until 4 October)"
-   }
+   },
+   "noodle": "Ramen: about 300 g of noodles (overall portion: about the Jiro standard)"
   },
   "kannai": {
    "name": "Ramen Jiro Yokohama Kannai",
@@ -332,7 +340,8 @@
     "ネギ": "Green onions",
     "ニラキムチ": "Chive kimchi",
     "生卵（現金）": "Raw egg (pay cash)"
-   }
+   },
+   "noodle": "Small: about 250–300 g of noodles (overall portion: less than the Jiro standard)"
   },
   "fujisawa": {
    "name": "Ramen Jiro Shonan Fujisawa",
@@ -370,7 +379,8 @@
     "ぶた入り（追加）": "Extra pork (add-on)",
     "つけ麺変更（夏季・追加券）": "Change to Tsukemen (dipping noodles; summer) — add-on ticket",
     "汁なし変更（夏季以外・追加券）": "Change to Shiru-nashi (soupless; outside summer) — add-on ticket"
-   }
+   },
+   "noodle": "Small: about 300–350 g of noodles (overall portion: more than the Jiro standard)"
   },
   "nakayama": {
    "name": "Ramen Jiro Nakayama Ekimae",
@@ -404,7 +414,8 @@
     "生卵": "Raw egg",
     "ピリ辛にらだれ": "Spicy garlic-chive sauce",
     "甘〜い脂": "Sweet back fat"
-   }
+   },
+   "noodle": "Small: about 300 g of noodles (overall portion: more than the Jiro standard)"
   },
   "ikuta": {
    "name": "Ramen Jiro Ikuta Ekimae",
@@ -439,7 +450,8 @@
     "大ラーメン（豚2枚）": "Large ramen (2 slices of pork)",
     "生卵": "Raw egg",
     "魚玉（うおだま・現金、当面の限定）": "Uodama (a ball of fish powder to melt into the soup; pay cash, limited time)"
-   }
+   },
+   "noodle": "Small: about 280 g of noodles (overall portion: less than the Jiro standard)"
   },
   "kawagoe": {
    "name": "Ramen Jiro Kawagoe",
@@ -473,7 +485,8 @@
     "生卵": "Raw egg",
     "うずら": "Quail eggs",
     "持ち帰り": "Takeout"
-   }
+   },
+   "noodle": "About 250 g of noodles (reduced in June 2020; you can order extra noodles)"
   },
   "koshigaya": {
    "name": "Ramen Jiro Koshigaya",
@@ -508,7 +521,8 @@
     "キムチ": "Kimchi",
     "しょうが": "Ginger",
     "マキシマムこいたまご": "Maximum Koi-Tamago (egg topping)"
-   }
+   },
+   "noodle": "Small: about 320 g of noodles (overall portion: more than the Jiro standard)"
   },
   "omiya": {
    "name": "Ramen Jiro Omiya-Koen Ekimae",
@@ -543,7 +557,8 @@
     "玉ねぎ（日により長ねぎ）": "Chopped onion (leek on some days)",
     "おろしぽん酢": "Grated daikon with ponzu",
     "持ち帰り豚": "Pork to take home"
-   }
+   },
+   "noodle": "Small: about 250 g of noodles (overall portion: less than the Jiro standard)"
   },
   "matsudo": {
    "name": "Ramen Jiro Matsudo Ekimae III",
@@ -579,7 +594,8 @@
     "小豚": "Small ramen + extra pork",
     "大": "Large ramen",
     "大豚": "Large ramen + extra pork"
-   }
+   },
+   "noodle": "Small: about 300 g of noodles (overall portion: more than the Jiro standard)"
   },
   "mita": {
    "name": "Ramen Jiro Mita Honten",
@@ -618,7 +634,8 @@
     "大ラーメン": "Large ramen",
     "大豚ラーメン": "Large ramen + extra pork",
     "大ぶたダブル": "Large ramen + double pork"
-   }
+   },
+   "noodle": "Small: about 300 g of noodles (overall portion: the Jiro standard)"
   },
   "meguro": {
    "name": "Ramen Jiro Meguro",
@@ -653,7 +670,8 @@
     "大ラーメン": "Large ramen",
     "大豚入り": "Large ramen + extra pork",
     "大W豚入り": "Large ramen + double pork"
-   }
+   },
+   "noodle": "Small: about 250 g of noodles (overall portion: less than the Jiro standard)"
   },
   "sengawa": {
    "name": "Ramen Jiro Sengawa",
@@ -687,7 +705,8 @@
     "ラーメン（小）": "Ramen (small)",
     "麺少なめ": "Ramen, less noodles",
     "大盛ラーメン": "Large ramen"
-   }
+   },
+   "noodle": "Small: about 350 g of noodles (overall portion: more than the Jiro standard)"
   },
   "kabukicho": {
    "name": "Ramen Jiro Shinjuku Kabukicho",
@@ -726,7 +745,8 @@
     "大つけめん": "Large tsukemen",
     "味玉子": "Seasoned egg",
     "生とじ玉子": "Soft-set egg (nama-toji)"
-   }
+   },
+   "noodle": "Small: about 250 g of noodles (overall portion: less than the Jiro standard)"
   },
   "shinagawa": {
    "name": "Ramen Jiro Shinagawa",
@@ -764,7 +784,8 @@
     "大Wブタ8枚": "Large ramen, double pork (8 slices)",
     "ネギ": "Green onions",
     "煮玉子": "Soy-simmered egg"
-   }
+   },
+   "noodle": "Small: about 300 g of noodles (overall portion: about the Jiro standard)"
   },
   "otakibashi": {
    "name": "Ramen Jiro Shinjuku Otakibashi-dori",
@@ -808,7 +829,8 @@
     "特盛ラーメン（2〜5玉）": "Tokumori extra-large ramen (2–5 noodle portions)",
     "汁なしに変更（現金）": "Change to shiru-nashi (soupless), cash",
     "瓶ビール（サッポロ黒ラベル）": "Bottled beer (Sapporo Black Label)"
-   }
+   },
+   "noodle": "Small: about 200 g of noodles (overall portion: less than the Jiro standard)"
   },
   "shindaita": {
    "name": "Ramen Jiro Kannana Shin-Shindaita",
@@ -842,7 +864,8 @@
     "冷まし中華に変更（夏季・現金）": "Change to samashi chuka (cooled-down ramen), summer only, cash",
     "ねぎ（現金）": "Green onions (cash)",
     "生たまご（現金）": "Raw egg (cash)"
-   }
+   },
+   "noodle": "Small: about 300 g of noodles (overall portion: a little less than the Jiro standard)"
   },
   "yaen": {
    "name": "Ramen Jiro Hachioji Yaen Kaido 2",
@@ -879,7 +902,8 @@
     "プチ二郎": "Petit Jiro (smaller bowl)",
     "ブタ（増し）": "Extra pork",
     "ネギ": "Green onions"
-   }
+   },
+   "noodle": "Small: about 300 g of noodles (overall portion: more than the Jiro standard)"
   },
   "ikebukuro": {
    "name": "Ramen Jiro Ikebukuro Higashiguchi",
@@ -911,7 +935,8 @@
     "うずら玉子": "Quail eggs",
     "生玉子": "Raw egg",
     "生姜": "Ginger"
-   }
+   },
+   "noodle": "Small: about 300 g of noodles (overall portion: less than the Jiro standard)"
   },
   "kameido": {
    "name": "Ramen Jiro Kameido",
@@ -948,7 +973,8 @@
     "生卵": "Raw egg",
     "タマネギキムチ": "Onion kimchi",
     "刻みタマネギ": "Chopped onion"
-   }
+   },
+   "noodle": "Small: about 300 g of noodles (overall portion: about the Jiro standard)"
   },
   "fuchu": {
    "name": "Ramen Jiro Fuchu",
@@ -981,7 +1007,8 @@
     "大つけ麺": "Large tsukemen (dipping noodles)",
     "温泉玉子": "Onsen egg (soft-boiled)",
     "チーズ": "Cheese"
-   }
+   },
+   "noodle": "Small: about 250 g of noodles (overall portion: less than the Jiro standard)"
   },
   "mejirodai": {
    "name": "Ramen Jiro Mejirodai",
@@ -1017,7 +1044,8 @@
     "ぶた大ラーメン": "Large ramen + extra pork",
     "生たまご": "Raw egg",
     "ブラックつけ麺に変更（2026年夏からの期間限定）": "Change to Black tsukemen (dipping noodles in a dark soy-and-pepper sauce; limited time, since summer 2026)"
-   }
+   },
+   "noodle": "Small: about 280 g of noodles (overall portion: less than the Jiro standard)"
   },
   "ogikubo": {
    "name": "Ramen Jiro Ogikubo",
@@ -1052,7 +1080,8 @@
     "アブラーメンに変更": "Change to Aburamen (soupless style)",
     "つけ麺味ラーメンに変更": "Change to tsukemen-flavored ramen",
     "生卵": "Raw egg"
-   }
+   },
+   "noodle": "Small: about 300 g of noodles (overall portion: about the Jiro standard)"
   },
   "kaminoge": {
    "name": "Ramen Jiro Kaminoge",
@@ -1088,7 +1117,8 @@
     "小ラーメン 麺半分": "Small ramen, half noodles",
     "生玉子": "Raw egg",
     "ウーロン茶": "Oolong tea"
-   }
+   },
+   "noodle": "Small: about 300 g of noodles (overall portion: about the Jiro standard)"
   },
   "ichinoe": {
    "name": "Ramen Jiro Kannana Ichinoe",
@@ -1126,7 +1156,8 @@
     "生たまご（奥久慈卵）": "Raw egg (Okukuji egg)",
     "味付玉子": "Seasoned egg",
     "しょうが": "Ginger"
-   }
+   },
+   "noodle": "Small: about 250 g of noodles (overall portion: less than the Jiro standard)"
   },
   "jimbocho": {
    "name": "Ramen Jiro Kanda Jimbocho",
@@ -1163,7 +1194,8 @@
     "千切生姜": "Shredded ginger",
     "ネギ": "Green onions",
     "お持ち帰り（汁なし1人前セット・月金限定）": "Takeout (shiru-nashi set for one; Mondays and Fridays only)"
-   }
+   },
+   "noodle": "Small: about 350–400 g of noodles (very large; vegetables are piled high even without extra)"
   },
   "okubo": {
    "name": "Ramen Jiro Keisei Okubo",
@@ -1198,7 +1230,8 @@
     "大つけ麺": "Large tsukemen",
     "大みそつけ麺": "Large miso tsukemen",
     "ブタ3枚": "3 extra slices of pork"
-   }
+   },
+   "noodle": "Small: about 300 g of noodles (overall portion: about the Jiro standard)"
   },
   "kashiwa": {
    "name": "Ramen Jiro Kashiwa",
@@ -1229,7 +1262,8 @@
    "menu": {
     "並ラーメン": "Regular ramen (nami)",
     "中ラーメン": "Medium ramen (chu)"
-   }
+   },
+   "noodle": "Small: about 350 g of noodles (overall portion: more than the Jiro standard)"
   },
   "chiba": {
    "name": "Ramen Jiro Chiba",
@@ -1268,7 +1302,8 @@
     "ねぎ": "Green onion",
     "キムチ": "Kimchi",
     "粉チーズ": "Grated cheese"
-   }
+   },
+   "noodle": "Small: about 300 g of noodles (overall portion: about the Jiro standard)"
   },
   "maebashi": {
    "name": "Ramen Jiro Maebashi Chiyoda-machi",
@@ -1301,7 +1336,8 @@
     "小豚ラーメン": "Small ramen + extra pork",
     "大ラーメン": "Large ramen",
     "大豚ラーメン": "Large ramen + extra pork"
-   }
+   },
+   "noodle": "Small: about 250 g of noodles (overall portion: less than the Jiro standard)"
   },
   "tochigi": {
    "name": "Ramen Jiro Tochigi Kaido",
@@ -1331,7 +1367,8 @@
     "ラーメン豚入り": "Ramen + extra pork",
     "つけ麺変更": "Change to tsukemen (dipping noodles)",
     "紙エプロン": "Paper apron"
-   }
+   },
+   "noodle": "Small: about 300 g of noodles (overall portion: about the Jiro standard)"
   },
   "hitachinaka": {
    "name": "Ramen Jiro Hitachinaka",
@@ -1368,7 +1405,8 @@
     "うずら": "Quail eggs",
     "ねぎ": "Green onion",
     "はんぺん脂": "Hanpen abura (a thick slab of pork back fat)"
-   }
+   },
+   "noodle": "Small: 350 g of noodles or more (overall portion: more than the Jiro standard)"
   },
   "niigata": {
    "name": "Ramen Jiro Niigata",
@@ -1405,7 +1443,8 @@
     "しょうが": "Ginger",
     "豚1枚": "1 extra slice of pork",
     "うずら卵4コ": "4 quail eggs"
-   }
+   },
+   "noodle": "Small: about 300 g of noodles (overall portion: about the Jiro standard)"
   },
   "matsumoto": {
    "name": "Ramen Jiro Matsumoto",
@@ -1457,7 +1496,8 @@
     "大": "Large",
     "大豚": "Large + extra pork",
     "生卵": "Raw egg"
-   }
+   },
+   "noodle": "Small: about 300 g of noodles (overall portion: about the Jiro standard)"
   },
   "kyoto": {
    "name": "Ramen Jiro Kyoto",
@@ -1495,7 +1535,8 @@
     "九条ねぎ": "Kujo negi (Kyoto green onion)",
     "辛いラーメン変更": "Change to spicy ramen",
     "脂飯": "Abura-meshi (rice with pork back fat)"
-   }
+   },
+   "noodle": "Regular: about 200 g of noodles, medium about 280 g (overall portion: less than the Jiro standard)"
   },
   "sapporo": {
    "name": "Ramen Jiro Sapporo",
@@ -1530,7 +1571,8 @@
     "辛みそ変更": "Change to spicy miso",
     "生卵": "Raw egg",
     "ねぎ生姜": "Green onion and ginger"
-   }
+   },
+   "noodle": "Just under 300 g of noodles (overall portion: about the Jiro standard)"
   },
   "sendai": {
    "name": "Ramen Jiro Sendai 2",
@@ -1569,7 +1611,8 @@
     "玉ねぎ": "Chopped onion",
     "チーズ": "Cheese",
     "うずら（5個）": "Quail eggs (5)"
-   }
+   },
+   "noodle": "Small: about 300 g of noodles (overall portion: about the Jiro standard)"
   },
   "aizu": {
    "name": "Ramen Jiro Aizu-Wakamatsu Ekimae",
@@ -1605,7 +1648,8 @@
     "生たまご": "Raw egg",
     "味玉": "Seasoned egg",
     "鍋二郎": "Nabe Jiro (takeout in a pot)"
-   }
+   },
+   "noodle": "Small: about 260–300 g of noodles (overall portion: less than the Jiro standard)"
   },
   "asakura": {
    "name": "Ramen Jiro Asakura Kaido Ekimae",
@@ -1638,7 +1682,8 @@
     "うぐいすつけ麺変更": "Change to uguisu tsukemen (dipping noodles)",
     "生卵": "Raw egg",
     "ネギ（現金）": "Green onion (pay in cash)"
-   }
+   },
+   "noodle": "Small: about 280 g of noodles (overall portion: less than the Jiro standard)"
   },
   "okinawa": {
    "name": "Ramen Jiro Okinawa",
@@ -1680,7 +1725,8 @@
    },
    "menu_notes": {
     "沖縄県民ラーメン（県民限定・要身分証）": "Okinawa residents only (ID required)"
-   }
+   },
+   "noodle": "Small: about 250 g of noodles (overall portion: less than the Jiro standard)"
   },
   "sakuradai": {
    "name": "Ramen Jiro Sakuradai Ekimae",
