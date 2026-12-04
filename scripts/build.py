@@ -1428,21 +1428,6 @@ def extra_nabe(stores, ctx, p):
     return "".join(parts)
 
 
-def noodle_grams(s):
-    """麺量の目安からグラム数（範囲は小さいほう）。分からなければ None。"""
-    m = re.search(r"(\d+)(?:〜\d+)?\s*g", (s.get("noodle") or {}).get("text") or "")
-    return int(m.group(1)) if m else None
-
-
-def list_noodle(s):
-    nd = s.get("noodle") or {}
-    g = noodle_grams(s)
-    if not nd.get("text") or g is None:
-        return None
-    text = tr_store(s).get("noodle") if LANG == "en" and tr_store(s).get("noodle") else nd["text"]
-    return text, g
-
-
 def store_links(items, p):
     return L("・", ", ").join(f'<a href="{p}stores/{e(s["id"])}.html">{e(short_name(s))}</a>' for s in items)
 
@@ -1559,9 +1544,6 @@ LISTS.update({
                  ("昼の部と夜の部の間に休みを取らず、昼から夕方（17時以降）まで続けて営業している直系ラーメン二郎の一覧です。15〜17時ごろに食べたいときの目安にしてください。",
                   "Official Ramen Jiro shops that stay open from lunchtime into the evening (past 17:00) without an afternoon break, handy if you want to eat around 15:00–17:00."),
                  extra_nobreak),
-    "noodle": (list_noodle, ("麺量でくらべるラーメン二郎（小ラーメンの麺の量）", "Ramen Jiro shops by noodle portion"), ("麺量の目安", "Noodle portion"),
-               ("直系ラーメン二郎の小ラーメン（店によってはラーメン・並）の麺の量を、少ない順に並べました。二郎の標準はおよそ300gです。量はラーメンシーンの記事によるもので、時期や日によって変わることがあり、麺少なめ・半分も頼めます。",
-                "Official Ramen Jiro shops sorted by the noodle portion of a small bowl (or the standard bowl), smallest first. The Jiro standard is about 300 g. Figures are from Ramen Scene articles and can vary; you can also ask for fewer noodles.")),
     "late": (list_late, ("夜遅くまで営業しているラーメン二郎（20時以降も営業）", "Ramen Jiro shops open after 20:00"), ("閉店時刻（遅い日）", "Latest closing"),
              ("20時を過ぎても営業している直系ラーメン二郎の一覧です。閉店の遅い順に並べています。", "Official Ramen Jiro shops still open after 20:00, latest first.")),
 })
