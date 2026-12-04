@@ -121,6 +121,19 @@ def main():
             bad = [x for x in v.get("store_ids") or [] if x not in ids]
             if not v.get("store_ids") or bad:
                 problems.append(f"{where}: store_ids がない、または知らない店 {bad}")
+    takeout = ROOT / "data" / "takeout.json"
+    if takeout.exists():
+        ids = {s["id"] for s in stores}
+        for sid, ent in (json.loads(takeout.read_text(encoding="utf-8")).get("stores") or {}).items():
+            where = f"takeout.{sid}"
+            if sid not in ids:
+                problems.append(f"{where}: 知らない店")
+            if ent.get("nabe") not in ("yes", "no", "unknown"):
+                problems.append(f"{where}: nabe は yes・no・unknown のどれか")
+            if ent.get("nabe") in ("yes", "no") and not any(str(x.get("url", "")).startswith("http") for x in ent.get("sources") or []):
+                problems.append(f"{where}: sources に URL がない")
+            if ent.get("as_of") and not DATE.match(ent["as_of"]):
+                problems.append(f"{where}: as_of は YYYY-MM-DD で書く")
     special = ROOT / "data" / "special_hours.json"
     if special.exists():
         problems += check_special(json.loads(special.read_text(encoding="utf-8")), {s["id"] for s in stores})

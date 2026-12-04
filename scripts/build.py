@@ -949,6 +949,7 @@ def page_store(site, store, ctx):
     noodle, feats = split_noodle(store)
     if noodle:
         menu_html += f'<p class="small"><strong>{L("麺量の目安", "Noodle portion")}:</strong> {e(noodle)}</p>'
+    menu_html += nabe_line(store, p)
 
     rules = live_list(store, "rules")
     common = f'<a href="{p}guide.html">{L("はじめての二郎", "How to order")}</a>'
@@ -1354,6 +1355,70 @@ def list_nobreak(s):
     return text, 0
 
 
+def takeout_text(ent, field):
+    return (ent.get(field + "_en") if LANG == "en" else ent.get(field)) or ""
+
+
+def list_nabe(s):
+    ent = TAKEOUT.get(s["id"]) or {}
+    if ent.get("nabe") != "yes":
+        return None
+    return takeout_text(ent, "conditions") or L("できる", "Yes"), 0
+
+
+def nabe_line(store, p):
+    """店舗ページのメニューの下に出す、鍋二郎と持ち帰りの1行。"""
+    ent = TAKEOUT.get(store["id"]) or {}
+    if store.get("status") == "closed" or not ent:
+        return ""
+    link = f'<a href="{p}lists/nabe.html">{L("鍋二郎ができる店", "All shops")}</a>'
+    parts = []
+    if ent.get("nabe") == "yes":
+        cond = takeout_text(ent, "conditions")
+        parts.append(f'<strong>{L("鍋二郎", "Pot takeout")}:</strong> {L("できる", "yes")}' + (f"（{e(cond)}）" if LANG == "ja" and cond else (f" ({e(cond)})" if cond else "")))
+    elif ent.get("nabe") == "no":
+        parts.append(f'<strong>{L("鍋二郎", "Pot takeout")}:</strong> {L("できない", "no")}')
+    other = takeout_text(ent, "other")
+    if other:
+        parts.append(f'<strong>{L("持ち帰り", "Takeout")}:</strong> {e(other)}')
+    if not parts:
+        return ""
+    when = ""
+    if ent.get("as_of"):
+        y, m = int(ent["as_of"][:4]), int(ent["as_of"][5:7])
+        when = f' <span class="muted">{L(f"{y}年{m}月時点", f"as of {MONTH_EN[m - 1]} {y}")}</span>'
+    return f'<p class="small">{" · ".join(parts)}{when} · {link}</p>'
+
+
+def extra_nabe(stores, ctx, p):
+    act = [s for s in stores if s.get("status") == "open"]
+    order = lambda s: (area_rank(area_of(s)), stores.index(s))
+    parts = []
+    other = [s for s in act if (TAKEOUT.get(s["id"]) or {}).get("nabe") != "yes" and takeout_text(TAKEOUT.get(s["id"]) or {}, "other")]
+    if other:
+        rows = "".join(f'<tr><th scope="row"><a href="{p}stores/{e(s["id"])}.html">{e(short_name(s))}</a></th>'
+                       f'<td>{e(takeout_text(TAKEOUT[s["id"]], "other"))}</td><td>{e(closed_days(s))}</td></tr>' for s in sorted(other, key=order))
+        parts.append(f'<section class="block"><h2>{L(f"鍋がなくても持ち帰れるものがある店（{len(other)}店）", f"Other takeout without a pot ({len(other)})")}</h2>'
+                     f'<div class="table-scroll"><table class="area-table"><thead><tr><th>{L("店", "Shop")}</th><th>{L("持ち帰れるもの", "Takeout")}</th>'
+                     f'<th>{L("定休日", "Closed")}</th></tr></thead><tbody>{rows}</tbody></table></div></section>')
+    no = [s for s in act if (TAKEOUT.get(s["id"]) or {}).get("nabe") == "no"]
+    if no:
+        parts.append(f'<section class="block"><h2>{L(f"鍋二郎はできない店（{len(no)}店）", f"No pot takeout ({len(no)})")}</h2><p>{store_links(sorted(no, key=order), p)}</p></section>')
+    unk = [s for s in act if (TAKEOUT.get(s["id"]) or {}).get("nabe") not in ("yes", "no")]
+    if unk:
+        parts.append(f'<section class="block"><h2>{L(f"鍋二郎ができるか、まだ確かめられていない店（{len(unk)}店）", f"Pot takeout not confirmed yet ({len(unk)})")}</h2>'
+                     f'<p>{store_links(sorted(unk, key=order), p)}</p>'
+                     f'<p class="small muted">{L("各店の公式 X で確かめてください。分かりしだい載せます。", "Check each shop’s official X account; we add them as we confirm.")}</p></section>')
+    srcs = []
+    for s in sorted(act, key=order):
+        for x in (TAKEOUT.get(s["id"]) or {}).get("sources") or []:
+            if x.get("url"):
+                srcs.append(f'<li>{e(short_name(s))}: {ext(x["url"], e(x.get("label") or host_label(x["url"])))}{date_span(x.get("date"))}</li>')
+    if srcs:
+        parts.append(f'<section class="block"><details><summary>{L("情報源", "Sources")}（{len(srcs)}）</summary><ul class="links small">{"".join(srcs)}</ul></details></section>')
+    return "".join(parts)
+
+
 def store_links(items, p):
     return L("・", ", ").join(f'<a href="{p}stores/{e(s["id"])}.html">{e(short_name(s))}</a>' for s in items)
 
@@ -1462,6 +1527,10 @@ LISTS.update({
                 extra_holiday),
     "morning": (list_morning, ("朝から食べられるラーメン二郎（11時前に開店）", "Ramen Jiro shops that open before 11:00"), ("朝の開店時刻", "Morning opening"),
                 ("11時より前に開店する直系ラーメン二郎の一覧です。開店の早い順に並べています。", "Official Ramen Jiro shops that open before 11:00, earliest first.")),
+    "nabe": (list_nabe, ("鍋二郎ができるラーメン二郎（鍋を持参して持ち帰り）", "Ramen Jiro shops that fill your own pot to take home (nabe Jiro)"), ("鍋二郎の決まり", "How it works"),
+             ("自分で持って行った鍋や容器にラーメンを入れてもらい、家に持ち帰る「鍋二郎」ができる直系ラーメン二郎の一覧です。できるかどうかや決まり（何人前から・鍋の種類・並び方）は店ごとに違い、時期によって変わることもあります。",
+              "Official Ramen Jiro shops where you can bring your own pot or container and take the ramen home (\u201cnabe Jiro\u201d). Whether it is allowed and how it works (minimum servings, the kind of pot, how to queue) differs by shop and can change."),
+             extra_nabe),
     "no-break": (list_nobreak, ("昼休みなし（通し営業）のラーメン二郎", "Ramen Jiro shops open all afternoon (no midday break)"), ("通しで営業する日と時間", "Days and hours without a break"),
                  ("昼の部と夜の部の間に休みを取らず、昼から夕方（17時以降）まで続けて営業している直系ラーメン二郎の一覧です。15〜17時ごろに食べたいときの目安にしてください。",
                   "Official Ramen Jiro shops that stay open from lunchtime into the evening (past 17:00) without an afternoon break, handy if you want to eat around 15:00–17:00."),
@@ -1530,6 +1599,7 @@ WEEKDAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]   # date.weekda
 MONTH_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 DAY_NAMES = {"12-31": ("大晦日", "New Year's Eve"), "01-01": ("元日", "New Year's Day")}
 HOLIDAYS = {}  # data/holidays.json（main() が読み込む）
+TAKEOUT = {}   # data/takeout.json の stores（鍋二郎と持ち帰り。main() が読み込む）
 HOLIDAY_EN = {"元日": "New Year's Day", "成人の日": "Coming of Age Day", "建国記念の日": "National Foundation Day",
               "天皇誕生日": "Emperor's Birthday", "春分の日": "Vernal Equinox Day", "昭和の日": "Showa Day",
               "憲法記念日": "Constitution Day", "みどりの日": "Greenery Day", "こどもの日": "Children's Day", "海の日": "Marine Day",
@@ -2485,6 +2555,8 @@ def main():
 
     geo = load("geo.json", {})
     holidays = load("holidays.json", {})
+    TAKEOUT.clear()
+    TAKEOUT.update((load("takeout.json", {}) or {}).get("stores") or {})
     HOLIDAYS.clear()
     HOLIDAYS.update(holidays)
     feeds = load("feeds.json", {}) or {}

@@ -1,0 +1,530 @@
+{
+ "checked": "2026-12-04",
+ "note": "鍋二郎（自分の鍋や容器を持って行って持ち帰る）と持ち帰りの決まり。nabe は yes（できる）・no（できない）・unknown（確かめられていない）。other は鍋なしで持ち帰れるもの。as_of はいちばん新しい根拠の日付。",
+ "stores": {
+  "aizu": {
+   "nabe": "yes",
+   "conditions": "2人前 2,300円・鍋なしでも可・持ち帰りだけなら並ばずに店員へ申し出る",
+   "conditions_en": "2 servings ¥2,300; a pot is optional; for takeout only, ask staff without queuing",
+   "other": "持ち帰り豚（ハーフ・1本）",
+   "other_en": "Pork to go (half or whole)",
+   "as_of": "2025-10-27",
+   "sources": [
+    {
+     "label": "ラーメンシーン 会津若松駅前店",
+     "url": "https://ramen-scene.com/jiro-aizu",
+     "date": "2025-10-27"
+    }
+   ]
+  },
+  "fujisawa": {
+   "nabe": "unknown",
+   "other": "テイクアウトのラーメンセット（並ばずにスタッフへ声をかける）・一本豚・生麺",
+   "other_en": "Takeout ramen set (ask staff without queuing); whole pork; raw noodles",
+   "sources": [
+    {
+     "label": "湘南藤沢店 公式 X（プロフィール）",
+     "url": "https://x.com/fujirow26",
+     "date": "2026-12-04"
+    },
+    {
+     "label": "ラーメンシーン 湘南藤沢店",
+     "url": "https://ramen-scene.com/jiro-fujisawa",
+     "date": "2024-11-30"
+    }
+   ]
+  },
+  "hibarigaoka": {
+   "nabe": "unknown",
+   "other": "持ち帰り用のキット（年末年始・お盆など決まった日に販売。販売日は公式 X で告知）",
+   "other_en": "Take-home kit (sold on set days such as New Year and Obon; dates announced on X)",
+   "sources": [
+    {
+     "label": "ひばりヶ丘駅前店 公式 X（キットの販売日）",
+     "url": "https://x.com/Aarf0xvdBXkWd7o/status/1960817341740323191",
+     "date": "2025-08-28"
+    }
+   ]
+  },
+  "hitachinaka": {
+   "nabe": "yes",
+   "conditions": "公式 X で告知するテイクアウト営業日だけ（次は2026年12月27日（日）の予定）・漏れない容器か袋を持参（2023年の告知）",
+   "conditions_en": "Only on takeout days announced on X (next: Sun 27 Dec 2026); bring a leak-proof container or bags (2023 notice)",
+   "other": "持ち帰り豚（手ぶらで可）",
+   "other_en": "Pork to go (no container needed)",
+   "as_of": "2026-11-29",
+   "sources": [
+    {
+     "label": "ひたちなか店 公式 X（12月27日のテイクアウト営業）",
+     "url": "https://x.com/26_hitachinaka/status/2126829481025495388",
+     "date": "2026-11-29"
+    },
+    {
+     "label": "ひたちなか店 公式 X（持ち帰り豚は手ぶらで可）",
+     "url": "https://x.com/26_hitachinaka/status/1954699685618479608",
+     "date": "2025-08-11"
+    },
+    {
+     "label": "ひたちなか店 公式 X（テイクアウト営業の容器と時間）",
+     "url": "https://x.com/26_hitachinaka/status/1688179206147145728",
+     "date": "2023-08-06"
+    }
+   ]
+  },
+  "ichinoe": {
+   "nabe": "yes",
+   "conditions": "並びがあれば列に並ぶ・食券と鍋を預けるときにトッピングを伝える・麺は茹でる前の状態で渡される",
+   "conditions_en": "Queue as usual; tell your toppings when handing over the ticket and pot; noodles come uncooked",
+   "other": "予約制のお持ち帰りセット（2人前。名前と受取日をメモに書いて営業中に店員へ渡し、翌営業日〜1週間以内の昼に受け取る）",
+   "other_en": "Reserved takeout set (2 servings; hand staff a note with your name and pickup date during opening hours, pick up at lunch within a week)",
+   "as_of": "2026-07-16",
+   "sources": [
+    {
+     "label": "環七一之江店 公式 X（鍋の案内）",
+     "url": "https://x.com/ichinoejiro/status/2077510219698254220",
+     "date": "2026-07-16"
+    },
+    {
+     "label": "環七一之江店 お持ち帰りの案内",
+     "url": "https://nao9197451.wixsite.com/my-site-2",
+     "date": "2026-12-04"
+    },
+    {
+     "label": "ラーメンシーン 環七一之江店",
+     "url": "https://ramen-scene.com/jiro-ichinoe",
+     "date": "2026-08-01"
+    }
+   ]
+  },
+  "ikuta": {
+   "nabe": "no",
+   "conditions": "",
+   "other": "持ち帰りチャーシュー（持ち帰りだけでも買える。店員に声をかける）",
+   "other_en": "Chashu to go (can be bought without eating in; ask staff)",
+   "as_of": "2026-12-04",
+   "sources": [
+    {
+     "label": "生田駅前店 公式 X（プロフィール）",
+     "url": "https://x.com/ikuta_jiro",
+     "date": "2026-12-04"
+    },
+    {
+     "label": "生田駅前店 公式 X（持ち帰りチャーシュー）",
+     "url": "https://x.com/ikuta_jiro/status/2125868316929765709",
+     "date": "2026-11-26"
+    }
+   ]
+  },
+  "jimbocho": {
+   "nabe": "unknown",
+   "other": "月・金に汁なしの持ち帰りセット（並ばずに係へ申し出る。2026年4月に再開。休止していることもある）",
+   "other_en": "Mazesoba takeout set on Mondays and Fridays (ask staff without queuing; resumed Apr 2026, sometimes paused)",
+   "sources": [
+    {
+     "label": "ラーメンシーン 神田神保町店",
+     "url": "https://ramen-scene.com/jiro-jinbocho",
+     "date": "2026-04-23"
+    }
+   ]
+  },
+  "kameido": {
+   "nabe": "no",
+   "conditions": "",
+   "other": "",
+   "as_of": "2026-12-04",
+   "sources": [
+    {
+     "label": "亀戸店 公式 X（プロフィール）",
+     "url": "https://x.com/jiro_kame",
+     "date": "2026-12-04"
+    },
+    {
+     "label": "亀戸店 公式 X（鍋の案内）",
+     "url": "https://x.com/jiro_kame/status/1788745858823155806",
+     "date": "2024-05-10"
+    }
+   ]
+  },
+  "kaminoge": {
+   "nabe": "yes",
+   "conditions": "金曜・土曜と繁忙期はできない・蓋の閉まる鍋を持参（麺は袋、豚やヤサイはタッパーがあるとよい）・2024〜2025年の情報",
+   "conditions_en": "Not on Fridays, Saturdays or busy periods; bring a pot with a lid (bags for noodles, containers for pork and vegetables help); 2024–25 information",
+   "other": "",
+   "as_of": "2025-11-20",
+   "sources": [
+    {
+     "label": "ラーメンシーン 上野毛店",
+     "url": "https://ramen-scene.com/jiro-kaminoge",
+     "date": "2024-02-14"
+    },
+    {
+     "label": "訪問記（カメコ二郎）",
+     "url": "https://www.camekojiro.com/entry/2025/11/20/000000",
+     "date": "2025-11-20"
+    }
+   ]
+  },
+  "kannai": {
+   "nabe": "unknown",
+   "other": "不定期のテイクアウト（ラーメン・汁なし・つけ麺の2人前セット、一本豚。実施日は公式 X で告知し、スタッフに声をかけて買う）",
+   "other_en": "Occasional takeout (2-serving sets of ramen, mazesoba or tsukemen, and whole pork; days announced on X, ask staff)",
+   "sources": [
+    {
+     "label": "ラーメンシーン 横浜関内店",
+     "url": "https://ramen-scene.com/jiro-kannai",
+     "date": "2026-10-15"
+    },
+    {
+     "label": "横浜関内店 公式 X（2人前セットの販売）",
+     "url": "https://x.com/kannaijiro/status/1919374552137646534",
+     "date": "2025-05-05"
+    }
+   ]
+  },
+  "kashiwa": {
+   "nabe": "unknown",
+   "other": "豚一本（並ばずに声をかけて買う）・豚ほぐし・生麺",
+   "other_en": "Whole pork (ask without queuing), shredded pork and raw noodles",
+   "sources": [
+    {
+     "label": "ラーメンシーン 柏店",
+     "url": "https://ramen-scene.com/jiro-kashiwa",
+     "date": "2024-11-01"
+    }
+   ]
+  },
+  "kawagoe": {
+   "nabe": "no",
+   "conditions": "",
+   "other": "持ち帰りセット（生麺1玉と冷凍スープ・豚2枚、1,000円。券売機で買う）・持ち帰りブタ（不定期）",
+   "other_en": "Takeout set (1 portion of raw noodles, frozen soup and 2 slices of pork, ¥1,000; buy at the ticket machine); pork to go (some days)",
+   "as_of": "2026-12-04",
+   "sources": [
+    {
+     "label": "川越店 公式 X（持ち帰りあり）",
+     "url": "https://x.com/kwge26/status/2128654579835548031",
+     "date": "2026-12-04"
+    },
+    {
+     "label": "ラーメンシーン 川越店",
+     "url": "https://ramen-scene.com/jiro-kawagoe",
+     "date": "2026-06-02"
+    },
+    {
+     "label": "川越店 公式 Tumblr（鍋での持ち帰りの終了）",
+     "url": "https://kwge26.tumblr.com/post/644794845231185920/",
+     "date": "2021-03-05"
+    }
+   ]
+  },
+  "koiwa": {
+   "nabe": "unknown",
+   "other": "土曜のテイクアウトラーメンセット（2人前。公式 LINE で事前に買い、15〜17時に受け取る）",
+   "other_en": "Saturday takeout ramen set (2 servings; buy in advance on the official LINE, pick up 15:00–17:00)",
+   "sources": [
+    {
+     "label": "小岩店 公式 X（受け取りの時間）",
+     "url": "https://x.com/koiwajiro/status/2126545642562674749",
+     "date": "2026-11-28"
+    },
+    {
+     "label": "ラーメンシーン 小岩店",
+     "url": "https://ramen-scene.com/jiro-koiwa",
+     "date": "2026-06-23"
+    }
+   ]
+  },
+  "koshigaya": {
+   "nabe": "yes",
+   "conditions": "公式 X で告知するテイクアウト販売日だけ（月末の日曜の昼が多い）・蓋付きの鍋と、生麺・野菜を入れる袋を持参・代表1人が並ぶ・2人前 1,000円（2025年9月時点）",
+   "conditions_en": "Only on takeout days announced on X (often the last Sunday of the month, from noon); bring a lidded pot and bags for noodles and vegetables; one person queues; 2 servings ¥1,000 (Sep 2025)",
+   "other": "豚1本・生麺（同じテイクアウト販売日）",
+   "other_en": "Whole pork and raw noodles (same takeout days)",
+   "as_of": "2026-05-23",
+   "sources": [
+    {
+     "label": "越谷店 公式 X（鍋・豚・麺の販売日）",
+     "url": "https://x.com/ksgy26/status/2057918426610561419",
+     "date": "2026-05-23"
+    },
+    {
+     "label": "ラーメンシーン 越谷店",
+     "url": "https://ramen-scene.com/jiro-koshigaya",
+     "date": "2025-09-13"
+    }
+   ]
+  },
+  "kyoto": {
+   "nabe": "unknown",
+   "other": "テイクアウトラーメン（冷凍スープ・麺・豚・ニンニク、1,150円。出口で声をかける。公式 X で毎日告知）",
+   "other_en": "Takeout ramen (frozen soup, noodles, pork and garlic, ¥1,150; ask at the exit; announced daily on X)",
+   "sources": [
+    {
+     "label": "京都店 公式 X（テイクアウト 1,150円）",
+     "url": "https://x.com/jiro_kyoto/status/2121417252931269045",
+     "date": "2026-11-14"
+    },
+    {
+     "label": "ラーメンシーン 京都店",
+     "url": "https://ramen-scene.com/jiro-kyoto",
+     "date": "2024-01-27"
+    }
+   ]
+  },
+  "matsudo": {
+   "nabe": "no",
+   "conditions": "",
+   "other": "",
+   "as_of": "2026-12-04",
+   "sources": [
+    {
+     "label": "松戸駅前店Ⅲ 公式 X（プロフィールの禁止事項）",
+     "url": "https://x.com/matsudojiro3",
+     "date": "2026-12-04"
+    },
+    {
+     "label": "ラーメンデータベース",
+     "url": "https://ramendb.supleks.jp/s/286.html",
+     "date": ""
+    }
+   ]
+  },
+  "meguro": {
+   "nabe": "yes",
+   "conditions": "並ばずに店員へ数を伝え、入口近くで待って払う・生麺は家で茹でる（約3人前）・スープも持ち帰るなら鍋かタッパーを持参",
+   "conditions_en": "No need to queue: tell staff how many, wait by the entrance and pay; raw noodles to boil at home (about 3 servings); bring a pot or container if you want the soup",
+   "other": "特製チャーシュー1本",
+   "other_en": "Whole house-made chashu",
+   "as_of": "2025-12-21",
+   "sources": [
+    {
+     "label": "直系二郎大好きマン（YouTube）目黒店の鍋二郎",
+     "url": "https://www.youtube.com/watch?v=M1D1FjrxQwQ",
+     "date": "2025-12-21"
+    },
+    {
+     "label": "直系二郎大好きマン（X）目黒店の鍋二郎",
+     "url": "https://x.com/delicious2626/status/1996534911579345149",
+     "date": "2025-12-04"
+    },
+    {
+     "label": "ラーメンシーン 目黒店",
+     "url": "https://ramen-scene.com/jiro-meguro",
+     "date": "2025-07-10"
+    }
+   ]
+  },
+  "nishidai": {
+   "nabe": "no",
+   "conditions": "",
+   "other": "テイクアウト販売日あり（専用の X @jiro_nishidai2 で告知。ラーメンセットは予約、生麺・汁なしの素・豚などは当日13時から）",
+   "other_en": "Takeout sale days announced on X @jiro_nishidai2 (ramen sets by reservation; noodles, sauce bases and pork from 13:00 on the day)",
+   "as_of": "2026-12-02",
+   "sources": [
+    {
+     "label": "西台駅前店 公式の質問用 X（鍋について）",
+     "url": "https://x.com/jiro_nishidaiqa/status/2049734065419628884",
+     "date": "2026-04-30"
+    },
+    {
+     "label": "西台駅前店 テイクアウト用 X（販売内容）",
+     "url": "https://x.com/jiro_nishidai2/status/2126818955402903558",
+     "date": "2026-11-29"
+    },
+    {
+     "label": "西台駅前店 テイクアウト用 X（年内の販売日）",
+     "url": "https://x.com/jiro_nishidai2/status/2127933274270093546",
+     "date": "2026-12-02"
+    }
+   ]
+  },
+  "ogikubo": {
+   "nabe": "unknown",
+   "other": "持ち帰り豚1本（ある日は当日朝に公式 X で告知）",
+   "other_en": "Whole pork to go (announced on X on the morning it is available)",
+   "sources": [
+    {
+     "label": "ラーメンシーン 荻窪店",
+     "url": "https://ramen-scene.com/jiro-ogikubo",
+     "date": "2025-11-09"
+    }
+   ]
+  },
+  "okinawa": {
+   "nabe": "unknown",
+   "other": "持ち帰り豚（並・上等）",
+   "other_en": "Pork to go (regular or premium)",
+   "sources": [
+    {
+     "label": "ラーメンシーン 沖縄店",
+     "url": "https://ramen-scene.com/jiro-okinawa",
+     "date": "2026-08-01"
+    }
+   ]
+  },
+  "omiya": {
+   "nabe": "yes",
+   "conditions": "2人前から・2026年8月から鍋なしでも買える（それまでは蓋付きの鍋かタッパーを持参）・列に並ばずに買える",
+   "conditions_en": "From 2 servings; since Aug 2026 a pot is optional (before that, bring a lidded pot or container); no need to queue",
+   "other": "持ち帰り豚（店で食べる人だけ）",
+   "other_en": "Pork to go (diners only)",
+   "as_of": "2026-11-23",
+   "sources": [
+    {
+     "label": "大宮公園駅前店 公式 X（鍋なしのテイクアウト開始）",
+     "url": "https://x.com/omiyapark26/status/2085189502734385257",
+     "date": "2026-08-06"
+    },
+    {
+     "label": "ラーメンシーン 大宮公園駅前店",
+     "url": "https://ramen-scene.com/jiro-omiyakoen",
+     "date": "2025-07-29"
+    }
+   ]
+  },
+  "sagamiono": {
+   "nabe": "unknown",
+   "other": "テイクアウトラーメン（1人前ずつ。生麺・冷凍スープ・豚。食券を買って店員に持ち帰りと伝える）・冷凍の乱切りチャーシュー",
+   "other_en": "Takeout ramen (per serving: raw noodles, frozen soup and pork; buy a ticket and tell staff it is to go); frozen chashu",
+   "sources": [
+    {
+     "label": "相模大野店 公式 X（テイクアウトラーメン）",
+     "url": "https://x.com/sumo_jiro/status/1979334568047186039",
+     "date": "2025-10-18"
+    },
+    {
+     "label": "ラーメンシーン 相模大野店",
+     "url": "https://ramen-scene.com/jiro-sagamiono",
+     "date": "2026-05-17"
+    }
+   ]
+  },
+  "sendai": {
+   "nabe": "yes",
+   "conditions": "店員に鍋（ナベ）と伝えてから食券を買う・密閉できる蓋付きの鍋が必須・予約は不要",
+   "conditions_en": "Tell staff you want nabe before buying a ticket; a pot with a tight lid is required; no reservation needed",
+   "other": "鍋なしのテイクアウト（店で容器に詰める）",
+   "other_en": "Takeout without a pot (packed by the shop)",
+   "as_of": "2026-12-03",
+   "sources": [
+    {
+     "label": "仙台店2 公式 X",
+     "url": "https://x.com/jiro_sendai1023/status/2128308238219444584",
+     "date": "2026-12-03"
+    },
+    {
+     "label": "ラーメンシーン 仙台店2",
+     "url": "https://ramen-scene.com/jiro-sendai2",
+     "date": "2025-10-31"
+    },
+    {
+     "label": "直系二郎大好きマン（X）仙台の鍋二郎",
+     "url": "https://x.com/delicious2626/status/1944595233502630222",
+     "date": "2025-07-14"
+    }
+   ]
+  },
+  "sengawa": {
+   "nabe": "unknown",
+   "other": "持ち帰りラーメン（生麺・スープ・豚。ヤサイは付かない。持ち帰り用の食券を買い、並ばずに受け取る。売るかどうかはその日に公式 X で告知）",
+   "other_en": "Takeout ramen (raw noodles, soup and pork, no vegetables; buy the takeout ticket and collect without queuing; announced on X each day)",
+   "sources": [
+    {
+     "label": "仙川店 公式 X（その日の告知）",
+     "url": "https://x.com/senjiro26/status/2128376728129273885",
+     "date": "2026-12-03"
+    },
+    {
+     "label": "ラーメンシーン 仙川店",
+     "url": "https://ramen-scene.com/jiro-sengawa",
+     "date": "2026-01-02"
+    }
+   ]
+  },
+  "senjuohashi": {
+   "nabe": "unknown",
+   "other": "土曜のテイクアウト販売（油そばセット・豚1本。15時ごろから売り切れまで、X のフォロワー限定）",
+   "other_en": "Saturday takeout sale (abura soba sets and whole pork; from about 15:00 until sold out, for X followers)",
+   "sources": [
+    {
+     "label": "千住大橋駅前店 公式 X（土曜のテイクアウト）",
+     "url": "https://x.com/senjujirou26/status/2123937023920931119",
+     "date": "2026-11-21"
+    },
+    {
+     "label": "ラーメンシーン 千住大橋駅前店",
+     "url": "https://ramen-scene.com/jiro-senjuohashi",
+     "date": "2026-04-03"
+    }
+   ]
+  },
+  "shindaita": {
+   "nabe": "no",
+   "conditions": "",
+   "other": "持ち帰り豚1本（容器は不要。持ち帰りだけなら並ばずに入口で声をかける）・豚ご飯の素",
+   "other_en": "Whole pork to go (no container needed; for takeout only, ask at the entrance without queuing); pork rice seasoning",
+   "as_of": "2026-11-27",
+   "sources": [
+    {
+     "label": "環七新新代田店 公式 X（鍋の扱い）",
+     "url": "https://x.com/26shinshindaita/status/1889804201322250463",
+     "date": "2025-02-13"
+    },
+    {
+     "label": "環七新新代田店 公式 X（持ち帰り豚）",
+     "url": "https://x.com/26shinshindaita/status/2126081398922707199",
+     "date": "2026-11-27"
+    }
+   ]
+  },
+  "tachikawa": {
+   "nabe": "unknown",
+   "other": "持ち帰りラーメン（2人前のスープと生麺・豚付き。券売機で買う。販売日は公式 X で告知）・持ち帰りチャーシュー",
+   "other_en": "Takeout ramen (soup and raw noodles for 2 with pork; buy at the ticket machine; days announced on X); chashu to go",
+   "sources": [
+    {
+     "label": "立川店 公式 X（持ち帰りラーメン）",
+     "url": "https://x.com/jirotachikawa/status/2128661618104115648",
+     "date": "2026-12-04"
+    },
+    {
+     "label": "ラーメンシーン 立川店",
+     "url": "https://ramen-scene.com/jiro-tachikawa2",
+     "date": "2026-05-02"
+    }
+   ]
+  },
+  "tochigi": {
+   "nabe": "unknown",
+   "other": "持ち帰り豚（ホグシ・ウデ・肩バラ）",
+   "other_en": "Pork to go (shredded, shoulder or belly)",
+   "sources": [
+    {
+     "label": "ラーメンシーン 栃木街道店",
+     "url": "https://ramen-scene.com/jiro-tochigikaidou",
+     "date": "2025-11-01"
+    }
+   ]
+  },
+  "yaen": {
+   "nabe": "yes",
+   "conditions": "鍋（バケツは不可）と麺を入れる袋を持参・中身はスープ・生麺・豚の2〜3人前（ヤサイは付かない）・並ばずに買える（2026年12月の公式 X）",
+   "conditions_en": "Bring a pot (no buckets) and a bag for noodles; soup, raw noodles and pork for 2–3 (no vegetables); no need to queue (official X, Dec 2026)",
+   "other": "鍋なしのテイクアウトセット（ラーメンとドクロ各1人前）",
+   "other_en": "Takeout set without a pot (ramen and doguro, 1 serving each)",
+   "as_of": "2026-12-04",
+   "sources": [
+    {
+     "label": "野猿街道店2 公式 X（鍋二郎とテイクアウト）",
+     "url": "https://x.com/Jiro_Yaenkaido2/status/2128628630079348951",
+     "date": "2026-12-04"
+    },
+    {
+     "label": "ラーメンシーン 八王子野猿街道店2",
+     "url": "https://ramen-scene.com/jiro-yaen",
+     "date": "2025-10-07"
+    }
+   ]
+  }
+ }
+}
