@@ -37,6 +37,17 @@ python3 scripts/fetch_holidays.py; python3 scripts/fetch_feeds.py; python3 scrip
 3. 「書き方の方針」に沿って中立に書き、`data/news.json`・`data/stores.json` と、その英訳 `data/en.json`（`news` / `stores`）を直す。閉店した店は `status: "closed"` にして残す。
 4. `python3 scripts/validate.py` → `python3 scripts/build.py` で作り直し、確認を待たずに公開する（`main` に push）。公開したあとで、変更点を短く報告する。
 
+## 合言葉を忘れたとき
+
+公開プロフィールの合言葉は、サーバーには元に戻せない形（SHA-256）でしか保存していない。本人が確かめられる場所は次のとおり（マイログの画面にも案内がある）。
+
+- ログインしたままの端末のマイログ →「合言葉・ニックネーム・公開をやめる」→「表示」
+- ブラウザのパスワード管理（「パスワードとして保存」を押した場合。引き継ぎのフォームは ID＋合言葉の形なので自動入力できる）
+- 「自分に送る」で控えたメモ・メール
+- 「JSON で書き出す」のバックアップ（`account` に ID と合言葉が入る。読み込むとその端末もつながる）
+
+どれもないときは、運営者が `python3 scripts/reissue_token.py <ID>` で新しい合言葉を作り、表示された UPDATE 文を Cloudflare の D1（`jirolog-views`）の Console で実行してから、新しい合言葉を本人に伝える。記録と公開ページはそのまま残る。メールアドレスを預かっていないので、本人かどうかは運営者が判断する。
+
 ## 誤りの報告フォーマット
 
 サイトの「誤りを報告」（各ページの下と店舗ページ）から、次の書式の報告文が作れる。自分で見つけたときも、この書式で Claude に貼れば直せる。

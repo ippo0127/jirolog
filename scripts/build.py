@@ -2141,7 +2141,11 @@ def profile_section(p, a):
     <details class="restore">
       <summary>{L('別の端末で公開した記録を引き継ぐ', 'Move a published log to this device')}</summary>
       <form class="log-form" data-restore>
-        <label class="full">{L('合言葉', 'Passphrase')}<input name="token" required placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off"></label>
+        <label>{L('ID（分かれば）', 'ID (if you know it)')}<input name="username" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="{L('例: yaen_tami', 'e.g. jirofan')}"></label>
+        <label>{L('合言葉', 'Passphrase')}<input name="token" type="password" required placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="current-password" spellcheck="false"></label>
+        <label class="full check"><input type="checkbox" data-token-reveal> {L('合言葉を表示する', 'Show passphrase')}</label>
+        <p class="full small muted">{L('ブラウザのパスワード管理に保存してあれば、合言葉の欄を押すと入力できます。合言葉を忘れたときは、ログインしたままの端末のマイログ（「合言葉・ニックネーム・公開をやめる」）か、書き出した JSON のバックアップで確かめられます。',
+                                      'If you saved it in your browser’s password manager, tap the passphrase field to fill it in. Forgot it? Check a device that is still connected (“Passphrase, nickname, unpublish” on My log) or your exported JSON backup.')}</p>
         <div class="full actions"><button class="btn" type="submit">{L('引き継ぐ', 'Move here')}</button><span class="small muted" data-restore-msg></span></div>
       </form>
     </details>
@@ -2149,9 +2153,9 @@ def profile_section(p, a):
   <div data-profile-on hidden>
     <div class="token-box" data-token-new hidden>
       <p><strong>{L('合言葉', 'Your passphrase')}</strong>: <code data-token-new-value></code></p>
-      <p class="small">{L('別のスマホやパソコンで記録を引き継ぐときに使います。メールアドレスを預かっていないので、なくすと再発行できません。スクリーンショットやメモで必ず控えてください。',
-                          'You need this to move your log to another device. We do not keep your email, so it cannot be reissued if lost. Save it now (screenshot or note).')}</p>
-      <div class="actions"><button class="btn btn-small" type="button" data-token-copy>{L('コピー', 'Copy')}</button><button class="btn btn-small btn-primary" type="button" data-token-done>{L('控えた', 'Saved it')}</button></div>
+      <p class="small">{L('別のスマホやパソコンで記録を引き継ぐときに使います。メールアドレスを預かっていないので、なくすと元に戻せません。「パスワードとして保存」（ブラウザのパスワード管理に入れる）か「自分に送る」（メモ・メール・LINE など）で、いま控えてください。「JSON で書き出す」のバックアップにも入ります。',
+                          'You need this to move your log to another device. We do not keep your email, so it cannot be recovered if lost. Save it now with “Save as password” (your browser’s password manager) or “Send to myself” (notes, mail, etc.). It is also included in the JSON backup.')}</p>
+      <div class="actions"><button class="btn btn-small" type="button" data-token-copy>{L('コピー', 'Copy')}</button><button class="btn btn-small" type="button" data-token-pw hidden>{L('パスワードとして保存', 'Save as password')}</button><button class="btn btn-small" type="button" data-token-send>{L('自分に送る', 'Send to myself')}</button><button class="btn btn-small btn-primary" type="button" data-token-done>{L('控えた', 'Saved it')}</button></div>
     </div>
     <p>{L('公開中', 'Published')}: <a data-profile-link href="#"></a> <span class="small muted" data-sync-status></span></p>
     <div class="actions">
@@ -2162,7 +2166,7 @@ def profile_section(p, a):
     <label class="check"><input type="checkbox" data-show-dates> {L('日付まで公開する（オフのときは年月だけ）', 'Show exact dates (otherwise only the month)')}</label>
     <details class="profile-settings">
       <summary>{L('合言葉・ニックネーム・公開をやめる', 'Passphrase, nickname, unpublish')}</summary>
-      <p class="small">{L('合言葉', 'Passphrase')}: <code data-token hidden></code> <button class="btn btn-small" type="button" data-token-show>{L('表示', 'Show')}</button> <button class="btn btn-small" type="button" data-token-copy2>{L('コピー', 'Copy')}</button></p>
+      <p class="small">{L('合言葉', 'Passphrase')}: <code data-token hidden></code> <button class="btn btn-small" type="button" data-token-show>{L('表示', 'Show')}</button> <button class="btn btn-small" type="button" data-token-copy2>{L('コピー', 'Copy')}</button><button class="btn btn-small" type="button" data-token-pw hidden>{L('パスワードとして保存', 'Save as password')}</button><button class="btn btn-small" type="button" data-token-send>{L('自分に送る', 'Send to myself')}</button></p>
       <form class="actions" data-rename><input name="name" maxlength="20" aria-label="{L('ニックネーム', 'Nickname')}"><button class="btn btn-small" type="submit">{L('ニックネームを変える', 'Change nickname')}</button><span class="small muted" data-rename-msg></span></form>
       <div class="actions"><button class="btn btn-small" type="button" data-unlink>{L('この端末とのつながりを外す', 'Disconnect this device')}</button>
         <button class="btn btn-small btn-danger" type="button" data-unpublish>{L('公開をやめる（サーバーから削除）', 'Unpublish (delete from server)')}</button></div>
@@ -2276,7 +2280,7 @@ def page_log(site, stores, ctx):
     <label class="btn">{L('JSON を読み込む', 'Import JSON')}<input type="file" accept="application/json" data-import hidden></label>
     <button class="btn btn-danger" data-clear>{L('すべて消す', 'Delete all')}</button>
   </div>
-  <p class="muted small">{L('日本語版と英語版で同じ記録を使います。', 'The Japanese and English pages share the same log.')}</p>
+  <p class="muted small">{L('日本語版と英語版で同じ記録を使います。公開プロフィールにつないでいるときは、書き出した JSON に合言葉も入ります（読み込むとその端末もつながります）。人には渡さないでください。', 'The Japanese and English pages share the same log. If you have a public profile, the exported JSON also contains your passphrase (importing it connects that device), so do not share the file.')}</p>
   {migrate_note}
 </section>"""
     return pg, layout(site, pg, title=L("マイ二郎ログ", "My Jiro log"), body=body, page="log", scripts=["assets/log.js", "assets/account.js"],

@@ -146,7 +146,10 @@
   });
 
   document.querySelector("[data-export]").addEventListener("click", () => {
-    const blob = new Blob([JSON.stringify(log.load(), null, 1)], { type: "application/json" });
+    // 公開プロフィールにつないでいれば、合言葉も入れる（忘れたときにここで確かめられ、読み込めばつながる）
+    const acc = window.JLAccount && window.JLAccount.backup ? window.JLAccount.backup() : null;
+    const out = acc ? { ...log.load(), account: acc } : log.load();
+    const blob = new Blob([JSON.stringify(out, null, 1)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `jirolog-${window.JL.iso(new Date())}.json`;
@@ -186,7 +189,14 @@
       if (!incoming || !Array.isArray(incoming.entries)) throw new Error("format");
       const fresh = freshEntries(incoming.entries);
       addEntries(fresh);
-      msg.textContent = t(`${fresh.length} 件を読み込みました`, `Imported ${fresh.length} entries`);
+      let note = "";
+      const acc = incoming.account;
+      if (acc && acc.token && window.JLAccount && !window.JLAccount.active()) {
+        note = (await window.JLAccount.restore(acc.token))
+          ? t(`。公開プロフィール（@${acc.handle}）にもつなぎました`, `; connected to your public profile (@${acc.handle})`)
+          : t("。公開プロフィールにはつなげませんでした（合言葉が変わったか、公開をやめた可能性があります）", "; could not connect to the public profile");
+      }
+      msg.textContent = t(`${fresh.length} 件を読み込みました`, `Imported ${fresh.length} entries`) + note;
     } catch (_) {
       msg.textContent = t("読み込めませんでした（二郎ログで書き出した JSON を選んでください）", "Could not import (choose a JSON file exported from Jiro Log)");
     }

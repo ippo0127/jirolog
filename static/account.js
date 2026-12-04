@@ -133,6 +133,28 @@
     }
   }
 
+  // ---- 合言葉を控える（ブラウザのパスワード管理・自分に送る）。サーバーには合言葉そのものを置かない
+  const canStorePw = "PasswordCredential" in window && navigator.credentials && navigator.credentials.store;
+  box.querySelectorAll("[data-token-pw]").forEach((b) => { b.hidden = !canStorePw; });
+  box.querySelectorAll("[data-token-pw]").forEach((b) => b.addEventListener("click", async () => {
+    if (!account) return;
+    try {
+      await navigator.credentials.store(new window.PasswordCredential({ id: account.handle, password: account.token, name: `二郎ログ ${account.name}` }));
+      b.textContent = t("保存を確かめてください", "Confirm in your browser");
+    } catch (_) { b.textContent = t("保存できませんでした", "Could not save"); }
+  }));
+  box.querySelectorAll("[data-token-send]").forEach((b) => b.addEventListener("click", async () => {
+    if (!account) return;
+    const title = t("二郎ログの合言葉", "Jiro Log passphrase");
+    const text = t(`二郎ログ（@${account.handle}）の合言葉: ${account.token}\n別の端末では、マイログの「別の端末で公開した記録を引き継ぐ」に入れてください。`,
+      `Jiro Log (@${account.handle}) passphrase: ${account.token}\nOn another device, enter it under “Move a published log to this device” on My log.`);
+    const url = new URL(`${root}log.html`, location.href).href;
+    if (navigator.share) {
+      try { await navigator.share({ title, text, url }); return; } catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    location.href = "mailto:?" + new URLSearchParams({ subject: title, body: `${text}\n${url}` }).toString().replace(/\+/g, "%20");
+  }));
+
   async function copy(text, btn) {
     try { await navigator.clipboard.writeText(text); btn.textContent = t("コピーしました", "Copied"); }
     catch (_) { prompt(t("コピーしてください", "Copy this"), text); }
@@ -164,15 +186,32 @@
     msg.textContent = t("確かめています…", "Checking…");
     const me = await call("/api/me", { token });
     if (!me.ok) { msg.textContent = me.status === 401 ? t("合言葉が違います", "Wrong passphrase") : ERR.network; return; }
+    form.elements.username.value = me.data.handle;
     dropDeleted();
     account = { handle: me.data.handle, name: me.data.name, token, show_dates: !!me.data.show_dates };
     store(account);
     msg.textContent = "";
-    form.reset();
     render();
+    setTimeout(() => form.reset(), 3000);
     const added = await sync();
     if (added >= 0) setStatus(t(`${added} 件を引き継ぎました（同期済み）`, `Moved ${added} entries here (synced)`));
   });
+
+  const reveal = $("[data-token-reveal]");
+  if (reveal) reveal.addEventListener("change", () => { $("[data-restore]").elements.token.type = reveal.checked ? "text" : "password"; });
+
+  // バックアップ（log.js の「JSON で書き出す・読み込む」から使う）
+  async function restoreWith(raw) {
+    const token = fmtToken(raw);
+    const me = await call("/api/me", { token });
+    if (!me.ok) return false;
+    dropDeleted();
+    account = { handle: me.data.handle, name: me.data.name, token, show_dates: !!me.data.show_dates };
+    store(account);
+    render();
+    sync();
+    return true;
+  }
 
   // ---- 設定
   $("[data-show-dates]").addEventListener("change", async (ev) => {
@@ -207,7 +246,12 @@
     forget();
   });
 
-  window.JLAccount = { changed: () => schedule(), active: () => !!account };
+  window.JLAccount = {
+    changed: () => schedule(),
+    active: () => !!account,
+    backup: () => (account ? { handle: account.handle, token: account.token } : null),
+    restore: restoreWith,
+  };
   render();
   if (account) schedule(800);
 })();
