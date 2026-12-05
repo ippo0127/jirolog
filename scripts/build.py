@@ -268,10 +268,10 @@ NAV = [
     ("index", "index.html", ("ホーム", "Home")),
     ("stores", "stores/index.html", ("店舗", "Shops")),
     ("map", "map.html", ("地図", "Map")),
-    ("lineage", "lineage.html", ("系譜", "Lineage")),
+    ("log", "log.html", ("マイログ", "My log")),
     ("guide", "guide.html", ("はじめて", "How to order")),
     ("glossary", "glossary.html", ("用語集", "Glossary")),
-    ("log", "log.html", ("マイログ", "My log")),
+    ("lineage", "lineage.html", ("系譜", "Lineage")),
     ("news", "news.html", ("ニュース", "News")),
 ]
 
