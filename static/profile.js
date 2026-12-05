@@ -155,24 +155,50 @@
   }
 
   // ---------------------------------------------------------------- ランキング
+  // 通算（訪問した店 → 杯数）と、週間・月間・年間（その期間の杯数 → 店数）
+  const PERIODS = ["all", "week", "month", "year"];
   async function rankingPage(tbody) {
-    const r = await get("/api/ranking");
-    if (!r.ok) {
-      tbody.innerHTML = `<tr><td colspan="4" class="muted">${t("読み込めませんでした。時間をおいて開き直してください。", "Could not load. Please try again later.")}</td></tr>`;
-      return;
+    const tabs = document.querySelector("[data-rank-tabs]");
+    const thA = document.querySelector("[data-col-a]"), thB = document.querySelector("[data-col-b]");
+    const totalEl = document.querySelector("[data-ranking-total]");
+    const row = (text) => `<tr><td colspan="4" class="muted">${text}</td></tr>`;
+    let seq = 0;
+    async function show(period) {
+      if (tabs) tabs.querySelectorAll("a").forEach((a) => a.classList.toggle("on", a.dataset.period === period));
+      const my = ++seq;
+      const all = period === "all";
+      if (thA) thA.textContent = all ? t("訪問した店", "Shops") : t("杯数", "Bowls");
+      if (thB) thB.textContent = all ? t("通算", "Bowls") : t("店数", "Shops");
+      tbody.innerHTML = row(t("読み込み中…", "Loading…"));
+      if (totalEl) totalEl.textContent = "";
+      const r = await get("/api/ranking" + (period === "all" ? "" : `?period=${period}`));
+      if (my !== seq) return; // 途中でタブを替えたとき
+      if (!r.ok) { tbody.innerHTML = row(t("読み込めませんでした。時間をおいて開き直してください。", "Could not load. Please try again later.")); return; }
+      const users = r.data.users || [];
+      let rank = 0, prev = null;
+      tbody.innerHTML = users.map((u, i) => {
+        const a = all ? Number(u.shops) || 0 : Number(u.bowls) || 0;
+        const b = all ? Number(u.bowls) || 0 : Number(u.shops) || 0;
+        const key = `${a}/${b}`;
+        if (key !== prev) { rank = i + 1; prev = key; } // 同じ数なら同じ順位
+        const fav = byId[u.fav] ? ` <span class="small muted">${t("ホーム", "home")}: ${esc(sname(byId[u.fav]))}</span>` : "";
+        return `<tr${rank <= 3 ? ` class="top${rank}"` : ""}><td>${rank}</td><th>${face(u.handle, u.icon, u.av)} <a href="${root}u/?h=${esc(u.handle)}">${esc(u.name)}</a> <span class="small muted">@${esc(u.handle)}</span>${fav}</th>` +
+          `<td>${a}</td><td>${b}</td></tr>`;
+      }).join("") || row(all ? t("まだ参加者がいません。", "No one yet.")
+        : { week: t("今週の記録はまだありません。", "No bowls this week yet."), month: t("今月の記録はまだありません。", "No bowls this month yet."),
+            year: t("今年の記録はまだありません。", "No bowls this year yet.") }[period]);
+      if (totalEl && r.data.total) totalEl.textContent = t(`${r.data.total} 人`, `${r.data.total} ${r.data.total === 1 ? "person" : "people"}`);
     }
-    const users = r.data.users || [];
-    let rank = 0, prev = null;
-    tbody.innerHTML = users.map((u, i) => {
-      const key = `${u.shops}/${u.bowls}`;
-      if (key !== prev) { rank = i + 1; prev = key; } // 同じ数なら同じ順位
-      const fav = byId[u.fav] ? ` <span class="small muted">${t("ホーム", "home")}: ${esc(sname(byId[u.fav]))}</span>` : "";
-      const f = face(u.handle, u.icon, u.av);
-      return `<tr${rank <= 3 ? ` class="top${rank}"` : ""}><td>${rank}</td><th>${f ? f + " " : ""}<a href="${root}u/?h=${esc(u.handle)}">${esc(u.name)}</a> <span class="small muted">@${esc(u.handle)}</span>${fav}</th>` +
-        `<td>${Number(u.shops) || 0}</td><td>${Number(u.bowls) || 0}</td></tr>`;
-    }).join("") || `<tr><td colspan="4" class="muted">${t("まだ参加者がいません。最初の1人になりませんか？", "No one has joined yet. Be the first!")}</td></tr>`;
-    const total = document.querySelector("[data-ranking-total]");
-    if (total && r.data.total) total.textContent = t(`参加者 ${r.data.total} 人`, `${r.data.total} ${r.data.total === 1 ? "person" : "people"} taking part`);
+    if (tabs) tabs.addEventListener("click", (ev) => {
+      const a = ev.target.closest("a[data-period]");
+      if (!a) return;
+      ev.preventDefault();
+      history.replaceState(null, "", "#" + a.dataset.period);
+      show(a.dataset.period);
+    });
+    const fromHash = () => { const h = location.hash.slice(1); return PERIODS.includes(h) ? h : "all"; };
+    addEventListener("hashchange", () => show(fromHash()));
+    show(fromHash());
   }
 
   // ---------------------------------------------------------------- みんなの最近の一杯
@@ -191,6 +217,10 @@
         `${detail ? `<span class="li-detail">${detail}</span>` : ""}</li>`;
     }).join("") || `<li class="muted">${t("まだ記録がありません。", "Nothing yet.")}</li>`;
   }
+
+  try {
+    if (localStorage.getItem("jirolog.account.v1")) document.querySelectorAll("[data-guest-only]").forEach((el) => { el.hidden = true; });
+  } catch (_) { /* 読めない環境 */ }
 
   const page = document.querySelector("[data-user-page]");
   const tbody = document.querySelector("[data-ranking]");

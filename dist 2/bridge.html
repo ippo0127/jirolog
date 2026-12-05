@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>記録を引き継いでいます｜二郎ログ</title></head>
+<body style="font-family:system-ui,sans-serif;padding:24px;line-height:1.7">
+<p>マイ二郎ログの記録を、新しいアドレス（jirolog.com）に引き継いでいます…</p>
+<p><a href="https://jirolog.com/log">進まないときはこちら</a></p>
+<script>
+(function () {
+  var back = new URLSearchParams(location.search).get("back");
+  if (back !== "/log" && back !== "/en/log") back = "/log";
+  var target = "https://jirolog.com" + back, raw = null;
+  try { raw = localStorage.getItem("jirolog.v1"); } catch (e) { /* 読めない環境 */ }
+  if (location.hostname === "jirolog.pages.dev" && raw) {
+    try {
+      var data = JSON.parse(raw);
+      if (data && data.entries && data.entries.length) {
+        var b64 = btoa(unescape(encodeURIComponent(JSON.stringify({ entries: data.entries }))));
+        if (b64.length < 1500000) target += "#migrate=" + b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      }
+    } catch (e) { /* 壊れた記録は送らない */ }
+  }
+  location.replace(target);
+})();
+</script>
+</body></html>

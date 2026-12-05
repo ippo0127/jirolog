@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>マイ二郎ログ｜二郎ログ</title>
+<meta name="description" content="食べた直系ラーメン二郎を記録して全店制覇を目指すログ。">
+<meta property="og:title" content="マイ二郎ログ｜二郎ログ">
+<meta property="og:description" content="食べた直系ラーメン二郎を記録して全店制覇を目指すログ。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="二郎ログ">
+<meta property="og:locale" content="ja_JP">
+<meta name="theme-color" content="#ffd400">
+<meta name="google-site-verification" content="ImETqaKGrFHl2-9Pto85kseHVhG0l_KZMSt_9Z2SzaE">
+<meta property="og:url" content="https://jirolog.com/log"><link rel="canonical" href="https://jirolog.com/log"><link rel="alternate" hreflang="ja" href="https://jirolog.com/log"><link rel="alternate" hreflang="en" href="https://jirolog.com/en/log"><link rel="alternate" hreflang="x-default" href="https://jirolog.com/log">
+<meta property="og:image" content="https://jirolog.com/assets/og/site.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="マイ二郎ログ｜二郎ログ"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="マイ二郎ログ｜二郎ログ"><meta name="twitter:description" content="食べた直系ラーメン二郎を記録して全店制覇を目指すログ。"><meta name="twitter:image" content="https://jirolog.com/assets/og/site.png">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="assets/manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="二郎ログ">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=c4258c28fb">
+
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4904855480402061" crossorigin="anonymous"></script>
+<script src="assets/data.js?v=906deb2899" defer></script>
+<script src="assets/app.js?v=dcd37b766a" defer></script>
+<script src="assets/log.js?v=2f1490b467" defer></script><script src="assets/account.js?v=2263c049db" defer></script>
+</head>
+<body data-root="" data-assets="" data-views="https://jirolog-report.jirolog.workers.dev/view" data-api="https://jirolog-report.jirolog.workers.dev">
+<a class="skip" href="#main">本文へ</a>
+<header class="site-head">
+  <div class="wrap head-row">
+    <a class="brand" href="./" aria-label="二郎ログ ホーム"><span class="brand-sign"><em>二郎</em>ログ</span><span class="brand-sub">直系ラーメン二郎 情報</span></a>
+    <nav class="site-nav" aria-label="メイン"><a href="./">ホーム</a><a href="stores/">店舗</a><a href="map">地図</a><a href="log" aria-current=page>マイログ</a><a href="guide">はじめて</a><a href="glossary">用語集</a><a href="lineage">系譜</a><a href="news">ニュース</a></nav>
+    <a class="lang-switch" href="en/log" hreflang="en" lang="en">EN</a>
+  </div>
+</header>
+<main id="main" class="wrap">
+
+<h1 class="page-title">マイ二郎ログ</h1>
+<p>食べた一杯を記録します。記録はこのブラウザに保存されます。下の「公開プロフィール」を使うと、記録を公開ページで見せたり、ランキングに参加したり、別の端末に引き継いだりできます。</p>
+
+<div class="actions">
+  <a class="btn" href="ranking">ランキングを見る</a>
+  <a class="btn" href="feed">みんなの最近の一杯</a>
+</div>
+
+<section class="block">
+  <div class="block-head"><h2>制覇状況</h2><a class="small" href="ranking">ランキング →</a></div>
+  <div class="stats" data-stats></div>
+  <div class="progress"><div class="bar"><span data-bar style="width:0%"></span></div></div>
+  <details class="pref-progress"><summary>エリア別</summary><div data-area-progress></div></details>
+</section>
+
+<section class="block">
+  <h2>記録する</h2>
+  <form class="log-form" data-log-form>
+    <label>店<select name="store" required></select></label>
+    <label>日付<input type="date" name="date" required></label>
+    <label>メニュー<select name="pick"></select></label>
+    <label data-free hidden>メニュー（自由入力）<input type="text" name="menu" placeholder="小ラーメン" list="menu-presets"></label>
+    <datalist id="menu-presets"><option value="小ラーメン"><option value="小豚ラーメン"><option value="大ラーメン"><option value="大豚ラーメン"><option value="小ラーメン 麺少なめ"><option value="汁なし"><option value="つけ麺"></datalist>
+    <fieldset class="full addons" data-addons hidden><legend>追加・トッピング</legend><div class="toggles" data-addon-list></div></fieldset>
+    <p class="full small muted" data-total></p>
+    <label>コール<input type="text" name="call" placeholder="ヤサイニンニクアブラ"></label>
+    <label>満足度<select name="rating"><option value="">—</option><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></label>
+    <label class="full">メモ<textarea name="memo" rows="2" placeholder="乳化具合、豚、並び時間など"></textarea></label>
+    <div class="full actions"><button class="btn btn-primary" type="submit">記録する</button><span class="small muted" data-log-msg></span></div>
+  </form>
+</section>
+
+<section class="block">
+  <div class="block-head"><h2>記録一覧</h2><span class="small muted" data-log-count></span></div>
+  <ol class="log-list" data-log-list></ol>
+</section>
+
+<section class="block">
+  <h2>未訪問の店</h2>
+  <ul class="chips" data-unvisited></ul>
+</section>
+
+<section class="block" id="profile" data-profile hidden>
+  <div class="block-head"><h2>公開プロフィール</h2><a class="small" href="ranking">ランキング →</a></div>
+  <div data-profile-off>
+    <p>ニックネームを決めると、記録を自分の公開ページで見せられます。ランキングにも載り、合言葉で別の端末に引き継げます。メールアドレスは要りません。</p>
+    <div class="pk-login" data-pk-login hidden>
+      <p class="small">もう公開している人は、パスキー（指紋・顔・画面ロック）でログインできます。パソコンでは、スマホで QR コードを読んで入ることもできます。</p>
+      <div class="actions"><button class="btn btn-primary" type="button" data-pk-login-btn>パスキーでログイン</button><span class="small muted" data-pk-login-msg></span></div>
+    </div>
+    <form class="log-form" data-register>
+      <label>ニックネーム（20文字まで）<input name="name" maxlength="20" required placeholder="例: 野猿の民"></label>
+      <label>ID（URL に使う。英小文字・数字・_ で3〜20文字）<input name="handle" maxlength="20" required pattern="[A-Za-z0-9_]{3,20}" title="英字・数字・_ で3〜20文字" placeholder="例: yaen_tami" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
+      <label class="full check"><input type="checkbox" name="show_dates"> 日付まで公開する（オフのときは年月だけ）</label>
+      <label class="hp" aria-hidden="true">website<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+      <p class="full small muted">公開されるのは、ニックネーム・ID・行った店・年月（または日付）・メニュー・コールです。メモと満足度は公開されません。 <a href="privacy">プライバシーポリシー</a></p>
+      <div class="full actions"><button class="btn btn-primary" type="submit">公開する</button><span class="small muted" data-register-msg></span></div>
+    </form>
+    <details class="restore">
+      <summary>別の端末で公開した記録を引き継ぐ</summary>
+      <form class="log-form" data-restore>
+        <label>ID（分かれば）<input name="username" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="例: yaen_tami"></label>
+        <label>合言葉<input name="token" type="password" required placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="current-password" spellcheck="false"></label>
+        <label class="full check"><input type="checkbox" data-token-reveal> 合言葉を表示する</label>
+        <p class="full small muted">ブラウザのパスワード管理に保存してあれば、合言葉の欄を押すと入力できます。合言葉を忘れたときは、パスキーを作ってあれば上の「パスキーでログイン」で入れます。ほかに、ログインしたままの端末のマイログ（「パスキー・合言葉・ニックネーム・公開をやめる」）か、書き出した JSON のバックアップでも確かめられます。</p>
+        <div class="full actions"><button class="btn" type="submit">引き継ぐ</button><span class="small muted" data-restore-msg></span></div>
+      </form>
+    </details>
+  </div>
+  <div data-profile-on hidden>
+    <div class="token-box" data-token-new hidden>
+      <p><strong>合言葉</strong>: <code data-token-new-value></code></p>
+      <p class="small">別のスマホやパソコンで記録を引き継ぐときに使います。メールアドレスを預かっていないので、なくすと元に戻せません。「パスワードとして保存」（ブラウザのパスワード管理に入れる）か「自分に送る」（メモ・メール・LINE など）で、いま控えてください。「JSON で書き出す」のバックアップにも入ります。</p>
+      <div class="actions"><button class="btn btn-small" type="button" data-token-copy>コピー</button><button class="btn btn-small" type="button" data-token-pw hidden>パスワードとして保存</button><button class="btn btn-small" type="button" data-token-send>自分に送る</button><button class="btn btn-small btn-primary" type="button" data-token-done>控えた</button></div>
+    </div>
+    <div class="token-box" data-pk-offer hidden>
+      <p><strong>パスキーを作っておきませんか</strong></p>
+      <p class="small">指紋・顔・画面ロックでログインできるようになります。合言葉を覚えていなくても、同じ Apple ID や Google アカウントの端末なら「パスキーでログイン」で入れます。サーバーに置くのは公開鍵だけで、指紋や顔の情報は端末から出ません。</p>
+      <div class="actions"><button class="btn btn-small btn-primary" type="button" data-pk-create>この端末でパスキーを作る</button><button class="btn btn-small" type="button" data-pk-later>あとで</button><span class="small muted" data-pk-msg></span></div>
+    </div>
+    <p>公開中: <a data-profile-link href="#"></a> <span class="small muted" data-sync-status></span></p>
+    <div class="actions">
+      <a class="btn btn-small" data-profile-open href="#">公開ページを見る</a>
+      <button class="btn btn-small" type="button" data-profile-copy>リンクをコピー</button>
+      <a class="btn btn-small" data-profile-x href="#" target="_blank" rel="noopener">X でシェア</a>
+    </div>
+    <label class="check"><input type="checkbox" data-show-dates> 日付まで公開する（オフのときは年月だけ）</label>
+    <details class="profile-edit" data-profile-edit>
+      <summary>プロフィールを編集（写真・ホーム二郎・ひとことなど）</summary>
+      <div class="avatar-edit" data-avatar>
+        <img class="u-photo u-photo-lg" data-avatar-img src="assets/avatar.svg?v=7225916607" alt="" width="64" height="64">
+        <div>
+          <div class="actions"><label class="btn btn-small">写真を選ぶ<input type="file" accept="image/*" data-avatar-file hidden></label><button class="btn btn-small" type="button" data-avatar-remove hidden>写真を外す</button><span class="small muted" data-avatar-msg></span></div>
+          <div class="avatar-crop" data-avatar-crop hidden>
+            <canvas width="480" height="480" data-avatar-canvas aria-label="写真の切り抜き"></canvas>
+            <label class="small avatar-zoom">拡大<input type="range" min="1" max="4" step="0.01" value="1" data-avatar-zoom></label>
+            <p class="small muted">ドラッグで位置を動かせます（スマホは2本指で拡大もできます）</p>
+            <div class="actions"><button class="btn btn-small btn-primary" type="button" data-avatar-ok>この写真にする</button><button class="btn btn-small" type="button" data-avatar-cancel>やめる</button></div>
+          </div>
+          <p class="small muted">写真は端末の中で切り抜いて小さくしてから送ります（撮った場所などの情報は消えます）。載せる前に AI が不適切な写真でないかを自動で確かめます。公開ページ・ランキング・みんなの最近の一杯に出ます。ほかの人が写った写真や、人の作品は使わないでください。</p>
+        </div>
+      </div>
+      <form class="log-form" data-profile-form>
+        <label>ホーム二郎<select name="fav0" data-fav></select></label>
+        <label>X の ID（任意）<input name="x" maxlength="16" placeholder="@jirolog_fan" autocapitalize="off" spellcheck="false"></label>
+        <label class="full">ひとこと（80文字まで。URL は書けません）<textarea name="bio" rows="2" maxlength="80" placeholder="例: 週3で三田。目標は全店制覇"></textarea></label>
+        <div class="full actions"><button class="btn btn-primary" type="submit">保存する</button><span class="small muted" data-profile-msg></span></div>
+      </form>
+    </details>
+    <details class="profile-settings">
+      <summary>パスキー・合言葉・ニックネーム・公開をやめる</summary>
+      <div data-pk-manage hidden>
+        <p class="small"><strong>パスキー</strong>（指紋・顔・画面ロックでログイン）</p>
+        <ul class="pk-list small" data-pk-list></ul>
+        <div class="actions"><button class="btn btn-small" type="button" data-pk-create>この端末でパスキーを作る</button><span class="small muted" data-pk-msg></span></div>
+      </div>
+      <p class="small">合言葉: <code data-token hidden></code> <button class="btn btn-small" type="button" data-token-show>表示</button> <button class="btn btn-small" type="button" data-token-copy2>コピー</button><button class="btn btn-small" type="button" data-token-pw hidden>パスワードとして保存</button><button class="btn btn-small" type="button" data-token-send>自分に送る</button></p>
+      <form class="actions" data-rename><input name="name" maxlength="20" aria-label="ニックネーム"><button class="btn btn-small" type="submit">ニックネームを変える</button><span class="small muted" data-rename-msg></span></form>
+      <div class="actions"><button class="btn btn-small" type="button" data-unlink>この端末とのつながりを外す</button>
+        <button class="btn btn-small btn-danger" type="button" data-unpublish>公開をやめる（サーバーから削除）</button></div>
+      <p class="small muted">「つながりを外す」は共用のパソコンなどで使います。公開ページはそのまま残り、合言葉でまたつなげます。どちらを選んでも、このブラウザの記録は残ります。</p>
+    </details>
+  </div>
+</section>
+
+<section class="block">
+  <h2>バックアップ</h2>
+  <div class="actions">
+    <button class="btn" data-export>JSON で書き出す</button>
+    <label class="btn">JSON を読み込む<input type="file" accept="application/json" data-import hidden></label>
+    <button class="btn btn-danger" data-clear>すべて消す</button>
+  </div>
+  <p class="muted small">日本語版と英語版で同じ記録を使います。公開プロフィールにつないでいるときは、書き出した JSON に合言葉も入ります（読み込むとその端末もつながります）。人には渡さないでください。</p>
+  <p class="small">以前のアドレス（jirolog.pages.dev）で記録していた方は <a href="https://jirolog.pages.dev/bridge?back=/log">記録を引き継ぐ</a></p>
+</section>
+
+<aside class="share-bar" data-share data-url="https://jirolog.com/log" data-title="マイ二郎ログ｜二郎ログ" aria-label="このページをシェア">
+  <span class="share-label">このページをシェア</span>
+  <button class="btn btn-small" type="button" data-share-native hidden>共有…</button>
+  <a class="btn btn-small" href="https://x.com/intent/post?text=%E3%83%9E%E3%82%A4%E4%BA%8C%E9%83%8E%E3%83%AD%E3%82%B0%EF%BD%9C%E4%BA%8C%E9%83%8E%E3%83%AD%E3%82%B0&amp;url=https%3A%2F%2Fjirolog.com%2Flog&amp;hashtags=%E3%83%A9%E3%83%BC%E3%83%A1%E3%83%B3%E4%BA%8C%E9%83%8E" target="_blank" rel="noopener">X でポスト</a>
+  <a class="btn btn-small" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fjirolog.com%2Flog" target="_blank" rel="noopener">LINE で送る</a>
+  <button class="btn btn-small" type="button" data-copy-url>URL をコピー</button>
+</aside>
+</main>
+<footer class="site-foot">
+  <div class="wrap">
+    <p><strong>二郎ログ</strong> は直系ラーメン二郎の非公式ファンサイトです。ラーメン二郎各店とは関係ありません。</p>
+    <p>営業時間・価格は変わります。お出かけ前に各店の公式アカウントを確認してください。 データ更新: 2026-12-04</p>
+    <p class="views" data-views-line hidden>あなたは <b data-visits>–</b> 人目の閲覧者です</p>
+    <p><a href="report?page=log.html">誤りを報告</a> · <a href="about">このサイトについて・情報源</a> · <a href="stores/closed">閉店・移転した店</a> · <a href="news">ニュース</a> · <a href="privacy">プライバシーポリシー</a> · <a href="en/log">English</a></p>
+  </div>
+</footer>
+</body>
+</html>

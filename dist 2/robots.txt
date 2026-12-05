@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://jirolog.com/sitemap.xml

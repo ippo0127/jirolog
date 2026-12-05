@@ -190,13 +190,13 @@ main { padding-top: 16px; padding-bottom: 48px; }
 /* store page */
 .crumb { font-size: .85rem; color: var(--muted); margin-bottom: 8px; }
 /* 店のページの区切りタブ（食べログのような、上に残る項目のリンク） */
-.store-tabs { position: sticky; top: var(--head-h, 58px); z-index: 800; background: var(--bg); display: flex; overflow-x: auto; scrollbar-width: none;
-  border-bottom: 1px solid var(--line-strong); margin: 0 0 20px; }
-.store-tabs::-webkit-scrollbar { display: none; }
-.store-tabs a { flex: 1 0 auto; text-align: center; padding: 9px 14px 6px; font-weight: 700; font-size: .88rem; text-decoration: none; color: var(--muted);
+.store-tabs, .tabs { background: var(--bg); display: flex; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line-strong); margin: 0 0 20px; }
+.store-tabs { position: sticky; top: var(--head-h, 58px); z-index: 800; }
+.store-tabs::-webkit-scrollbar, .tabs::-webkit-scrollbar { display: none; }
+.store-tabs a, .tabs a { flex: 1 0 auto; text-align: center; padding: 9px 14px 6px; font-weight: 700; font-size: .88rem; text-decoration: none; color: var(--muted);
   border-bottom: 3px solid transparent; white-space: nowrap; }
-.store-tabs a:hover { color: var(--ink); }
-.store-tabs a.on { color: var(--ink); border-bottom-color: var(--red); }
+.store-tabs a:hover, .tabs a:hover { color: var(--ink); }
+.store-tabs a.on, .tabs a.on { color: var(--ink); border-bottom-color: var(--red); }
 .store section[id] { scroll-margin-top: calc(var(--head-h, 58px) + 50px); }
 .store-head { margin-bottom: 20px; }
 .store-head { padding-bottom: 6px; }

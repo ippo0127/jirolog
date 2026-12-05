@@ -4,7 +4,8 @@
 //   /api/...               公開プロフィール（ニックネーム＋合言葉。メールアドレスは預からない）
 //     POST   /api/register   {handle, name, show_dates} → {handle, name, token}（合言葉はこのときだけ返す）
 //     GET    /api/user?h=    公開ページ用（店・メニュー・コールと、年月か日付。メモ・満足度は返さない）
-//     GET    /api/ranking    訪問店数・杯数のランキング（アイコン・推し店つき）
+//     GET    /api/ranking?period=all|week|month|year  ランキング（通算は訪問店数→杯数、週間・月間・年間はその期間の杯数→店数）
+//                            週は月曜はじまり、月・年はカレンダーどおり（日本時間）
 //     GET    /api/feed       みんなの最近の一杯（公開している人の新しい記録。公開ページと同じ項目だけ）
 //     GET    /api/me/log     本人の記録（引き継ぎ用。Authorization: Bearer 合言葉）
 //     PUT    /api/me/log     {entries, deleted} 端末の記録をサーバーの記録と合わせて保存し、合わせた結果を返す
@@ -170,6 +171,9 @@ async function ensureSchema(env) {
   try {
     await env.DB.prepare("ALTER TABLE users ADD COLUMN profile TEXT NOT NULL DEFAULT '{}'").run();
   } catch (_) { /* もうある */ }
+  try {
+    await env.DB.prepare("ALTER TABLE users ADD COLUMN periods TEXT NOT NULL DEFAULT ''").run();
+  } catch (_) { /* もうある */ }
   await env.DB.batch([
     env.DB.prepare("CREATE INDEX IF NOT EXISTS users_recent ON users (hidden, last_sync DESC)"),
     // パスキー: 鍵の番号・公開鍵（SPKI）・方式。生体情報や秘密鍵は端末から出ない
@@ -195,7 +199,7 @@ async function api(req, env, url, json) {
   const path = url.pathname, method = req.method;
   if (path === "/api/register" && method === "POST") return register(req, env, json);
   if (path === "/api/user" && method === "GET") return publicUser(url, env, json);
-  if (path === "/api/ranking" && method === "GET") return ranking(env, json);
+  if (path === "/api/ranking" && method === "GET") return ranking(url, env, json);
   if (path === "/api/feed" && method === "GET") return feed(env, json);
   if (path === "/api/passkey/options" && method === "POST") return passkeyLoginOptions(req, env, json);
   if (path === "/api/passkey/login" && method === "POST") return passkeyLogin(req, env, json);
@@ -392,8 +396,8 @@ async function putLog(req, me, env, json) {
     const counted = entries.filter((e) => countable(e, ids));
     const shops = new Set(counted.map((e) => e.store)).size;
     const res = await env.DB.prepare(
-      "UPDATE users SET log = ?1, shops = ?2, bowls = ?3, updated = ?4, last_sync = ?5, rev = rev + 1 WHERE id = ?6 AND rev = ?7")
-      .bind(JSON.stringify({ entries, deleted }), shops, counted.length, nowIso(), Date.now(), me.id, row.rev).run();
+      "UPDATE users SET log = ?1, shops = ?2, bowls = ?3, updated = ?4, last_sync = ?5, rev = rev + 1, periods = ?8 WHERE id = ?6 AND rev = ?7")
+      .bind(JSON.stringify({ entries, deleted }), shops, counted.length, nowIso(), Date.now(), me.id, row.rev, JSON.stringify(periodCounts(counted))).run();
     if (res.meta && res.meta.changes) return json({ ok: true, count: entries.length, shops, entries, deleted });
   }
   return json({ error: "busy" }, 503);
@@ -459,15 +463,68 @@ async function publicUser(url, env, json) {
     shops: row.shops, bowls: row.bowls, stores: Object.values(stores), recent, profile: parseProfile(row.profile) });
 }
 
-async function ranking(env, json) {
+async function ranking(url, env, json) {
+  const period = String(url.searchParams.get("period") || "all");
+  const face = (u, pr) => ({ handle: u.handle, name: u.name, icon: pr.icon, av: pr.av, fav: pr.fav[0] || "" });
+  if (period === "all") {
+    const { results } = await env.DB.prepare(
+      "SELECT handle, name, shops, bowls, profile FROM users WHERE hidden = 0 AND bowls > 0 ORDER BY shops DESC, bowls DESC, created ASC LIMIT 50").all();
+    const total = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE hidden = 0 AND bowls > 0").first();
+    const users = results.map((u) => ({ ...face(u, parseProfile(u.profile)), shops: u.shops, bowls: u.bowls }));
+    return json({ period, users, total: total ? total.n : users.length });
+  }
+  const today = jstToday();
+  const key = { week: ["w", mondayOf(today)], month: ["m", today.slice(0, 7)], year: ["y", today.slice(0, 4)] }[period];
+  if (!key) return json({ error: "period" }, 400);
   const { results } = await env.DB.prepare(
-    "SELECT handle, name, shops, bowls, profile FROM users WHERE hidden = 0 AND bowls > 0 ORDER BY shops DESC, bowls DESC, created ASC LIMIT 50").all();
-  const total = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE hidden = 0 AND bowls > 0").first();
-  const users = results.map(({ profile, ...u }) => {
-    const pr = parseProfile(profile);
-    return { ...u, icon: pr.icon, av: pr.av, fav: pr.fav[0] || "" };
-  });
-  return json({ users, total: total ? total.n : users.length });
+    "SELECT handle, name, created, profile, periods, log FROM users WHERE hidden = 0 AND bowls > 0").all();
+  let ids = null;
+  const rows = [];
+  for (const u of results) {
+    let pc = null;
+    try { pc = u.periods ? JSON.parse(u.periods) : null; } catch (_) { pc = null; }
+    if (!pc) { // まだ同期していない人は記録から数える
+      ids = ids || await storeIds(env);
+      pc = periodCounts(parseLog(u.log).entries.filter((e) => countable(e, ids)));
+    }
+    const c = pc[key[0]] && pc[key[0]][key[1]];
+    if (c && c[0] > 0) rows.push({ ...face(u, parseProfile(u.profile)), bowls: c[0], shops: c[1], created: u.created });
+  }
+  rows.sort((a, b) => b.bowls - a.bowls || b.shops - a.shops || a.created.localeCompare(b.created));
+  const since = key[0] === "w" ? key[1] : key[0] === "m" ? key[1] + "-01" : key[1] + "-01-01";
+  return json({ period, since, users: rows.slice(0, 50).map(({ created, ...u }) => u), total: rows.length });
+}
+
+// 期間ごとの杯数と店数: { y: {"2026": [杯, 店]}, m: {"2026-12": [...]}, w: {"2026-11-30": [...]} }（週は月曜の日付）
+// 大きくしないよう、年は去年から、月は13か月前から、週は9週前からだけ残す
+const jstToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+function mondayOf(date) {
+  const d = new Date(date + "T00:00:00Z");
+  return new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86400e3).toISOString().slice(0, 10);
+}
+function periodCounts(entries) {
+  const today = jstToday();
+  const minY = String(Number(today.slice(0, 4)) - 1);
+  const t = new Date(today + "T00:00:00Z");
+  const minM = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() - 13, 1)).toISOString().slice(0, 7);
+  const minW = mondayOf(new Date(t.getTime() - 63 * 86400e3).toISOString().slice(0, 10));
+  const acc = { y: {}, m: {}, w: {} };
+  const add = (kind, key, store) => {
+    const a = acc[kind][key] || (acc[kind][key] = { n: 0, s: new Set() });
+    a.n += 1; a.s.add(store);
+  };
+  for (const e of entries) {
+    const y = e.date.slice(0, 4), m = e.date.slice(0, 7), w = mondayOf(e.date);
+    if (y >= minY) add("y", y, e.store);
+    if (m >= minM) add("m", m, e.store);
+    if (w >= minW) add("w", w, e.store);
+  }
+  const out = {};
+  for (const kind of ["y", "m", "w"]) {
+    out[kind] = {};
+    for (const [k, a] of Object.entries(acc[kind])) out[kind][k] = [a.n, a.s.size];
+  }
+  return out;
 }
 
 // みんなの最近の一杯: 最近同期した人から、それぞれ新しい記録を5件まで。出すのは公開ページと同じ項目だけ
