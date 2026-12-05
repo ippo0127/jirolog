@@ -9,6 +9,7 @@
 翻訳がない項目は日本語のまま表示する。
 """
 import datetime as dt
+import hashlib
 import html
 import json
 import pathlib
@@ -329,6 +330,19 @@ def share_bar(site, pg, full_title):
 </aside>"""
 
 
+_ASSET_V = {}
+
+
+def asset(path):
+    """assets/… の URL に中身の要約（?v=）を付ける。CSS や JS はブラウザに4時間残るので、
+    変えたときに古い版が使われ続けないようにする（ビルドで dist/assets に書いたあとの中身で計算）。"""
+    if path not in _ASSET_V:
+        f = DIST / path
+        _ASSET_V[path] = hashlib.sha1(f.read_bytes()).hexdigest()[:10] if f.is_file() else ""
+    v = _ASSET_V[path]
+    return f"{path}?v={v}" if v else path
+
+
 def layout(site, pg, *, title, body, page="", description="", scripts=(), head_extra="", ad=False, ja_only=False, og_image=None, share=True, noindex=False, ads_ok=True):
     """ad: 本文の下に広告枠を置く（日本語ページだけ）。ja_only: 英語版のないページ。"""
     p, a = pg.p, pg.a
@@ -343,7 +357,7 @@ def layout(site, pg, *, title, body, page="", description="", scripts=(), head_e
                   for key, href, lab in NAV)
     script_tags = "".join(
         f'<script src="{s}" integrity="{SRI[s]}" crossorigin="" defer></script>' if s.startswith("http")
-        else f'<script src="{a}{s}" defer></script>' for s in scripts)
+        else f'<script src="{a}{asset(s)}" defer></script>' for s in scripts)
     head_links = ""
     if site.get("base_url"):
         base = site["base_url"].rstrip("/") + "/"
@@ -390,11 +404,11 @@ def layout(site, pg, *, title, body, page="", description="", scripts=(), head_e
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{a}assets/style.css">
+<link rel="stylesheet" href="{a}{asset('assets/style.css')}">
 {head_extra}
 {ad_script}
-<script src="{a}assets/data.js" defer></script>
-<script src="{a}assets/app.js" defer></script>
+<script src="{a}{asset('assets/data.js')}" defer></script>
+<script src="{a}{asset('assets/app.js')}" defer></script>
 {script_tags}
 </head>
 <body data-root="{p}" data-assets="{a}"{f' data-views="{e(site["views_endpoint"])}"' if site.get("views_endpoint") else ""}{f' data-api="{e(site["api_base"])}"' if site.get("api_base") else ""}>
