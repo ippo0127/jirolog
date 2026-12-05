@@ -369,8 +369,7 @@ def layout(site, pg, *, title, body, page="", description="", scripts=(), head_e
                   else f'<a class="lang-switch" href="{e(other)}" hreflang="ja" lang="ja">日本語</a>')
     # 広告は日本語・英語の両方のページに載せる（広告の枠の見出しも言語に合わせる）
     client = site.get("adsense_client") or ""
-    # ads_ok=False: 一人の利用者の写真や文が大きく出る公開プロフィールだけ。広告を読み込まない
-    #   ランキング・みんなの最近の一杯は見られるページなので広告を載せる（写真は AI で確かめてから載せている）
+    # ads_ok=False: 広告を読み込まないページ（いまはない。写真は AI で確かめ、ひとことは使えない言葉を断ってから載せている）
     ad_script = (f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={e(client)}" crossorigin="anonymous"></script>'
                  if client and ads_ok else "")
     ad_unit = (f'<aside class="ad-slot" aria-label="{L("広告", "Advertisement")}"><p class="ad-label">{L("広告", "Ad")}</p>'
@@ -2143,7 +2142,7 @@ def page_map(site, stores, ctx):
 <p class="muted small">{L('地図: 国土地理院（地理院タイル）。現在地は端末内で距離の計算にだけ使い、どこにも送りません。', 'Map tiles: Geospatial Information Authority of Japan. Your location is used only on your device to sort by distance and is never sent anywhere.')}</p>"""
     return pg, layout(site, pg, title=L("地図", "Map"), body=body, page="map", head_extra=LEAFLET_CSS,
                       description=L("直系ラーメン二郎の地図。営業中の店や現在地から近い店を探せます。", "Map of Ramen Jiro shops — find what is open and what is near you."),
-                      scripts=[LEAFLET_JS, "assets/map.js"])
+                      scripts=[LEAFLET_JS, "assets/map.js"], ad=True)
 
 
 def profile_section(p, a):
@@ -2258,7 +2257,7 @@ def page_profile(site, stores, ctx):
     <p class="small"><a href="{p}log.html#profile" data-guest-only>{L('自分の記録も公開する', 'Publish your own log')} · </a><a href="{p}ranking.html">{L('ランキング', 'Ranking')}</a> · <a href="{p}feed.html">{L('みんなの最近の一杯', 'Recent bowls from everyone')}</a> · <a data-user-report href="{p}report.html">{L('このページを報告', 'Report this page')}</a></p>
   </div>
 </div>"""
-    return pg, layout(site, pg, title=L("公開プロフィール", "Public profile"), body=body, page="log", scripts=["assets/profile.js"], noindex=True, ads_ok=False)
+    return pg, layout(site, pg, title=L("公開プロフィール", "Public profile"), body=body, page="log", scripts=["assets/profile.js"], noindex=True, ad=True)
 
 
 def page_ranking(site, stores, ctx):
@@ -2362,7 +2361,7 @@ def page_log(site, stores, ctx):
   {migrate_note}
 </section>"""
     return pg, layout(site, pg, title=L("マイ二郎ログ", "My Jiro log"), body=body, page="log", scripts=["assets/log.js", "assets/account.js"],
-                      description=L("食べた直系ラーメン二郎を記録して全店制覇を目指すログ。", "Log your Ramen Jiro visits and work toward visiting every shop."))
+                      description=L("食べた直系ラーメン二郎を記録して全店制覇を目指すログ。", "Log your Ramen Jiro visits and work toward visiting every shop."), ad=True)
 
 
 def page_news(site, stores, ctx):
