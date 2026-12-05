@@ -149,16 +149,19 @@ main { padding-top: 16px; padding-bottom: 48px; }
 /* store cards */
 .store-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0 28px; }
 .store-card { position: relative; border-bottom: 1px solid var(--line); }
-.store-card > a { display: flex; flex-direction: column; gap: 1px; height: 100%; text-decoration: none; padding: 10px 2px; }
+.store-card > a { display: block; height: 100%; text-decoration: none; padding: 8px 52px 8px 2px; }
+.sc-line1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.sc-line2 { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: .8rem; color: var(--muted); }
 .store-card > a:hover { background: var(--surface-2); }
 .store-card > a:hover .sc-name { color: var(--red-ink); text-decoration: underline; }
-.sc-top { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: .75rem; color: var(--muted); }
 .sc-name { font-weight: 700; font-size: 1.05rem; line-height: 1.4; }
 .sc-nick { font-size: .8rem; color: var(--muted); }
 .sc-nick:empty { display: none; }
-.sc-today { font-size: .85rem; font-variant-numeric: tabular-nums; }
-.sc-closed { font-size: .75rem; color: var(--muted); }
-.sc-visited { position: absolute; top: 12px; right: 4px; font-size: .7rem; font-weight: 700; border: 1px solid var(--red-ink); color: var(--red-ink); border-radius: 3px; padding: 0 5px; }
+.sc-today { color: var(--ink); font-variant-numeric: tabular-nums; }
+.sc-today:empty { display: none; }
+.sc-closed { color: var(--muted); }
+.area-group .sc-area { display: none; } /* 見出しに地域があるので行には出さない */
+.sc-visited { position: absolute; top: 10px; right: 4px; font-size: .7rem; font-weight: 700; border: 1px solid var(--red-ink); color: var(--red-ink); border-radius: 3px; padding: 0 5px; }
 .store-card.is-off > a { opacity: .65; }
 .area-group { margin-bottom: 28px; }
 .area-group h2 { border-bottom: 2px solid var(--ink); padding-bottom: 4px; margin-bottom: 0; }
@@ -186,8 +189,17 @@ main { padding-top: 16px; padding-bottom: 48px; }
 
 /* store page */
 .crumb { font-size: .85rem; color: var(--muted); margin-bottom: 8px; }
+/* 店のページの区切りタブ（食べログのような、上に残る項目のリンク） */
+.store-tabs { position: sticky; top: var(--head-h, 58px); z-index: 800; background: var(--bg); display: flex; overflow-x: auto; scrollbar-width: none;
+  border-bottom: 1px solid var(--line-strong); margin: 0 0 20px; }
+.store-tabs::-webkit-scrollbar { display: none; }
+.store-tabs a { flex: 1 0 auto; text-align: center; padding: 9px 14px 6px; font-weight: 700; font-size: .88rem; text-decoration: none; color: var(--muted);
+  border-bottom: 3px solid transparent; white-space: nowrap; }
+.store-tabs a:hover { color: var(--ink); }
+.store-tabs a.on { color: var(--ink); border-bottom-color: var(--red); }
+.store section[id] { scroll-margin-top: calc(var(--head-h, 58px) + 50px); }
 .store-head { margin-bottom: 20px; }
-.store-head { border-bottom: 1px solid var(--line); padding-bottom: 14px; }
+.store-head { padding-bottom: 6px; }
 .store-head h1 { font-weight: 900; font-size: clamp(1.5rem, 4.4vw, 2rem); margin-bottom: 2px; }
 /* 店名は看板どおり「ラーメン」だけ赤、ほかは黒 */
 .signboard { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 .15em; }

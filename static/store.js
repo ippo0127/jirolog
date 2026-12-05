@@ -65,5 +65,31 @@
     }
   });
 
+  // 区切りのタブ: ヘッダーのすぐ下に残し、いま読んでいる項目に下線を付ける
+  const tabs = document.querySelector("[data-store-tabs]");
+  if (tabs) {
+    const head = document.querySelector(".site-head");
+    const links = [...tabs.querySelectorAll("a[href^='#']")];
+    const targets = links.map((a) => document.getElementById(a.getAttribute("href").slice(1)));
+    const setHead = () => document.documentElement.style.setProperty("--head-h", (head ? head.offsetHeight : 0) + "px");
+    let ticking = false;
+    const mark = () => {
+      ticking = false;
+      const line = (head ? head.offsetHeight : 0) + tabs.offsetHeight + 24;
+      let cur = -1;
+      targets.forEach((el, i) => { if (el && el.getBoundingClientRect().top <= line) cur = i; });
+      links.forEach((a, i) => a.classList.toggle("on", i === cur));
+      // 下線の付いたタブが見えるように横へ送る（スマホで項目がはみ出すとき）
+      if (cur >= 0 && tabs.scrollWidth > tabs.clientWidth) {
+        const a = links[cur];
+        if (a.offsetLeft < tabs.scrollLeft || a.offsetLeft + a.offsetWidth > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = a.offsetLeft - 16;
+      }
+    };
+    setHead();
+    mark();
+    addEventListener("resize", () => { setHead(); mark(); });
+    addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(mark); } }, { passive: true });
+  }
+
   if (document.readyState === "complete") miniMap(); else document.addEventListener("DOMContentLoaded", miniMap);
 })();

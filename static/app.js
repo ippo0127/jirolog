@@ -128,9 +128,8 @@
 
   function cardHTML(s, st) {
     return `<li class="store-card" data-id="${esc(s.id)}"><a href="${root}stores/${esc(s.id)}">
-      <span class="sc-top"><span class="sc-area">${esc(sarea(s))}</span><span class="live-badge ${st.state}">${esc(st.short)}</span></span>
-      <span class="sc-name">${esc(sname(s))}</span><span class="sc-nick">${esc(EN ? "" : snick(s))}</span>
-      <span class="sc-today">${esc(st.label)}</span></a>
+      <span class="sc-line1"><span class="sc-name">${esc(sname(s))}</span><span class="sc-nick">${esc(EN ? "" : snick(s))}</span></span>
+      <span class="sc-line2"><span class="sc-area">${esc(sarea(s))}</span><span class="live-badge ${st.state}">${esc(st.short)}</span><span class="sc-today">${esc(st.label)}</span></span></a>
       <span class="sc-visited" data-visited="${esc(s.id)}" hidden>${t("行った", "Visited")}</span></li>`;
   }
 

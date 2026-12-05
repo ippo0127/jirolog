@@ -448,11 +448,8 @@ def store_card(store, p):
     nick = sv(store, "nickname") or ""
     return f"""<li class="store-card" data-id="{e(store['id'])}">
   <a href="{p}stores/{e(store['id'])}.html">
-    <span class="sc-top"><span class="sc-area">{e(area_label(area_of(store)))}</span>{badge}<span class="live-badge" data-live="{e(store['id'])}"></span></span>
-    <span class="sc-name">{e(short_name(store))}</span>
-    <span class="sc-nick">{e(nick if LANG == 'ja' or nick != short_name(store) else '')}</span>
-    <span class="sc-today" data-today="{e(store['id'])}">{e(store.get('hours_text') or '') if LANG == 'ja' else ''}</span>
-    <span class="sc-closed">{L('定休', 'Closed')}: {e(closed_days(store))}</span>
+    <span class="sc-line1"><span class="sc-name">{e(short_name(store))}</span><span class="sc-nick">{e(nick if LANG == 'ja' or nick != short_name(store) else '')}</span></span>
+    <span class="sc-line2"><span class="sc-area">{e(area_label(area_of(store)))}</span>{badge}<span class="live-badge" data-live="{e(store['id'])}"></span><span class="sc-today" data-today="{e(store['id'])}">{e(store.get('hours_text') or '') if LANG == 'ja' else ''}</span><span class="sc-closed">{L('定休', 'Closed')}: {e(closed_days(store))}</span></span>
   </a>
   <span class="sc-visited" data-visited="{e(store['id'])}" hidden>{L('行った', 'Visited')}</span>
 </li>"""
@@ -795,7 +792,7 @@ def near_block(sid, ctx, p):
                     f'<b>{L("約", "")}{km:.1f}km</b> <span class="live-badge" data-live="{e(n)}"></span></a></li>' if km < 10 else
                     f'<li><a class="chip chip-link" href="{p}stores/{e(n)}.html">{e(short_name(ctx["by_id"][n]))} '
                     f'<b>{L("約", "")}{km:.0f}km</b> <span class="live-badge" data-live="{e(n)}"></span></a></li>' for n, km in near)
-    return (f'<section class="block"><h2>{L("近くの直系ラーメン二郎", "Nearby Ramen Jiro shops")}</h2><ul class="chips">{items}</ul>'
+    return (f'<section class="block" id="near"><h2>{L("近くの直系ラーメン二郎", "Nearby Ramen Jiro shops")}</h2><ul class="chips">{items}</ul>'
             f'<p class="small muted">{L("いま営業中かどうかも表示しています。", "Shows whether each shop is open right now.")}'
             f'<a href="{p}map.html">{L("地図で探す", "See the map")}</a></p></section>')
 
@@ -1019,11 +1016,12 @@ def page_store(site, store, ctx):
     if su_v:
         more = (f'<details class="more"><summary>{L(f"以前の回（{len(su_v) - 3}本）", f"Older episodes ({len(su_v) - 3})")}</summary><ul class="videos">' +
                 "".join(video_block(v, ctx) for v in su_v[3:]) + "</ul></details>") if len(su_v) > 3 else ""
-        su_html = (f'<section class="block"><h2>{L("SUSURU TV. の動画", "SUSURU TV. videos")}</h2>'
+        su_html = (f'<section class="block" id="videos"><h2>{L("SUSURU TV. の動画", "SUSURU TV. videos")}</h2>'
                    f'<p class="small muted">{L("ラーメン YouTuber の SUSURU さんが、この店で食べた回です。", "Episodes in which ramen YouTuber SUSURU eats at this shop (in Japanese).")}</p>'
                    f'<ul class="videos">{"".join(video_block(v, ctx) for v in su_v[:3])}</ul>{more}'
                    f'<p class="small">{ext(ctx["susuru_channel"], L("SUSURU TV. のチャンネル", "SUSURU TV. channel"))}</p></section>')
 
+    near_html = near_block(sid, ctx, p)
     news = [n for n in ctx["news"] if n.get("store_id") == sid]
     news_html = (f'<section class="block"><h2>{L("この店のニュース", "News")}</h2><ul class="news-list">' +
                  "".join(news_item(n, ctx, p) for n in news) + "</ul></section>") if news else ""
@@ -1063,41 +1061,45 @@ def page_store(site, store, ctx):
     </div>
   </header>
 
+  <nav class="store-tabs" aria-label="{L('このページの項目', 'On this page')}" data-store-tabs>
+    <a href="#hours">{L('営業時間', 'Hours')}</a><a href="#access">{L('アクセス', 'Access')}</a><a href="#menu">{L('メニュー', 'Menu')}</a><a href="#rules">{L('ルール', 'Rules')}</a><a href="#latest">{L('最新情報', 'Latest')}</a>{f'<a href="#videos">{L("動画", "Videos")}</a>' if su_html else ''}{f'<a href="#near">{L("近くの店", "Nearby")}</a>' if near_html else ''}
+  </nav>
+
   {season_box(store, ctx, p)}
 
   <div class="grid-2">
-    <section class="block">
+    <section class="block" id="hours">
       <h2>{L('当時の営業時間', 'Former hours') if st == 'closed' else L(f'{name}の営業時間', 'Hours')} <span class="muted small">{L('目安', 'approx.')}</span></h2>
       {week_table(store)}
       {'' if st == 'closed' else f"<p class=small><strong>{L('定休日', 'Closed')}:</strong> {e(closed_days(store))}</p>"}
       {'' if st == 'closed' else days_off_links(store, p)}
       {f'<ul class="notes small">{notes}</ul>' if notes else ''}
     </section>
-    <section class="block">
+    <section class="block" id="access">
       <h2>{L(f'{name}の場所・アクセス', 'Location & access')}</h2>
       {addr_html}
       {f'<ul class="access small">{access}</ul>' if access else ''}
       {f'<div class="mini-map" data-lat="{geo["lat"]}" data-lng="{geo["lng"]}" data-name="{e(name)}"></div>' if geo.get('lat') else ''}
     </section>
-    <section class="block">
+    <section class="block" id="menu">
       <h2>{L(f'{name}のメニュー・値段', 'Menu & prices')}</h2>
       {menu_html}
     </section>
-    <section class="block">
+    <section class="block" id="rules">
       <h2>{L(f'{name}のルール', 'House rules')}{L(' <span class="muted small">この店ならでは</span>', '')}</h2>
       {rules_html}
       {f'<div class="chips">{feats_html}</div>' if feats_html else ''}
     </section>
   </div>
 
-  <section class="block dm-block">
+  <section class="block dm-block" id="latest">
     <h2>{L('直系二郎大好きマンの最新情報', 'Latest from Chokkei Jiro Daisuki Man')}</h2>
     {''.join(dm_parts)}
   </section>
 
   {su_html}
 
-  {near_block(sid, ctx, p)}
+  {near_html}
 
   {lineage_section(sid, ctx, p)}
 
