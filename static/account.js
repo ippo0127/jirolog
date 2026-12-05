@@ -239,7 +239,7 @@
       if (!r.ok) { msg.textContent = ERR.network; return; }
       const pr = r.data.profile || {};
       const f = pform.elements;
-      f.icon.value = pr.icon || ""; f.bio.value = pr.bio || ""; f.x.value = pr.x ? "@" + pr.x : "";
+      f.bio.value = pr.bio || ""; f.x.value = pr.x ? "@" + pr.x : "";
       f.fav0.value = (pr.fav || [])[0] || "";
       showAvatar(pr.av || 0);
       loaded = true;
@@ -249,7 +249,7 @@
       ev.preventDefault();
       const f = pform.elements;
       const msg = $("[data-profile-msg]");
-      const profile = { icon: f.icon.value, bio: f.bio.value, x: f.x.value, fav: [f.fav0.value].filter(Boolean) };
+      const profile = { bio: f.bio.value, x: f.x.value, fav: [f.fav0.value].filter(Boolean) };
       msg.textContent = t("保存しています…", "Saving…");
       const r = await call("/api/me", { method: "PATCH", body: { profile }, token: account.token });
       if (!r.ok) { msg.textContent = ERR[r.data.error] || ERR.network; return; }
@@ -265,8 +265,8 @@
   function showAvatar(av) {
     const img = $("[data-avatar-img]"), rm = $("[data-avatar-remove]");
     if (!img || !account) return;
-    img.hidden = !av;
-    if (av) img.src = avatarUrl(account.handle, av); else img.removeAttribute("src");
+    img.hidden = false;
+    img.src = av ? avatarUrl(account.handle, av) : window.JL.DEFAULT_AVATAR;
     if (rm) rm.hidden = !av;
   }
   async function decodeImage(file) {
@@ -404,7 +404,7 @@
     const r = await call("/api/me/avatar", { method: "DELETE", token: account.token });
     if (!r.ok) { avMsg(ERR[r.data.error] || ERR.network); return; }
     showAvatar(0);
-    avMsg(t("写真を外しました（絵文字のアイコンを使います）", "Photo removed (your emoji icon is used instead)"));
+    avMsg(t("写真を外しました（いつものアイコンに戻ります）", "Photo removed (the default icon is used instead)"));
   });
 
   // ---- 設定

@@ -2,13 +2,13 @@
 (function () {
   "use strict";
   const API = document.body.dataset.api;
-  const { EN, t, esc, byId, activeStores, root, WD, sname, sarea, ICONS } = window.JL;
-  const iconOf = (k) => (ICONS && ICONS[k]) || "";
-  // 顔: 写真があれば写真、なければ絵文字のアイコン
+  const { EN, t, esc, byId, activeStores, root, WD, sname, sarea, DEFAULT_AVATAR } = window.JL;
+  // 顔: 写真があれば写真、なければ既定のアイコン
   const avatarUrl = (h, av) => `${API}/api/avatar?h=${encodeURIComponent(h)}&v=${Number(av) || 0}`;
-  function face(handle, icon, av, big) {
-    if (av) return `<img class="u-photo${big ? " u-photo-lg" : ""}" src="${esc(avatarUrl(handle, av))}" alt="" width="${big ? 64 : 28}" height="${big ? 64 : 28}" loading="lazy" decoding="async">`;
-    return iconOf(icon) ? `<span class="u-icon">${iconOf(icon)}</span>` : "";
+  function face(handle, _icon, av, big) {
+    const src = av ? avatarUrl(handle, av) : DEFAULT_AVATAR;
+    const n = big ? 64 : 28;
+    return `<img class="u-photo${big ? " u-photo-lg" : ""}" src="${esc(src)}" alt="" width="${n}" height="${n}" loading="lazy" decoding="async">`;
   }
 
   async function get(path) {

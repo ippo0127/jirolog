@@ -184,9 +184,9 @@
     document.dispatchEvent(new CustomEvent("jiro:render", { detail: { now: n, statuses } }));
   }
 
-  // 公開プロフィールのアイコン（決まった絵柄だけ。サーバーの ICONS と同じ）
-  const ICONS = {ramen: "🍜", buta: "🐷", ninniku: "🧄", yasai: "🥬", abura: "🧈", fire: "🔥", crown: "👑", muscle: "💪", beer: "🍺", onigiri: "🍙", fish: "🐟", cat: "🐱", dog: "🐶", bird: "🐦", star: "⭐", moon: "🌙"};
-  window.JL = { J, EN, t, esc, now, status, rangesOn, rangesText, toMin, fmt, iso, log, byId, activeStores, cardHTML, render, root, WD, DAYS, sname, snick, sarea, saccess, ICONS };
+  // 公開プロフィールの顔: 写真があれば写真、なければ既定のアイコン（ヤサイを盛った丼）
+  const DEFAULT_AVATAR = root + "assets/avatar.svg";
+  window.JL = { J, EN, t, esc, now, status, rangesOn, rangesText, toMin, fmt, iso, log, byId, activeStores, cardHTML, render, root, WD, DAYS, sname, snick, sarea, saccess, DEFAULT_AVATAR };
 
   // 「あなたは◯人目の閲覧者です」: 1回の来訪（タブを閉じるまで）につき1回だけ数える。送るのは「来た」ことだけ
   async function visits() {

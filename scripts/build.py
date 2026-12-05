@@ -2205,7 +2205,7 @@ def profile_section(p, a):
     <details class="profile-edit" data-profile-edit>
       <summary>{L('プロフィールを編集（写真・ホーム二郎・ひとことなど）', 'Edit profile (photo, home Jiro, bio…)')}</summary>
       <div class="avatar-edit" data-avatar>
-        <img class="u-photo u-photo-lg" data-avatar-img alt="" width="64" height="64" hidden>
+        <img class="u-photo u-photo-lg" data-avatar-img src="{a}{asset('assets/avatar.svg')}" alt="" width="64" height="64">
         <div>
           <div class="actions"><label class="btn btn-small">{L('写真を選ぶ', 'Choose a photo')}<input type="file" accept="image/*" data-avatar-file hidden></label><button class="btn btn-small" type="button" data-avatar-remove hidden>{L('写真を外す', 'Remove photo')}</button><span class="small muted" data-avatar-msg></span></div>
           <div class="avatar-crop" data-avatar-crop hidden>
@@ -2219,7 +2219,6 @@ def profile_section(p, a):
         </div>
       </div>
       <form class="log-form" data-profile-form>
-        <label>{L('アイコン（写真がないときの絵文字）', 'Icon (emoji used when there is no photo)')}<select name="icon"><option value="">{L("なし", "None")}</option><option value="ramen">{L("🍜 ラーメン", "🍜 Ramen")}</option><option value="buta">{L("🐷 豚", "🐷 Pork")}</option><option value="ninniku">{L("🧄 ニンニク", "🧄 Garlic")}</option><option value="yasai">{L("🥬 ヤサイ", "🥬 Veg")}</option><option value="abura">{L("🧈 アブラ", "🧈 Back fat")}</option><option value="fire">{L("🔥 炎", "🔥 Fire")}</option><option value="crown">{L("👑 王冠", "👑 Crown")}</option><option value="muscle">{L("💪 力こぶ", "💪 Muscle")}</option><option value="beer">{L("🍺 ビール", "🍺 Beer")}</option><option value="onigiri">{L("🍙 おにぎり", "🍙 Onigiri")}</option><option value="fish">{L("🐟 魚", "🐟 Fish")}</option><option value="cat">{L("🐱 ねこ", "🐱 Cat")}</option><option value="dog">{L("🐶 いぬ", "🐶 Dog")}</option><option value="bird">{L("🐦 とり", "🐦 Bird")}</option><option value="star">{L("⭐ ほし", "⭐ Star")}</option><option value="moon">{L("🌙 つき", "🌙 Moon")}</option></select></label>
         <label>{L('ホーム二郎', 'Home Jiro')}<select name="fav0" data-fav></select></label>
         <label>{L('X の ID（任意）', 'X handle (optional)')}<input name="x" maxlength="16" placeholder="@jirolog_fan" autocapitalize="off" spellcheck="false"></label>
         <label class="full">{L('ひとこと（80文字まで。URL は書けません）', 'Bio (up to 80 characters, no links)')}<textarea name="bio" rows="2" maxlength="80" placeholder="{L('例: 週3で三田。目標は全店制覇', 'e.g. Mita three times a week; aiming for every shop')}"></textarea></label>
