@@ -6,3 +6,6 @@ __pycache__/
 .claude/settings.local.json
 .claude/launch.json
 /dist */
+# iCloud が同期のときに作る複製（〇〇 2.png など）は入れない
+* 2.*
+* 2
