@@ -371,8 +371,8 @@ def layout(site, pg, *, title, body, page="", description="", scripts=(), head_e
                   else f'<a class="lang-switch" href="{e(other)}" hreflang="ja" lang="ja">日本語</a>')
     # 広告は日本語・英語の両方のページに載せる（広告の枠の見出しも言語に合わせる）
     client = site.get("adsense_client") or ""
-    # ads_ok=False: 利用者の写真や文が大きく出るページ（公開プロフィール・みんなの最近の一杯）。広告を読み込まない
-    #   ランキングは見られるページなので広告を載せる（写真は AI で確かめてから載せている）
+    # ads_ok=False: 一人の利用者の写真や文が大きく出る公開プロフィールだけ。広告を読み込まない
+    #   ランキング・みんなの最近の一杯は見られるページなので広告を載せる（写真は AI で確かめてから載せている）
     ad_script = (f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={e(client)}" crossorigin="anonymous"></script>'
                  if client and ads_ok else "")
     ad_unit = (f'<aside class="ad-slot" aria-label="{L("広告", "Advertisement")}"><p class="ad-label">{L("広告", "Ad")}</p>'
@@ -380,6 +380,13 @@ def layout(site, pg, *, title, body, page="", description="", scripts=(), head_e
                f'data-ad-format="auto" data-full-width-responsive="true"></ins>'
                f'<script>(adsbygoogle = window.adsbygoogle || []).push({{}});</script></aside>'
                if client and ad and site.get("adsense_slot") else "")
+    # 本文の途中の広告（<!--ad--> の所）。読む流れの切れ目にだけ置き、ページあたり多くても2つ（本文の途中1つ＋下1つ）
+    mid_unit = (f'<aside class="ad-slot ad-mid" aria-label="{L("広告", "Advertisement")}"><p class="ad-label">{L("広告", "Ad")}</p>'
+                f'<ins class="adsbygoogle" style="display:block" data-ad-client="{e(client)}" data-ad-slot="{e(site["adsense_slot"])}" '
+                f'data-ad-format="auto" data-full-width-responsive="true"></ins>'
+                f'<script>(adsbygoogle = window.adsbygoogle || []).push({{}});</script></aside>'
+                if client and ads_ok and site.get("adsense_slot") else "")
+    body = body.replace("<!--ad-->", mid_unit, 1).replace("<!--ad-->", "")
     return f"""<!doctype html>
 <html lang="{LANG}">
 <head>
@@ -1105,6 +1112,7 @@ def page_store(site, store, ctx):
     </section>
   </div>
 
+  <!--ad-->
   <section class="block dm-block" id="latest">
     <h2>{L('直系二郎大好きマンの最新情報', 'Latest from Chokkei Jiro Daisuki Man')}</h2>
     {''.join(dm_parts)}
@@ -1977,6 +1985,7 @@ def page_index(site, stores, ctx):
   <p class="muted small" data-open-empty hidden>{L('いま営業中の直系はありません（または営業時間が要確認です）。', 'No shops are open right now (or their hours need checking).')}<a href="{p}stores/index.html">{L('今日の営業を一覧で見る', 'See today’s hours')}</a></p>
   <noscript><p>{L('営業中の判定には JavaScript が必要です。', 'JavaScript is needed to show what is open.')}<a href="{p}stores/index.html">{L('店舗一覧', 'Shop list')}</a></p></noscript>
 </section>
+<!--ad-->
 
 
 <section class="block">
@@ -2064,7 +2073,7 @@ def page_stores(site, stores, ctx):
 {''.join(groups)}
 <p class="muted small">{L('営業時間は目安です。麺切れ・臨時休業はよくあるので、公式アカウントを確認してから行きましょう。', 'Hours are approximate. Shops often close early when noodles run out, or close for the day without notice — check the official account first.')}</p>
 {closed_block(closed, ctx, p, limit=8) if closed else ''}"""
-    return pg, layout(site, pg, title=L("ラーメン二郎 直系全店舗一覧（営業時間・定休日）", "All Ramen Jiro shops: hours and closing days"), body=body, page="stores",
+    return pg, layout(site, pg, title=L("ラーメン二郎 直系全店舗一覧（営業時間・定休日）", "All Ramen Jiro shops: hours and closing days"), body=body, page="stores", ad=True,
                       description=L("直系ラーメン二郎の全店舗一覧。いま営業中・日曜営業・朝営業などで絞り込めます。",
                                     "Every official Ramen Jiro shop, filterable by open now, Sunday hours, morning or late opening."),
                       scripts=["assets/stores.js"])
@@ -2282,7 +2291,7 @@ def page_ranking(site, stores, ctx):
   <p class="small muted" data-ranking-total></p>
 </section>
 <div class="actions"><a class="btn btn-primary" href="{p}log.html#profile" data-guest-only>{L('自分の記録を公開してランキングに参加する', 'Publish your log and join')}</a><a class="btn" href="{p}feed.html">{L('みんなの最近の一杯', 'Recent bowls from everyone')}</a></div>"""
-    return pg, layout(site, pg, title=L("ランキング", "Ranking"), body=body, page="log", scripts=["assets/profile.js"], noindex=True)
+    return pg, layout(site, pg, title=L("ランキング", "Ranking"), body=body, page="log", scripts=["assets/profile.js"], noindex=True, ad=True)
 
 
 def page_feed(site, stores, ctx):
@@ -2294,7 +2303,7 @@ def page_feed(site, stores, ctx):
   <ol class="log-list feed-list" data-feed><li class="muted">{L('読み込み中…', 'Loading…')}</li></ol>
 </section>
 <div class="actions"><a class="btn btn-primary" href="{p}log.html#profile" data-guest-only>{L('自分の記録も公開する', 'Publish your own log')}</a><a class="btn" href="{p}ranking.html">{L('ランキング', 'Ranking')}</a></div>"""
-    return pg, layout(site, pg, title=L("みんなの最近の一杯", "Recent bowls from everyone"), body=body, page="log", scripts=["assets/profile.js"], noindex=True, ads_ok=False)
+    return pg, layout(site, pg, title=L("みんなの最近の一杯", "Recent bowls from everyone"), body=body, page="log", scripts=["assets/profile.js"], noindex=True, ad=True)
 
 
 def page_log(site, stores, ctx):
@@ -2377,7 +2386,7 @@ def page_news(site, stores, ctx):
 <h1 class="page-title">{L('ニュース', 'News')}</h1>
 <p class="muted small">{L('直系二郎の開店・閉店・移転・休業のできごと。日付と出典が確かなものだけ載せています。', 'Openings, closings, moves and long breaks. Only items with a firm date and source are listed.')}</p>
 <div class="block">{news_html}</div>"""
-    return pg, layout(site, pg, title=L("ニュース", "News"), body=body, page="news",
+    return pg, layout(site, pg, title=L("ニュース", "News"), body=body, page="news", ad=True,
                       description=L("直系ラーメン二郎の開店・閉店・移転・休業ニュース。", "Ramen Jiro openings, closings and moves."))
 
 
@@ -2390,7 +2399,7 @@ def content_file(name):
 def page_md(site, stores, ctx, key, title, desc, md_name, ja_only=False):
     pg = Page(f"{key}.html")
     return pg, layout(site, pg, title=title, body=f'<article class="prose">{markdown(content_file(md_name))}</article>', page=key, description=desc,
-                      ja_only=ja_only)
+                      ja_only=ja_only, ad=True)
 
 
 REPORT_KINDS = [("typo", "誤植・表記の誤り", "Typo or wording"), ("hours", "営業時間・定休日", "Hours or closing days"),
