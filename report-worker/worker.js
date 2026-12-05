@@ -228,7 +228,7 @@ const formatToken = (t) => t.match(/.{1,4}/g).join("-");
 
 function normName(s) {
   // 制御文字・幅のない文字・方向制御文字を取り除き、空白を1つにまとめる
-  return String(s || "").normalize("NFKC").replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, "").replace(/\s+/g, " ").trim();
+  return String(s || "").normalize("NFKC").replace(/[\u{0}-\u{1f}\u{7f}\u{200b}-\u{200f}\u{2028}-\u{202e}\u{2066}-\u{2069}\u{feff}]/gu, "").replace(/\s+/g, " ").trim();
 }
 
 function badWord(s) {
