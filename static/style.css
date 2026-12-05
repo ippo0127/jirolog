@@ -188,6 +188,7 @@ main { padding-top: 16px; padding-bottom: 48px; }
 
 /* store page */
 .crumb { font-size: .85rem; color: var(--muted); margin-bottom: 8px; }
+.offline-note { margin: 0 0 12px; padding: 6px 10px; font-size: .85rem; font-weight: 700; background: var(--surface-2); border-left: 3px solid var(--line-strong); }
 /* 店のページの区切りタブ（食べログのような、上に残る項目のリンク） */
 .store-tabs, .tabs { background: var(--bg); display: flex; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line-strong); margin: 0 0 20px; }
 .store-tabs { position: sticky; top: var(--head-h, 58px); z-index: 800; }

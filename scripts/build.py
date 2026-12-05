@@ -2732,6 +2732,11 @@ def main():
 
     # 公開プロフィールの集計で使う店 id の一覧（report-worker が読む。閉店した店も含む）
     (DIST / "store-ids.json").write_text(json.dumps({"ids": [s["id"] for s in stores]}, separators=(",", ":")), encoding="utf-8")
+    # オフライン対応: Service Worker はサイトの一番上に置く（/sw.js）。初めて入ったときに保存するページの一覧も書く
+    shutil.copy(STATIC / "sw.js", DIST / "sw.js")
+    core = ["/", "/stores/", "/log", "/map", "/guide", "/ranking", "/feed", "/news", "/lineage", "/stores/closed"] + [f"/lists/{k}" for k in LISTS]
+    shop_pages = [f"/stores/{s['id']}" for s in stores if s.get("status") in ("open", "temporarily_closed", "upcoming")]
+    (DIST / "offline.json").write_text(json.dumps({"core": core, "pages": shop_pages}, separators=(",", ":")), encoding="utf-8")
 
     if site.get("indexnow_key"):
         # IndexNow（Bing など）に更新を知らせるときの確認用ファイル

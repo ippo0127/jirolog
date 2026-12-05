@@ -184,6 +184,27 @@
     document.dispatchEvent(new CustomEvent("jiro:render", { detail: { now: n, statuses } }));
   }
 
+  // オフライン対応: Service Worker を登録する（ページ・全店の情報を端末に保存し、電波がなくても開けるように）
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+  }
+  // 電波がないときは、保存した情報の日付を出す
+  function offlineNote() {
+    let el = document.getElementById("offline-note");
+    if (navigator.onLine) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement("p");
+      el.id = "offline-note";
+      el.className = "offline-note";
+      const main = document.querySelector("main");
+      if (main) main.prepend(el);
+    }
+    el.textContent = t(`オフラインで表示しています（情報は ${J.updated || "前回"} 時点）`, `Offline (information as of ${J.updated || "your last visit"})`);
+  }
+  addEventListener("online", offlineNote);
+  addEventListener("offline", offlineNote);
+  offlineNote();
+
   // 公開プロフィールの顔: 写真があれば写真、なければ既定のアイコン（ヤサイを盛った丼）
   const DEFAULT_AVATAR = root + "assets/avatar.svg";
   window.JL = { J, EN, t, esc, now, status, rangesOn, rangesText, toMin, fmt, iso, log, byId, activeStores, cardHTML, render, root, WD, DAYS, sname, snick, sarea, saccess, DEFAULT_AVATAR };
