@@ -100,19 +100,12 @@
     const counts = log.counts();
     const act = activeStores();
     const done = act.filter((s) => counts[s.id]);
-    const year = String(new Date(Date.now() + 9 * 3600e3).getUTCFullYear());
-    const thisYear = entries.filter((e) => e.date.startsWith(year)).length;
-    const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
-    const spent = entries.reduce((a, e) => a + (typeof e.price === "number" ? e.price : 0), 0);
 
     document.querySelector("[data-stats]").innerHTML = [
       [entries.length, t("通算 杯", "bowls in total")],
       [`${done.length}<small>/${act.length}</small>`, t("訪問 店", "shops visited")],
       [`${act.length ? Math.floor((100 * done.length) / act.length) : 0}%`, t("制覇率", "complete")],
-      [thisYear, t(`${year}年 杯`, `bowls in ${year}`)],
-      [top && byId[top[0]] ? esc(sname(byId[top[0]])) : "—", top ? t(`最多 ${top[1]} 杯`, `most visited (${top[1]})`) : t("最多訪問", "most visited")],
-      [spent ? yen(spent) : "—", t("使った金額（メニューから記録した分）", "spent (from menu picks)")],
-    ].map(([v, l], i) => `<div class="stat"><b${i >= 4 ? ' style="font-size:1.1rem"' : ""}>${v}</b><span>${l}</span></div>`).join("");
+    ].map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
     document.querySelector("[data-bar]").style.width = (act.length ? (100 * done.length) / act.length : 0) + "%";
 
     const areas = {};
