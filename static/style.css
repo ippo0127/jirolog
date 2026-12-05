@@ -439,7 +439,9 @@ p .c-sp, p .c-norm, p .c-off, p .c-unk { padding: 0 4px; border-radius: 4px; }
 .u-icon { font-size: 1.1em; }
 .u-photo { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; vertical-align: middle; background: var(--line); }
 .u-photo-lg { width: 64px; height: 64px; }
-.page-title .u-photo-lg { margin-right: 10px; }
+.u-head { display: flex; align-items: center; gap: 14px; margin: 4px 0 10px; }
+.u-name { font-size: 1.45rem; font-weight: 900; margin: 0; line-height: 1.3; }
+.u-handle { margin: 0; color: var(--muted); font-size: .92rem; }
 .avatar-edit { display: flex; gap: 12px; align-items: flex-start; margin: 10px 0 4px; }
 .avatar-edit p { margin: .3em 0 0; }
 .avatar-edit label.btn { cursor: pointer; }

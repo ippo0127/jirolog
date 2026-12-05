@@ -100,10 +100,10 @@
       return;
     }
     const u = r.data;
-    document.title = t(`${u.name} さんの二郎ログ`, `${u.name}'s Jiro log`) + " | " + t("二郎ログ", "Jiro Log");
+    document.title = `${u.name}（@${u.handle}）｜` + t("二郎ログ", "Jiro Log");
     if (bar) bar.dataset.title = document.title;
-    retarget(t(`${u.name} さんのラーメン二郎の記録（直系 ${Number(u.shops) || 0} 店・${Number(u.bowls) || 0} 杯）`, `${u.name}'s Ramen Jiro log (${Number(u.shops) || 0} shops, ${Number(u.bowls) || 0} bowls)`));
-    page.querySelector("[data-user-name]").textContent = t(`${u.name} さんの二郎ログ`, `${u.name}'s Jiro log`);
+    retarget(t(`${u.name}（@${u.handle}）｜ラーメン二郎 直系 ${Number(u.shops) || 0} 店・${Number(u.bowls) || 0} 杯`, `${u.name} (@${u.handle}) | Ramen Jiro: ${Number(u.shops) || 0} shops, ${Number(u.bowls) || 0} bowls`));
+    page.querySelector("[data-user-name]").textContent = u.name;
     const pr = u.profile || {};
     page.querySelector("[data-user-icon]").innerHTML = face(u.handle, pr.icon, pr.av, true);
     const bio = page.querySelector("[data-user-bio]");

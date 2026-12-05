@@ -2250,7 +2250,10 @@ def page_profile(site, stores, ctx):
 <div data-user-page>
   <p class="muted" data-user-status>{L('読み込み中…', 'Loading…')}</p>
   <div data-user-body hidden>
-    <h1 class="page-title"><span class="u-icon" data-user-icon></span><span data-user-name></span> <span class="muted small" data-user-handle></span></h1>
+    <header class="u-head">
+      <span data-user-icon></span>
+      <div><h1 class="u-name" data-user-name></h1><p class="u-handle" data-user-handle></p></div>
+    </header>
     <p class="u-bio" data-user-bio hidden></p>
     <ul class="u-facts small" data-user-facts hidden></ul>
     <p class="small muted" data-user-since></p>
