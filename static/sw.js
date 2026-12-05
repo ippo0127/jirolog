@@ -17,6 +17,8 @@ const API_HOST = "jirolog-report.jirolog.workers.dev";
 const TILE_MAX = 500;
 const FONT_MAX = 150; // 書体は細かいファイルに分かれているので、数を決めておく
 
+const timeout = (ms) => new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms));
+
 // /stores/mita.html と /stores/mita、/stores/index.html と /stores/ を同じページとして扱う
 function pageKey(url) {
   const path = url.pathname.replace(/index\.html$/, "").replace(/\.html$/, "");
@@ -32,7 +34,7 @@ async function savePages(urls) {
   const cache = await caches.open(PAGES);
   await Promise.allSettled(urls.map(async (u) => {
     const url = new URL(u, self.location.origin);
-    const res = await fetch(url, { credentials: "same-origin" });
+    const res = await Promise.race([fetch(url, { credentials: "same-origin" }), timeout(15000)]); // 電波が悪くても保存が止まったままにならないように
     if (res.ok) await cache.put(pageKey(url), await plain(res));
   }));
 }
@@ -56,7 +58,6 @@ self.addEventListener("activate", (event) => {
   })());
 });
 
-const timeout = (ms) => new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms));
 
 function offlinePage() {
   const html = `<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
