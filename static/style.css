@@ -198,6 +198,7 @@ main { padding-top: 16px; padding-bottom: 48px; }
 .store-tabs a:hover, .tabs a:hover { color: var(--ink); }
 .store-tabs a.on, .tabs a.on { color: var(--ink); border-bottom-color: var(--red); }
 .store section[id] { scroll-margin-top: calc(var(--head-h, 58px) + 50px); }
+.prose [id] { scroll-margin-top: 96px; } /* はじめての二郎の「用語集」などへ飛んだとき、見出しがヘッダーに隠れないように */
 .store-head { margin-bottom: 20px; }
 .store-head { padding-bottom: 6px; }
 .store-head h1 { font-weight: 900; font-size: clamp(1.5rem, 4.4vw, 2rem); margin-bottom: 2px; }
@@ -369,8 +370,12 @@ dl.terms > div:target { background: var(--yellow-soft); }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 
 /* 広告枠（日本語の店舗ページの下。AdSense の ID を data/site.json に入れたときだけ出る） */
-.ad-slot { margin: 28px 0 8px; padding-top: 12px; border-top: 1px dashed var(--line); min-height: 100px; }
-.ad-label { margin: 0 0 6px; font-size: .75rem; color: var(--muted); }
+/* 広告の枠: 広告が実際に入るまで（審査中・在庫なし）は「広告」の文字も余白も出さない。
+   AdSense は入ったときに ins へ data-ad-status="filled" を付ける。枠そのものは消さない（幅がないと広告が来ないため） */
+.ad-slot { margin: 0; padding: 0; border: 0; }
+.ad-label { display: none; margin: 0 0 6px; font-size: .75rem; color: var(--muted); }
+.ad-slot:has(ins[data-ad-status="filled"]) { margin: 28px 0 8px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.ad-slot:has(ins[data-ad-status="filled"]) .ad-label { display: block; }
 .views b { font-variant-numeric: tabular-nums; color: var(--ink); }
 
 /* area pages / all shops */

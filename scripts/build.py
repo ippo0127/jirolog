@@ -271,8 +271,6 @@ NAV = [
     ("map", "map.html", ("地図", "Map")),
     ("log", "log.html", ("マイログ", "My log")),
     ("guide", "guide.html", ("はじめて", "How to order")),
-    ("glossary", "glossary.html", ("用語集", "Glossary")),
-    ("lineage", "lineage.html", ("系譜", "Lineage")),
     ("news", "news.html", ("ニュース", "News")),
 ]
 
@@ -1609,7 +1607,8 @@ def page_list(site, stores, ctx, key):
   <h2>{L('ほかの条件・エリアで探す', 'More ways to browse')}</h2>
   <div class="chips">{list_links(p, key)}{''.join(f'<a class="chip chip-link" href="{p}areas/{sl}.html">{e(area_label(ar))}</a>' for ar, sl in ctx["area_pages"].items())}<a class="chip chip-link" href="{p}stores/index.html">{L('全店舗', 'All shops')}</a></div>
 </section>"""
-    return pg, layout(site, pg, title=title, body=body, page="stores", description=clip(L(intro_ja, intro_en), L(120, 160)), ad=True)
+    og = f"assets/og/lists/{key}.png" if LANG == "ja" and (STATIC / "og" / "lists" / f"{key}.png").exists() else None
+    return pg, layout(site, pg, title=title, body=body, page="stores", description=clip(L(intro_ja, intro_en), L(120, 160)), ad=True, og_image=og)
 
 
 # ---------------------------------------------------------------- 年末年始などの特別営業（data/special_hours.json）
@@ -2035,6 +2034,7 @@ def page_stores(site, stores, ctx):
                       f'<ul class="store-grid">{"".join(store_card(s, p) for s in items)}</ul></section>')
     body = f"""
 <h1 class="page-title">{L('直系店舗一覧', 'Ramen Jiro shops')}</h1>
+{stores_tabs(p, "list")}
 <p class="muted small">{L(f'全 {len([s for s in active if s.get("status") != "upcoming"])} 店（休業中を含む）', f'{len([s for s in active if s.get("status") != "upcoming"])} shops (including temporarily closed)')}</p>
 <p class="small">{L('条件別の一覧', 'Lists')}: {" · ".join([f'<a href="{p}lists/{k}.html">{e(label(v[1]))}</a>' for k, v in LISTS.items() if k not in DAY_SLUG.values()] + [f'<a href="{p}lists/{SEASON_KINDS[k]["slug"]}.html">{e(label(SEASON_KINDS[k]["short"]))}</a>' for k in season_kinds_built()])}<br>
 {L('曜日別', 'By day')}: {L("・", " · ").join(f'<a href="{p}lists/{DAY_SLUG[d]}.html">{e(L(DAY_FULL[d][0] + "に営業", DAY_FULL[d][1]))}</a>' for d in WEEK)}</p>
@@ -2070,11 +2070,20 @@ def page_closed(site, stores, ctx):
     body = f"""
 <nav class="crumb" aria-label="{L('パンくず', 'Breadcrumb')}"><a href="{p}index.html">{L('ホーム', 'Home')}</a> › <a href="{p}stores/index.html">{L('店舗', 'Shops')}</a> › {L('閉店・移転した店', 'Closed shops')}</nav>
 <h1 class="page-title">{L('閉店・移転した店', 'Closed & relocated shops')}</h1>
+{stores_tabs(p, "closed")}
 <p>{intro}</p>
 {closed_block(closed, ctx, p)}"""
     return pg, layout(site, pg, title=L("閉店・移転した店", "Closed shops"), body=body, page="stores",
                       description=L("閉店・移転・店名変更した直系ラーメン二郎の一覧。営業期間と移転先。",
                                     "Ramen Jiro shops that have closed or moved: when they operated and where they went."))
+
+
+def stores_tabs(p, current):
+    """「店舗」の中の切り替え（一覧・系譜・閉店・移転した店）。"""
+    items = [("list", f"{p}stores/index.html", L("一覧", "All shops")), ("lineage", f"{p}lineage.html", L("系譜", "Lineage")),
+             ("closed", f"{p}stores/closed.html", L("閉店・移転した店", "Closed shops"))]
+    return ('<nav class="tabs" aria-label="' + L("店舗", "Shops") + '">' +
+            "".join(f'<a href="{href}"{" class=on aria-current=page" if k == current else ""}>{label}</a>' for k, href, label in items) + "</nav>")
 
 
 def page_lineage(site, stores, ctx):
@@ -2105,6 +2114,7 @@ def page_lineage(site, stores, ctx):
                      "".join(f'<span id="n-{e(n["id"])}">{tree_node(n, ctx, p)}</span>' for n in lone) + "</div></section>")
     body = f"""
 <h1 class="page-title">{title}</h1>
+{stores_tabs(p, "lineage")}
 <div class="tree-legend small"><span class="node conf-high">{L('出典あり', 'Sourced')}</span><span class="node conf-low">{L('出典が少ない', 'Weakly sourced')}<span class="n-q">?</span></span><span class="node is-closed conf-high">{L('閉店・移転', 'Closed / moved')}</span></div>
 <section class="block tree-wrap">
   <ul class="tree">{tree_html(root, ctx, p)}</ul>
@@ -2112,7 +2122,7 @@ def page_lineage(site, stores, ctx):
 {unk_html}
 <p class="muted small">{L('修業先は店や報道、記事で公表されている範囲でまとめています。店と店の関係だけを載せ、個人名は載せていません。出典は各店のページの「系譜」にあります。',
                          'Compiled from what shops, news reports and articles have made public. We record links between shops only, not people’s names. Sources are on each shop page.')}</p>"""
-    return pg, layout(site, pg, title=title, body=body, page="lineage",
+    return pg, layout(site, pg, title=title, body=body, page="stores",
                       description=L("直系ラーメン二郎の系譜。各店の店主がどの店で修業したかを三田本店からたどる樹形図。",
                                     "The Ramen Jiro family tree: which shop each owner trained at, traced back to the original Mita shop."))
 
@@ -2267,7 +2277,8 @@ def page_ranking(site, stores, ctx):
   <p class="small muted" data-ranking-total></p>
 </section>
 <div class="actions"><a class="btn btn-primary" href="{p}log.html#profile" data-guest-only>{L('自分の記録を公開してランキングに参加する', 'Publish your log and join')}</a><a class="btn" href="{p}feed.html">{L('みんなの最近の一杯', 'Recent bowls from everyone')}</a></div>"""
-    return pg, layout(site, pg, title=L("ランキング", "Ranking"), body=body, page="log", scripts=["assets/profile.js"], noindex=True, ad=True)
+    return pg, layout(site, pg, title=L("ランキング", "Ranking"), body=body, page="log", scripts=["assets/profile.js"], noindex=True, ad=True,
+                      og_image=L("assets/og/pages/ranking.png", None))
 
 
 def page_feed(site, stores, ctx):
@@ -2279,7 +2290,8 @@ def page_feed(site, stores, ctx):
   <ol class="log-list feed-list" data-feed><li class="muted">{L('読み込み中…', 'Loading…')}</li></ol>
 </section>
 <div class="actions"><a class="btn btn-primary" href="{p}log.html#profile" data-guest-only>{L('自分の記録も公開する', 'Publish your own log')}</a><a class="btn" href="{p}ranking.html">{L('ランキング', 'Ranking')}</a></div>"""
-    return pg, layout(site, pg, title=L("みんなの最近の一杯", "Recent bowls from everyone"), body=body, page="log", scripts=["assets/profile.js"], noindex=True, ad=True)
+    return pg, layout(site, pg, title=L("みんなの最近の一杯", "Recent bowls from everyone"), body=body, page="log", scripts=["assets/profile.js"], noindex=True, ad=True,
+                      og_image=L("assets/og/pages/feed.png", None))
 
 
 def page_log(site, stores, ctx):
@@ -2370,6 +2382,23 @@ def content_file(name):
     if LANG == "en" and (CONTENT / "en" / name).exists():
         return (CONTENT / "en" / name).read_text(encoding="utf-8")
     return (CONTENT / name).read_text(encoding="utf-8")
+
+
+def page_guide(site, stores, ctx):
+    """はじめての二郎。下に用語集をまとめる（前は別のページだった）。"""
+    pg = Page("guide.html")
+    guide = markdown(content_file("guide.md"))
+    gl = content_file("glossary.md").splitlines()
+    gl = [x for x in gl if not x.startswith("# ")]  # 用語集の大見出しは下で付ける
+    gl_md = f"## {L('用語集', 'Glossary')}\n" + "\n".join(("#" + x) if x.startswith("## ") else x for x in gl)
+    tabs = (f'<nav class="tabs" aria-label="{L("このページの項目", "On this page")}"><a href="#flow">{L("流れ", "Step by step")}</a>'
+            f'<a href="#glossary">{L("用語集", "Glossary")}</a></nav>')
+    guide = guide.replace("</h1>", "</h1>" + tabs + '<div id="flow"></div>', 1)
+    body = f'<article class="prose">{guide}<section id="glossary">{markdown(gl_md)}</section></article>'
+    return pg, layout(site, pg, title=L("はじめての二郎・用語集", "How to order at Ramen Jiro & glossary"), body=body, page="guide",
+                      description=L("初めて直系ラーメン二郎に行く人向けの、食券からコール、食べ終わりまでの流れと、ニンニク・ヤサイ・アブラ・カラメ・ロットなど二郎の用語。",
+                                    "A step-by-step guide to your first Ramen Jiro (tickets, the topping call, etiquette) and what Jiro words like ninniku, yasai, abura and lot mean."),
+                      ad=True)
 
 
 def page_md(site, stores, ctx, key, title, desc, md_name, ja_only=False):
@@ -2675,10 +2704,7 @@ def main():
         merge_feeds(base, feeds)
         jobs = [(page_index,), (page_stores,), (page_closed,), (page_lineage,), (page_map,), (page_log,), (page_news,), (page_about,), (page_report,),
                 (page_profile,), (page_ranking,), (page_feed,),
-                (page_md, "guide", L("はじめての二郎", "How to order at Ramen Jiro"),
-                 L("初めて直系ラーメン二郎に行く人向けの、食券からコール、食べ終わりまでの流れ。", "A step-by-step guide to your first Ramen Jiro: tickets, the topping call, and etiquette."), "guide.md"),
-                (page_md, "glossary", L("二郎用語集", "Jiro glossary"),
-                 L("ニンニク・ヤサイ・アブラ・カラメ、ロット、宣告など二郎でよく使う言葉。", "What ninniku, yasai, abura, karame, lot and other Jiro words mean."), "glossary.md")]
+                (page_guide,)]
         for kind in season_kinds_built():
             jobs.append((page_season, kind))
         if lang == "ja":   # プライバシーポリシーは日本語版だけ

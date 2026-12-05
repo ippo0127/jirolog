@@ -91,7 +91,7 @@ python3 scripts/fetch_holidays.py; python3 scripts/fetch_feeds.py; python3 scrip
 | 項目 | 入れるもの | 効果 |
 |---|---|---|
 | `adsense_client` | AdSense のサイト運営者 ID（`ca-pub-` で始まる） | 全ページ（日本語・英語）に AdSense のコードを入れ、`dist/ads.txt` を作る（審査と自動広告に必要） |
-| `adsense_slot` | 広告ユニットの ID（AdSense の「広告ユニットごと」でディスプレイ広告を作る） | 決まった位置に「広告」枠を置く。本文の下（店・条件別の一覧・地域・店舗一覧・ニュース・はじめて・用語集・ランキング・みんなの最近の一杯）と、本文の途中の `<!--ad-->` の所（店のページは営業時間・メニュー・ルールのあと、トップは「いま営業中」のあと）。地図・マイログ・公開プロフィールには置かない。空のあいだは枠を出さず、自動広告だけになる |
+| `adsense_slot` | 広告ユニットの ID（AdSense の「広告ユニットごと」でディスプレイ広告を作る） | 決まった位置に「広告」枠を置く。本文の下（店・条件別の一覧・地域・店舗一覧・ニュース・はじめて・ランキング・みんなの最近の一杯）と、本文の途中の `<!--ad-->` の所（店のページは営業時間・メニュー・ルールのあと、トップは「いま営業中」のあと）。地図・マイログ・公開プロフィールには置かない。空のあいだは枠を出さず、自動広告だけになる。枠の「広告」の文字と余白は、広告が実際に入ったとき（AdSense が `data-ad-status="filled"` を付けたとき）だけ出す |
 
 - AdSense の審査は、自分のドメイン（例: `jirolog.jp`）でないと申し込めない。独自ドメインに移したら、`site.json` の `base_url` と、報告の中継（`report-worker/`）の `ALLOWED_ORIGINS` も新しいドメインに変える。
 - 広告やクッキー、外部への送信のしかたを変えたら `content/privacy.md`（プライバシーポリシー、日本語版のみ）も直す。
@@ -104,7 +104,9 @@ python3 scripts/fetch_holidays.py; python3 scripts/fetch_feeds.py; python3 scrip
 - **Google**：Search Console に登録済み（確認用タグは `data/site.json` の `google_site_verification`）。`sitemap.xml` を送信してある。
 - **Bing など**：`scripts/indexnow.py` が IndexNow で更新を知らせる（毎週月曜に自動。大きく変えたあとは `--all` で手動実行）。
 - **ページ**：各店のページは通称（〇〇二郎）入りのタイトルと、データから作る紹介文・構造化データ（店舗・パンくず）を持つ。移転・改名して同じ市区町村に後継の店がある旧店舗のページ（例: 府中店の旧店舗）は、店名の検索で後継の店と競合するので noindex にしてサイトマップから外している（ページは残し、後継の店へ案内する）。エリア別（`areas/`）と条件別（`lists/`：曜日ごと（月〜日）・祝日に営業、朝・昼休みなし・夜、鍋二郎）の一覧ページと、年末年始・GW・お盆の営業カレンダーもある。
-- **シェア**：全ページの下にシェアボタン（端末の共有・X・LINE・URL コピー）。X などに貼ると `static/og/` の画像つきカードになる。店を追加したら `python3 scripts/make_og.py` で画像を作ってコミットする。
+- **シェア**：全ページの下にシェアボタン（端末の共有・X・LINE・URL コピー）。X などに貼ると `static/og/` の画像つきカードになる（サイト全体・各店 `stores/`・条件別の一覧 `lists/`・ランキングなど `pages/`。見た目はサイトに合わせ、黄色の帯にロゴ、白地に太字、右下に既定のアイコン）。店や一覧を追加したら `python3 scripts/make_og.py` で画像を作ってコミットする。
+- **公開プロフィールのシェア**：`/u/?h=ID` は静的なページなので、`functions/u/index.js`（英語は `functions/en/u/index.js`）が Worker の `/api/user` を読み、カードの題・説明を「名前（@ID）｜二郎ログ」「直系 N 店・通算 M 杯」に書き換える。写真がある人は写真をカードの画像にする。読めないときは何もしない。
+- **メニュー**：ホーム・店舗・地図・マイログ・はじめて・ニュース。系譜と閉店した店は「店舗」の中の切り替え（一覧・系譜・閉店・移転した店）。用語集は「はじめての二郎」の下にまとめ、前の `/glossary` は `functions/_middleware.js` で `/guide#glossary` へ 301 転送する。
 - **ホーム画面に追加**：`static/manifest.webmanifest` とアイコンで、スマホのホーム画面からアプリのように開ける。
 
 ## ファイル構成
@@ -123,7 +125,7 @@ data/
   geo.json         住所から求めた緯度経度（scripts/geocode.py が作る）
   holidays.json    祝日（scripts/fetch_holidays.py が作る）
   site.json        サイト名・説明・公開 URL・AdSense の ID
-content/           ガイド・用語集・このサイトについて・プライバシーポリシー（簡易 Markdown）。英語版は content/en/
+content/           ガイド・用語集（ガイドのページの下に入る）・このサイトについて・プライバシーポリシー（簡易 Markdown）。英語版は content/en/
 static/            CSS と JavaScript（dist/assets/ にコピーされる）
 scripts/
   build.py         サイト生成（日本語 → dist/、英語 → dist/en/）

@@ -38,7 +38,7 @@ Ramen Jiro is a family of ramen shops that grew out of one shop in Mita, Tokyo. 
 - Free toppings: **yasai** (boiled bean sprouts and cabbage), **ninniku** (chopped raw garlic), **abura** (pork back fat), **karame** (extra soy-sauce seasoning).
 - Add **mashi** for more (“yasai mashi”), or **sukoshi** for a little (“ninniku sukoshi”). For nothing extra, say **“sono mama de”**.
 - A good first call: **“yasai ninniku abura”**. “Mashi-mashi” (even more) is not accepted at every shop.
-- At some shops staff ask for your toppings when you put your ticket down. See the [glossary](glossary.html) for more words.
+- At some shops staff ask for your toppings when you put your ticket down. See the [glossary](#glossary) for more words.
 
 ## 6. Eat
 
