@@ -97,6 +97,8 @@ python3 scripts/fetch_holidays.py; python3 scripts/fetch_feeds.py; python3 scrip
 - 広告やクッキー、外部への送信のしかたを変えたら `content/privacy.md`（プライバシーポリシー、日本語版のみ）も直す。
 - 自分の広告をクリックしない（アカウント停止の対象）。
 
+広告の運営で決めたこと（2026-12-05）: 自動広告の「全画面広告」はオフ（読む人のじゃまになるため。オンに戻さない）。手動の枠は1ページ2つまで。
+
 ## 検索とシェア
 
 - **Google**：Search Console に登録済み（確認用タグは `data/site.json` の `google_site_verification`）。`sitemap.xml` を送信してある。
