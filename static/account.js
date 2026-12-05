@@ -115,10 +115,27 @@
     if (document.visibilityState === "visible" && account && Date.now() - lastSync > 60000) schedule(500);
   });
 
+  // マイログの上の顔（アイコン・名前・@ID）。公開しているときだけ出す
+  let myAv = 0;
+  function drawMe() {
+    const h = document.querySelector("[data-me-head]");
+    if (!h) return;
+    h.hidden = !account;
+    if (!account) return;
+    const url = pageUrl(account.handle);
+    h.querySelector("[data-me-photo]").src = myAv ? `${API}/api/avatar?h=${encodeURIComponent(account.handle)}&v=${myAv}` : window.JL.DEFAULT_AVATAR;
+    h.querySelector("[data-me-name]").textContent = account.name;
+    const hl = h.querySelector("[data-me-handle]");
+    hl.textContent = "@" + account.handle;
+    hl.href = url;
+    h.querySelector("[data-me-photo-link]").href = url;
+  }
+
   function render(newToken) {
     const on = !!account;
     $("[data-profile-off]").hidden = on;
     $("[data-profile-on]").hidden = !on;
+    drawMe();
     if (!on) return;
     const url = pageUrl(account.handle);
     const link = $("[data-profile-link]");
@@ -133,7 +150,6 @@
       `My Ramen Jiro log on Jiro Log: ${done}/${act.length} shops, ${bowls} bowls`);
     $("[data-profile-x]").href = "https://x.com/intent/post?" + new URLSearchParams({ text, url, hashtags: t("ラーメン二郎", "RamenJiro") });
     $("[data-show-dates]").checked = !!account.show_dates;
-    $("[data-rename]").elements.name.value = account.name;
     $("[data-token]").textContent = account.token;
     if (newToken) {
       $("[data-token-new]").hidden = false;
@@ -239,7 +255,7 @@
       if (!r.ok) { msg.textContent = ERR.network; return; }
       const pr = r.data.profile || {};
       const f = pform.elements;
-      f.bio.value = pr.bio || ""; f.x.value = pr.x ? "@" + pr.x : "";
+      f.name.value = r.data.name || account.name; f.bio.value = pr.bio || ""; f.x.value = pr.x ? "@" + pr.x : "";
       f.fav0.value = (pr.fav || [])[0] || "";
       showAvatar(pr.av || 0);
       loaded = true;
@@ -251,8 +267,9 @@
       const msg = $("[data-profile-msg]");
       const profile = { bio: f.bio.value, x: f.x.value, fav: [f.fav0.value].filter(Boolean) };
       msg.textContent = t("保存しています…", "Saving…");
-      const r = await call("/api/me", { method: "PATCH", body: { profile }, token: account.token });
+      const r = await call("/api/me", { method: "PATCH", body: { name: f.name.value, profile }, token: account.token });
       if (!r.ok) { msg.textContent = ERR[r.data.error] || ERR.network; return; }
+      if (r.data.name) { account.name = r.data.name; store(account); render(); }
       if (!r.data.profile) { msg.textContent = t("この機能はまもなく使えるようになります。もう少しお待ちください", "Coming soon. Please try again a little later"); return; }
       msg.innerHTML = `${t("保存しました。", "Saved.")} <a href="${pageUrl(account.handle)}">${t("公開ページで見る", "View my page")}</a>`;
     });
@@ -268,6 +285,8 @@
     img.hidden = false;
     img.src = av ? avatarUrl(account.handle, av) : window.JL.DEFAULT_AVATAR;
     if (rm) rm.hidden = !av;
+    myAv = av || 0;
+    drawMe();
   }
   async function decodeImage(file) {
     if (window.createImageBitmap) {
@@ -413,15 +432,6 @@
     const r = await call("/api/me", { method: "PATCH", body: { show_dates: cb.checked }, token: account.token });
     if (r.ok) { account.show_dates = r.data.show_dates; store(account); } else { cb.checked = !cb.checked; alert(ERR.network); }
   });
-  $("[data-rename]").addEventListener("submit", async (ev) => {
-    ev.preventDefault();
-    const msg = $("[data-rename-msg]");
-    const name = ev.currentTarget.elements.name.value;
-    const r = await call("/api/me", { method: "PATCH", body: { name }, token: account.token });
-    if (!r.ok) { msg.textContent = ERR[r.data.error] || ERR.network; return; }
-    account.name = r.data.name; store(account); render();
-    msg.textContent = t("変えました", "Updated");
-  });
   $("[data-token-show]").addEventListener("click", () => { $("[data-token]").hidden = !$("[data-token]").hidden; });
   $("[data-token-copy]").addEventListener("click", (ev) => copy(account.token, ev.currentTarget));
   $("[data-token-copy2]").addEventListener("click", (ev) => copy(account.token, ev.currentTarget));
@@ -492,6 +502,7 @@
     if (!account) return;
     const r = await call("/api/me", { token: account.token });
     passkeys = r.ok && Array.isArray(r.data.passkeys) ? r.data.passkeys : null;
+    if (r.ok && r.data.profile) { myAv = r.data.profile.av || 0; drawMe(); }
     drawPasskeys();
   }
 

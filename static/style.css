@@ -401,6 +401,8 @@ label.check { display: flex; flex-direction: row; align-items: center; gap: 8px;
 .token-box p { margin: .4em 0; }
 .token-box code, code[data-token] { font-size: 1rem; letter-spacing: .04em; word-break: break-all; background: var(--surface); }
 .restore, .profile-settings { margin-top: 14px; font-size: .9rem; }
+.profile-settings { border-top: 1px solid var(--line); margin-top: 20px; }
+.profile-settings h3 { font-size: .92rem; margin: 16px 0 6px; }
 .pk-login { border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius); padding: 8px 14px; margin: 0 0 14px; }
 .pk-login p { margin: .3em 0; }
 .token-box[data-pk-offer] { border-color: var(--line); border-width: 1px; background: var(--yellow-soft); }

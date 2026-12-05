@@ -1,5 +1,8 @@
+dist
 dist/
+dist.nosync/
 .DS_Store
 __pycache__/
 .claude/settings.local.json
 .claude/launch.json
+/dist */

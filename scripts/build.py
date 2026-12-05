@@ -25,7 +25,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 STATIC = ROOT / "static"
 CONTENT = ROOT / "content"
-DIST = ROOT / "dist"
+DIST = (ROOT / "dist").resolve()  # 手元では dist → dist.nosync（iCloud が同期しない場所）。CI では普通のフォルダ
 
 LANG = "ja"   # 書き出し中の言語。main() が切り替える
 OLD_BASE = "https://jirolog.pages.dev"   # 2026-11-26 まで使っていたアドレス（functions/_middleware.js が jirolog.com へ 301）
@@ -2193,7 +2193,7 @@ def profile_section(p, a):
     </div>
     <label class="check"><input type="checkbox" data-show-dates> {L('日付まで公開する（オフのときは年月だけ）', 'Show exact dates (otherwise only the month)')}</label>
     <details class="profile-edit" data-profile-edit>
-      <summary>{L('プロフィールを編集（写真・ホーム二郎・ひとことなど）', 'Edit profile (photo, home Jiro, bio…)')}</summary>
+      <summary>{L('プロフィールを編集', 'Edit profile')}</summary>
       <div class="avatar-edit" data-avatar>
         <img class="u-photo u-photo-lg" data-avatar-img src="{a}{asset('assets/avatar.svg')}" alt="" width="64" height="64">
         <div>
@@ -2208,24 +2208,25 @@ def profile_section(p, a):
         </div>
       </div>
       <form class="log-form" data-profile-form>
+        <label>{L('ニックネーム', 'Nickname')}<input name="name" maxlength="20" required></label>
         <label>{L('ホーム二郎', 'Home Jiro')}<select name="fav0" data-fav></select></label>
         <label>{L('X の ID（任意）', 'X handle (optional)')}<input name="x" maxlength="16" placeholder="@jirolog_fan" autocapitalize="off" spellcheck="false"></label>
         <label class="full">{L('ひとこと（80文字まで。URL は書けません）', 'Bio (up to 80 characters, no links)')}<textarea name="bio" rows="2" maxlength="80" placeholder="{L('例: 週3で三田。目標は全店制覇', 'e.g. Mita three times a week; aiming for every shop')}"></textarea></label>
         <div class="full actions"><button class="btn btn-primary" type="submit">{L('保存する', 'Save')}</button><span class="small muted" data-profile-msg></span></div>
       </form>
-    </details>
-    <details class="profile-settings">
-      <summary>{L('パスキー・合言葉・ニックネーム・公開をやめる', 'Passkeys, passphrase, nickname, unpublish')}</summary>
+      <div class="profile-settings">
       <div data-pk-manage hidden>
-        <p class="small"><strong>{L('パスキー', 'Passkeys')}</strong>（{L('指紋・顔・画面ロックでログイン', 'sign in with fingerprint, face or screen lock')}）</p>
+        <h3>{L('パスキー', 'Passkeys')}</h3>
         <ul class="pk-list small" data-pk-list></ul>
         <div class="actions"><button class="btn btn-small" type="button" data-pk-create>{L('この端末でパスキーを作る', 'Create a passkey on this device')}</button><span class="small muted" data-pk-msg></span></div>
       </div>
-      <p class="small">{L('合言葉', 'Passphrase')}: <code data-token hidden></code> <button class="btn btn-small" type="button" data-token-show>{L('表示', 'Show')}</button> <button class="btn btn-small" type="button" data-token-copy2>{L('コピー', 'Copy')}</button><button class="btn btn-small" type="button" data-token-pw hidden>{L('パスワードとして保存', 'Save as password')}</button><button class="btn btn-small" type="button" data-token-send>{L('自分に送る', 'Send to myself')}</button></p>
-      <form class="actions" data-rename><input name="name" maxlength="20" aria-label="{L('ニックネーム', 'Nickname')}"><button class="btn btn-small" type="submit">{L('ニックネームを変える', 'Change nickname')}</button><span class="small muted" data-rename-msg></span></form>
+      <h3>{L('合言葉', 'Passphrase')}</h3>
+      <p class="small"><code data-token hidden></code> <button class="btn btn-small" type="button" data-token-show>{L('表示', 'Show')}</button> <button class="btn btn-small" type="button" data-token-copy2>{L('コピー', 'Copy')}</button><button class="btn btn-small" type="button" data-token-pw hidden>{L('パスワードとして保存', 'Save as password')}</button><button class="btn btn-small" type="button" data-token-send>{L('自分に送る', 'Send to myself')}</button></p>
+      <h3>{L('この端末・公開', 'This device & publishing')}</h3>
       <div class="actions"><button class="btn btn-small" type="button" data-unlink>{L('この端末とのつながりを外す', 'Disconnect this device')}</button>
         <button class="btn btn-small btn-danger" type="button" data-unpublish>{L('公開をやめる（サーバーから削除）', 'Unpublish (delete from server)')}</button></div>
       <p class="small muted">{L('どちらを選んでも、このブラウザの記録は残ります。', 'Either way, the log in this browser stays.')}</p>
+      </div>
     </details>
   </div>
 </section>"""
@@ -2307,6 +2308,10 @@ def page_log(site, stores, ctx):
     p = pg.p
     body = f"""
 <h1 class="page-title">{L('マイ二郎ログ', 'My Jiro log')}</h1>
+<div class="u-head" data-me-head hidden>
+  <a data-me-photo-link href="#"><img class="u-photo u-photo-lg" data-me-photo src="{pg.a}{asset('assets/avatar.svg')}" alt="" width="64" height="64"></a>
+  <div><p class="u-name" data-me-name></p><p class="u-handle"><a data-me-handle href="#"></a></p></div>
+</div>
 
 <div class="actions">
   <a class="btn" href="{p}ranking.html">{L('ランキングを見る', 'See the ranking')}</a>
