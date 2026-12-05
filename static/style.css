@@ -24,7 +24,6 @@
   --radius: 4px;
   --shadow: none;
   --font: "Noto Sans JP", system-ui, -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
-  --display: "Dela Gothic One", "Noto Sans JP", sans-serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -85,7 +84,7 @@ h3 { font-size: 1rem; margin-top: 1.2em; }
 .site-head { background: var(--yellow); color: var(--on-yellow); border-bottom: 2px solid var(--on-yellow); position: sticky; top: 0; z-index: 1000; }
 .head-row { display: flex; align-items: center; gap: 12px; min-height: 56px; flex-wrap: wrap; padding-top: 4px; padding-bottom: 0; }
 .brand { display: flex; align-items: baseline; gap: 10px; text-decoration: none; }
-.brand-sign { font-family: var(--display); font-size: 1.6rem; letter-spacing: .04em; line-height: 1; }
+.brand-sign { font-weight: 900; font-size: 1.6rem; letter-spacing: .03em; line-height: 1; } /* ロゴも本文と同じ Noto Sans JP の極太（小さくても「二郎」が潰れない） */
 .brand-sign em { font-style: normal; color: var(--red); }
 .brand-sub { font-size: .75rem; font-weight: 700; }
 .site-nav { display: flex; gap: 2px; flex-wrap: wrap; margin-left: auto; }

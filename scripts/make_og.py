@@ -24,7 +24,7 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 STATIC = ROOT / "static"
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-FONTS = '<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+JP:wght@700;900&display=block" rel="stylesheet">'
+FONTS = '<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@700;900&display=block" rel="stylesheet">'
 BOWL = "data:image/svg+xml;base64," + base64.b64encode((STATIC / "avatar.svg").read_bytes()).decode()
 
 BASE_CSS = """
@@ -32,7 +32,7 @@ BASE_CSS = """
 html, body { width: %(w)dpx; height: %(h)dpx; overflow: hidden; }
 body { background: #ffffff; color: #1a1a1a; font-family: "Noto Sans JP", sans-serif; font-weight: 900; }
 .band { position: absolute; left: 0; right: 0; top: 0; height: 132px; background: #ffd400; border-bottom: 6px solid #1a1a1a; }
-.logo { position: absolute; left: 64px; top: 30px; font-family: "Dela Gothic One"; font-size: 66px; line-height: 1; }
+.logo { position: absolute; left: 64px; top: 28px; font-size: 68px; line-height: 1; letter-spacing: .03em; }
 .logo em { font-style: normal; color: #d40011; }
 .url { position: absolute; right: 64px; top: 50px; font-size: 30px; font-weight: 700; }
 .main { position: absolute; left: 64px; right: 270px; top: 186px; }
@@ -108,7 +108,7 @@ def page_card(title, sub):
 
 def icon(size):
     return f"""<div style="position:absolute;inset:0;background:#ffd400"></div>
-<div style="position:absolute;inset:0;display:grid;place-items:center;font-family:'Dela Gothic One';font-size:{int(size*0.4)}px;line-height:1">
+<div style="position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:{int(size*0.4)}px;line-height:1">
   <div style="text-align:center"><span>二郎</span><div style="font-size:{int(size*0.2)}px;color:#d40011;margin-top:{size*0.03}px">ログ</div></div></div>"""
 
 

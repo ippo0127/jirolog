@@ -408,7 +408,7 @@ def layout(site, pg, *, title, body, page="", description="", scripts=(), head_e
 <meta name="apple-mobile-web-app-title" content="{e(name)}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{a}{asset('assets/style.css')}">
 {head_extra}
 {ad_script}
