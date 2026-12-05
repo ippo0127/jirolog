@@ -33,7 +33,9 @@
     taken: t("その ID はもう使われています。別の ID にしてください", "That ID is already taken. Try another one"),
     name: t("ニックネームが長すぎるか、使えない言葉が入っています", "The nickname is too long or contains a word that is not allowed"),
     bio: t("ひとことは80文字までで、使えない言葉や URL は書けません", "The bio can be up to 80 characters, without links or words that are not allowed"),
-    call: t("いつものコールは30文字までで、使えない言葉や URL は書けません", "The call can be up to 30 characters, without links or words that are not allowed"),
+    image: t("画像として読めませんでした。JPEG・PNG などの写真を選んでください", "Could not read that as an image. Choose a JPEG, PNG or similar photo"),
+    "too-large": t("写真が大きすぎます。別の写真で試してください", "That photo is too large. Try another one"),
+    "slow-down": t("少し待ってからもう一度試してください", "Please wait a moment and try again"),
     x: t("X の ID は英数字と _ の15文字までです", "The X handle can be up to 15 letters, digits or _"),
     busy: t("混み合っています。時間をおいて試してください", "Too busy right now. Please try again later"),
     network: t("通信できませんでした。電波のよいところで試してください", "Could not connect. Please try again with a better connection"),
@@ -234,8 +236,9 @@
       if (!r.ok) { msg.textContent = ERR.network; return; }
       const pr = r.data.profile || {};
       const f = pform.elements;
-      f.icon.value = pr.icon || ""; f.call.value = pr.call || ""; f.bio.value = pr.bio || ""; f.x.value = pr.x ? "@" + pr.x : "";
-      ["fav0", "fav1", "fav2"].forEach((k, i) => { f[k].value = (pr.fav || [])[i] || ""; });
+      f.icon.value = pr.icon || ""; f.bio.value = pr.bio || ""; f.x.value = pr.x ? "@" + pr.x : "";
+      f.fav0.value = (pr.fav || [])[0] || "";
+      showAvatar(pr.av || 0);
       loaded = true;
       msg.textContent = "";
     });
@@ -243,8 +246,7 @@
       ev.preventDefault();
       const f = pform.elements;
       const msg = $("[data-profile-msg]");
-      const profile = { icon: f.icon.value, call: f.call.value, bio: f.bio.value, x: f.x.value,
-        fav: ["fav0", "fav1", "fav2"].map((k) => f[k].value).filter(Boolean) };
+      const profile = { icon: f.icon.value, bio: f.bio.value, x: f.x.value, fav: [f.fav0.value].filter(Boolean) };
       msg.textContent = t("保存しています…", "Saving…");
       const r = await call("/api/me", { method: "PATCH", body: { profile }, token: account.token });
       if (!r.ok) { msg.textContent = ERR[r.data.error] || ERR.network; return; }
@@ -252,6 +254,75 @@
       msg.innerHTML = `${t("保存しました。", "Saved.")} <a href="${pageUrl(account.handle)}">${t("公開ページで見る", "View my page")}</a>`;
     });
   }
+
+  // ---- 写真のアイコン
+  const avatarUrl = (h, av) => `${API}/api/avatar?h=${encodeURIComponent(h)}&v=${av}`;
+  function showAvatar(av) {
+    const img = $("[data-avatar-img]"), rm = $("[data-avatar-remove]");
+    if (!img || !account) return;
+    img.hidden = !av;
+    if (av) img.src = avatarUrl(account.handle, av); else img.removeAttribute("src");
+    if (rm) rm.hidden = !av;
+  }
+  async function decodeImage(file) {
+    if (window.createImageBitmap) {
+      try { return await createImageBitmap(file); } catch (_) { /* 下の方法で */ }
+    }
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      return img;
+    } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+  }
+  async function shrink(file) {
+    const src = await decodeImage(file);
+    const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
+    if (!w || !h) throw new Error("image");
+    const side = Math.min(w, h), N = 256;
+    const c = document.createElement("canvas");
+    c.width = c.height = N;
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, N, N);
+    g.imageSmoothingQuality = "high";
+    g.drawImage(src, (w - side) / 2, (h - side) / 2, side, side, 0, 0, N, N);
+    for (const q of [0.86, 0.75, 0.6, 0.45]) {
+      const b = await new Promise((res) => c.toBlob(res, "image/jpeg", q));
+      if (b && b.size <= 100000) return b;
+    }
+    throw new Error("too-large");
+  }
+  const avFile = $("[data-avatar-file]");
+  if (avFile) avFile.addEventListener("change", async () => {
+    const file = avFile.files && avFile.files[0];
+    avFile.value = "";
+    const msg = $("[data-avatar-msg]");
+    if (!file || !account) return;
+    msg.textContent = t("写真を整えています…", "Preparing the photo…");
+    let blob;
+    try { blob = await shrink(file); } catch (e) { msg.textContent = ERR[e && e.message] || ERR.image; return; }
+    msg.textContent = t("送っています…", "Uploading…");
+    let r;
+    try {
+      const res = await fetch(API + "/api/me/avatar", { method: "PUT", headers: { "Content-Type": "image/jpeg", Authorization: "Bearer " + account.token }, body: blob });
+      let data = {};
+      try { data = await res.json(); } catch (_) { /* 中身なし */ }
+      r = { ok: res.ok, status: res.status, data };
+    } catch (_) { r = { ok: false, status: 0, data: { error: "network" } }; }
+    if (!r.ok) { msg.textContent = r.status === 404 ? t("写真はまもなく使えるようになります", "Photos are coming soon") : (ERR[r.data.error] || ERR.network); return; }
+    showAvatar(r.data.av);
+    msg.textContent = t("写真を変えました", "Photo updated");
+  });
+  const avRemove = $("[data-avatar-remove]");
+  if (avRemove) avRemove.addEventListener("click", async () => {
+    const msg = $("[data-avatar-msg]");
+    const r = await call("/api/me/avatar", { method: "DELETE", token: account.token });
+    if (!r.ok) { msg.textContent = ERR[r.data.error] || ERR.network; return; }
+    showAvatar(0);
+    msg.textContent = t("写真を外しました（絵文字のアイコンを使います）", "Photo removed (your emoji icon is used instead)");
+  });
 
   // ---- 設定
   $("[data-show-dates]").addEventListener("change", async (ev) => {

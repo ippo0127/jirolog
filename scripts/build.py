@@ -329,7 +329,7 @@ def share_bar(site, pg, full_title):
 </aside>"""
 
 
-def layout(site, pg, *, title, body, page="", description="", scripts=(), head_extra="", ad=False, ja_only=False, og_image=None, share=True, noindex=False):
+def layout(site, pg, *, title, body, page="", description="", scripts=(), head_extra="", ad=False, ja_only=False, og_image=None, share=True, noindex=False, ads_ok=True):
     """ad: 本文の下に広告枠を置く（日本語ページだけ）。ja_only: 英語版のないページ。"""
     p, a = pg.p, pg.a
     other = pg.a + "en/index.html" if ja_only else pg.other
@@ -357,8 +357,9 @@ def layout(site, pg, *, title, body, page="", description="", scripts=(), head_e
                   else f'<a class="lang-switch" href="{e(other)}" hreflang="ja" lang="ja">日本語</a>')
     # 広告は日本語・英語の両方のページに載せる（広告の枠の見出しも言語に合わせる）
     client = site.get("adsense_client") or ""
+    # ads_ok=False: 利用者の写真や文が出るページ（公開プロフィール・ランキング・みんなの最近の一杯）。広告の審査と方針のため、広告を読み込まない
     ad_script = (f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={e(client)}" crossorigin="anonymous"></script>'
-                 if client else "")
+                 if client and ads_ok else "")
     ad_unit = (f'<aside class="ad-slot" aria-label="{L("広告", "Advertisement")}"><p class="ad-label">{L("広告", "Ad")}</p>'
                f'<ins class="adsbygoogle" style="display:block" data-ad-client="{e(client)}" data-ad-slot="{e(site["adsense_slot"])}" '
                f'data-ad-format="auto" data-full-width-responsive="true"></ins>'
@@ -2185,13 +2186,18 @@ def profile_section(p, a):
     </div>
     <label class="check"><input type="checkbox" data-show-dates> {L('日付まで公開する（オフのときは年月だけ）', 'Show exact dates (otherwise only the month)')}</label>
     <details class="profile-edit" data-profile-edit>
-      <summary>{L('プロフィールを編集（アイコン・推し店・ひとことなど）', 'Edit profile (icon, favourite shops, bio…)')}</summary>
+      <summary>{L('プロフィールを編集（写真・ホーム二郎・ひとことなど）', 'Edit profile (photo, home Jiro, bio…)')}</summary>
+      <div class="avatar-edit" data-avatar>
+        <img class="u-photo u-photo-lg" data-avatar-img alt="" width="64" height="64" hidden>
+        <div>
+          <div class="actions"><label class="btn btn-small">{L('写真を選ぶ', 'Choose a photo')}<input type="file" accept="image/*" data-avatar-file hidden></label><button class="btn btn-small" type="button" data-avatar-remove hidden>{L('写真を外す', 'Remove photo')}</button><span class="small muted" data-avatar-msg></span></div>
+          <p class="small muted">{L('写真は端末の中で正方形に切り抜いて小さくしてから送ります（撮った場所などの情報は消えます）。公開ページ・ランキング・みんなの最近の一杯に出ます。ほかの人が写った写真や、人の作品、不適切な画像は使わないでください。',
+                                    'Your photo is cropped to a square and shrunk on your device before it is sent (location and other data are removed). It appears on your page, the ranking and the recent bowls list. Please do not use photos of other people, other people’s work, or anything inappropriate.')}</p>
+        </div>
+      </div>
       <form class="log-form" data-profile-form>
-        <label>{L('アイコン', 'Icon')}<select name="icon"><option value="">{L("なし", "None")}</option><option value="ramen">{L("🍜 ラーメン", "🍜 Ramen")}</option><option value="buta">{L("🐷 豚", "🐷 Pork")}</option><option value="ninniku">{L("🧄 ニンニク", "🧄 Garlic")}</option><option value="yasai">{L("🥬 ヤサイ", "🥬 Veg")}</option><option value="abura">{L("🧈 アブラ", "🧈 Back fat")}</option><option value="fire">{L("🔥 炎", "🔥 Fire")}</option><option value="crown">{L("👑 王冠", "👑 Crown")}</option><option value="muscle">{L("💪 力こぶ", "💪 Muscle")}</option><option value="beer">{L("🍺 ビール", "🍺 Beer")}</option><option value="onigiri">{L("🍙 おにぎり", "🍙 Onigiri")}</option><option value="fish">{L("🐟 魚", "🐟 Fish")}</option><option value="cat">{L("🐱 ねこ", "🐱 Cat")}</option><option value="dog">{L("🐶 いぬ", "🐶 Dog")}</option><option value="bird">{L("🐦 とり", "🐦 Bird")}</option><option value="star">{L("⭐ ほし", "⭐ Star")}</option><option value="moon">{L("🌙 つき", "🌙 Moon")}</option></select></label>
-        <label>{L('いつものコール（30文字まで）', 'Usual call (up to 30 characters)')}<input name="call" maxlength="30" placeholder="{L('例: ヤサイニンニクアブラ', 'e.g. yasai ninniku abura')}"></label>
-        <label>{L('推し店 1', 'Favourite shop 1')}<select name="fav0" data-fav></select></label>
-        <label>{L('推し店 2', 'Favourite shop 2')}<select name="fav1" data-fav></select></label>
-        <label>{L('推し店 3', 'Favourite shop 3')}<select name="fav2" data-fav></select></label>
+        <label>{L('アイコン（写真がないときの絵文字）', 'Icon (emoji used when there is no photo)')}<select name="icon"><option value="">{L("なし", "None")}</option><option value="ramen">{L("🍜 ラーメン", "🍜 Ramen")}</option><option value="buta">{L("🐷 豚", "🐷 Pork")}</option><option value="ninniku">{L("🧄 ニンニク", "🧄 Garlic")}</option><option value="yasai">{L("🥬 ヤサイ", "🥬 Veg")}</option><option value="abura">{L("🧈 アブラ", "🧈 Back fat")}</option><option value="fire">{L("🔥 炎", "🔥 Fire")}</option><option value="crown">{L("👑 王冠", "👑 Crown")}</option><option value="muscle">{L("💪 力こぶ", "💪 Muscle")}</option><option value="beer">{L("🍺 ビール", "🍺 Beer")}</option><option value="onigiri">{L("🍙 おにぎり", "🍙 Onigiri")}</option><option value="fish">{L("🐟 魚", "🐟 Fish")}</option><option value="cat">{L("🐱 ねこ", "🐱 Cat")}</option><option value="dog">{L("🐶 いぬ", "🐶 Dog")}</option><option value="bird">{L("🐦 とり", "🐦 Bird")}</option><option value="star">{L("⭐ ほし", "⭐ Star")}</option><option value="moon">{L("🌙 つき", "🌙 Moon")}</option></select></label>
+        <label>{L('ホーム二郎', 'Home Jiro')}<select name="fav0" data-fav></select></label>
         <label>{L('X の ID（任意）', 'X handle (optional)')}<input name="x" maxlength="16" placeholder="@jirolog_fan" autocapitalize="off" spellcheck="false"></label>
         <label class="full">{L('ひとこと（80文字まで。URL は書けません）', 'Bio (up to 80 characters, no links)')}<textarea name="bio" rows="2" maxlength="80" placeholder="{L('例: 週3で三田。目標は全店制覇', 'e.g. Mita three times a week; aiming for every shop')}"></textarea></label>
         <div class="full actions"><button class="btn btn-primary" type="submit">{L('保存する', 'Save')}</button><span class="small muted" data-profile-msg></span></div>
@@ -2243,7 +2249,7 @@ def page_profile(site, stores, ctx):
     <p class="small"><a href="{p}log.html#profile">{L('自分の記録も公開する', 'Publish your own log')}</a> · <a href="{p}ranking.html">{L('ランキング', 'Ranking')}</a> · <a href="{p}feed.html">{L('みんなの最近の一杯', 'Recent bowls from everyone')}</a> · <a data-user-report href="{p}report.html">{L('このページを報告', 'Report this page')}</a></p>
   </div>
 </div>"""
-    return pg, layout(site, pg, title=L("公開プロフィール", "Public profile"), body=body, page="log", scripts=["assets/profile.js"], noindex=True)
+    return pg, layout(site, pg, title=L("公開プロフィール", "Public profile"), body=body, page="log", scripts=["assets/profile.js"], noindex=True, ads_ok=False)
 
 
 def page_ranking(site, stores, ctx):
@@ -2260,7 +2266,7 @@ def page_ranking(site, stores, ctx):
   <p class="small muted" data-ranking-total></p>
 </section>
 <div class="actions"><a class="btn btn-primary" href="{p}log.html#profile">{L('自分の記録を公開してランキングに参加する', 'Publish your log and join')}</a><a class="btn" href="{p}feed.html">{L('みんなの最近の一杯', 'Recent bowls from everyone')}</a></div>"""
-    return pg, layout(site, pg, title=L("ランキング", "Ranking"), body=body, page="log", scripts=["assets/profile.js"], noindex=True)
+    return pg, layout(site, pg, title=L("ランキング", "Ranking"), body=body, page="log", scripts=["assets/profile.js"], noindex=True, ads_ok=False)
 
 
 def page_feed(site, stores, ctx):
@@ -2273,7 +2279,7 @@ def page_feed(site, stores, ctx):
   <ol class="log-list feed-list" data-feed><li class="muted">{L('読み込み中…', 'Loading…')}</li></ol>
 </section>
 <div class="actions"><a class="btn btn-primary" href="{p}log.html#profile">{L('自分の記録も公開する', 'Publish your own log')}</a><a class="btn" href="{p}ranking.html">{L('ランキング', 'Ranking')}</a></div>"""
-    return pg, layout(site, pg, title=L("みんなの最近の一杯", "Recent bowls from everyone"), body=body, page="log", scripts=["assets/profile.js"], noindex=True)
+    return pg, layout(site, pg, title=L("みんなの最近の一杯", "Recent bowls from everyone"), body=body, page="log", scripts=["assets/profile.js"], noindex=True, ads_ok=False)
 
 
 def page_log(site, stores, ctx):

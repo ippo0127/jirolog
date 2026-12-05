@@ -4,6 +4,12 @@
   const API = document.body.dataset.api;
   const { EN, t, esc, byId, activeStores, root, WD, sname, sarea, ICONS } = window.JL;
   const iconOf = (k) => (ICONS && ICONS[k]) || "";
+  // 顔: 写真があれば写真、なければ絵文字のアイコン
+  const avatarUrl = (h, av) => `${API}/api/avatar?h=${encodeURIComponent(h)}&v=${Number(av) || 0}`;
+  function face(handle, icon, av, big) {
+    if (av) return `<img class="u-photo${big ? " u-photo-lg" : ""}" src="${esc(avatarUrl(handle, av))}" alt="" width="${big ? 64 : 28}" height="${big ? 64 : 28}" loading="lazy" decoding="async">`;
+    return iconOf(icon) ? `<span class="u-icon">${iconOf(icon)}</span>` : "";
+  }
 
   async function get(path) {
     try {
@@ -99,13 +105,12 @@
     retarget(t(`${u.name} さんのラーメン二郎の記録（直系 ${Number(u.shops) || 0} 店・${Number(u.bowls) || 0} 杯）`, `${u.name}'s Ramen Jiro log (${Number(u.shops) || 0} shops, ${Number(u.bowls) || 0} bowls)`));
     page.querySelector("[data-user-name]").textContent = t(`${u.name} さんの二郎ログ`, `${u.name}'s Jiro log`);
     const pr = u.profile || {};
-    page.querySelector("[data-user-icon]").textContent = iconOf(pr.icon) ? iconOf(pr.icon) + " " : "";
+    page.querySelector("[data-user-icon]").innerHTML = face(u.handle, pr.icon, pr.av, true);
     const bio = page.querySelector("[data-user-bio]");
     if (pr.bio) { bio.textContent = pr.bio; bio.hidden = false; }
     const facts = [];
-    const favs = (pr.fav || []).filter((id) => byId[id]);
-    if (favs.length) facts.push(`<li><strong>${t("推し店", "Favourite shops")}</strong> ${favs.map((id) => storeLink(byId[id])).join(" · ")}</li>`);
-    if (callText(pr.call)) facts.push(`<li><strong>${t("いつものコール", "Usual call")}</strong> ${esc(callText(pr.call))}</li>`);
+    const home = (pr.fav || []).find((id) => byId[id]);
+    if (home) facts.push(`<li><strong>${t("ホーム二郎", "Home Jiro")}</strong> ${storeLink(byId[home])}</li>`);
     if (/^[A-Za-z0-9_]{1,15}$/.test(pr.x || "")) facts.push(`<li><strong>X</strong> <a href="https://x.com/${esc(pr.x)}" rel="nofollow ugc noopener" target="_blank">@${esc(pr.x)}</a></li>`);
     const fl = page.querySelector("[data-user-facts]");
     if (facts.length) { fl.innerHTML = facts.join(""); fl.hidden = false; }
@@ -161,8 +166,9 @@
     tbody.innerHTML = users.map((u, i) => {
       const key = `${u.shops}/${u.bowls}`;
       if (key !== prev) { rank = i + 1; prev = key; } // 同じ数なら同じ順位
-      const fav = byId[u.fav] ? ` <span class="small muted">${t("推し", "fav")}: ${esc(sname(byId[u.fav]))}</span>` : "";
-      return `<tr${rank <= 3 ? ` class="top${rank}"` : ""}><td>${rank}</td><th>${iconOf(u.icon) ? `<span class="u-icon">${iconOf(u.icon)}</span> ` : ""}<a href="${root}u/?h=${esc(u.handle)}">${esc(u.name)}</a> <span class="small muted">@${esc(u.handle)}</span>${fav}</th>` +
+      const fav = byId[u.fav] ? ` <span class="small muted">${t("ホーム", "home")}: ${esc(sname(byId[u.fav]))}</span>` : "";
+      const f = face(u.handle, u.icon, u.av);
+      return `<tr${rank <= 3 ? ` class="top${rank}"` : ""}><td>${rank}</td><th>${f ? f + " " : ""}<a href="${root}u/?h=${esc(u.handle)}">${esc(u.name)}</a> <span class="small muted">@${esc(u.handle)}</span>${fav}</th>` +
         `<td>${Number(u.shops) || 0}</td><td>${Number(u.bowls) || 0}</td></tr>`;
     }).join("") || `<tr><td colspan="4" class="muted">${t("まだ参加者がいません。最初の1人になりませんか？", "No one has joined yet. Be the first!")}</td></tr>`;
     const total = document.querySelector("[data-ranking-total]");
@@ -179,7 +185,8 @@
     }
     list.innerHTML = (r.data.items || []).filter((x) => byId[x.store]).map((x) => {
       const detail = [menuText(x), callText(x.call) && `${t("コール", "Call")}: ${callText(x.call)}`].filter(Boolean).map(esc).join(" · ");
-      const who = `${iconOf(x.icon) ? `<span class="u-icon">${iconOf(x.icon)}</span> ` : ""}<a href="${root}u/?h=${esc(x.handle)}">${esc(x.name)}</a>`;
+      const f = face(x.handle, x.icon, x.av);
+      const who = `${f ? f + " " : ""}<a href="${root}u/?h=${esc(x.handle)}">${esc(x.name)}</a>`;
       return `<li class="log-item"><span class="date">${esc(whenText(x.when))}</span><span class="li-store">${who} ${t("が", "at")} ${storeLink(byId[x.store])}</span>` +
         `${detail ? `<span class="li-detail">${detail}</span>` : ""}</li>`;
     }).join("") || `<li class="muted">${t("まだ記録がありません。", "Nothing yet.")}</li>`;

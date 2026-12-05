@@ -10,7 +10,10 @@
 //     PUT    /api/me/log     {entries, deleted} 端末の記録をサーバーの記録と合わせて保存し、合わせた結果を返す
 //     GET    /api/me         本人の設定（ニックネーム・日付を公開するか・プロフィール）
 //     PATCH  /api/me         {name, show_dates, profile} ニックネームや設定を変える
-//                            profile: {icon, fav: [店 id を3つまで], call, bio, x}（ひとことは80字まで、使えない言葉・URL は不可）
+//                            profile: {icon, fav: [店 id を1つ], bio, x}（ひとことは80字まで、使えない言葉・URL は不可）
+//     PUT    /api/me/avatar  写真のアイコン（本文は画像そのもの。JPEG・PNG・WebP、120KB まで。端末で正方形に縮めてから送る）
+//     DELETE /api/me/avatar  写真を外す
+//     GET    /api/avatar?h=  写真を返す（<img> から読むので Origin は見ない。隠した人の写真は返さない）
 //     DELETE /api/me         公開をやめる（サーバーから全部消す。パスキー・ログイン鍵も）
 //   パスキー（指紋・顔・画面ロックでログイン。サーバーに置くのは公開鍵と鍵の番号だけ）
 //     POST   /api/me/passkey/options  作るための問題（challenge）を出す（要ログイン）
@@ -30,6 +33,8 @@
 //   不適切な名前を隠す:   UPDATE users SET hidden = 1 WHERE handle = 'xxx';
 //   元に戻す:             UPDATE users SET hidden = 0 WHERE handle = 'xxx';
 //   消す:                 DELETE FROM users WHERE handle = 'xxx';
+//   写真だけ消す:         DELETE FROM avatars WHERE user_id = (SELECT id FROM users WHERE handle = 'xxx');
+//                         UPDATE users SET profile = json_set(profile, '$.av', 0) WHERE handle = 'xxx';
 //                         （パスキーとログイン鍵も: DELETE FROM passkeys WHERE user_id = N; DELETE FROM sessions WHERE user_id = N;）
 
 const KINDS = {
@@ -54,6 +59,7 @@ export default {
     });
 
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+    if (url.pathname === "/api/avatar" && req.method === "GET") return avatar(url, env);
     if (!allowed.includes(origin)) return json({ error: "origin" }, 403);
     if (url.pathname.startsWith("/api/")) {
       try {
@@ -175,6 +181,8 @@ async function ensureSchema(env) {
     env.DB.prepare("CREATE INDEX IF NOT EXISTS sessions_user ON sessions (user_id, created)"),
     // パスキーの問題（5分で切れる・1回きり）
     env.DB.prepare("CREATE TABLE IF NOT EXISTS challenges (id TEXT PRIMARY KEY, kind TEXT NOT NULL, user_id INTEGER, expires INTEGER NOT NULL)"),
+    // 写真のアイコン（base64。1人1枚）
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS avatars (user_id INTEGER PRIMARY KEY, type TEXT NOT NULL, data TEXT NOT NULL, updated TEXT NOT NULL)"),
   ]);
   schemaReady = true;
 }
@@ -189,7 +197,7 @@ async function api(req, env, url, json) {
   if (path === "/api/feed" && method === "GET") return feed(env, json);
   if (path === "/api/passkey/options" && method === "POST") return passkeyLoginOptions(req, env, json);
   if (path === "/api/passkey/login" && method === "POST") return passkeyLogin(req, env, json);
-  if (path === "/api/me" || path === "/api/me/log" || path.startsWith("/api/me/passkey")) {
+  if (path === "/api/me" || path === "/api/me/log" || path === "/api/me/avatar" || path.startsWith("/api/me/passkey")) {
     const me = await auth(req, env);
     if (!me) return json({ error: "auth" }, 401);
     if (path === "/api/me/log" && method === "GET") return getLog(me, env, json);
@@ -199,6 +207,8 @@ async function api(req, env, url, json) {
     if (path === "/api/me/passkey/options" && method === "POST") return passkeyCreateOptions(req, me, env, json);
     if (path === "/api/me/passkey" && method === "POST") return addPasskey(req, me, env, json);
     if (path === "/api/me/passkey" && method === "DELETE") return removePasskey(url, me, env, json);
+    if (path === "/api/me/avatar" && method === "PUT") return putAvatar(req, me, env, json);
+    if (path === "/api/me/avatar" && method === "DELETE") return removeAvatar(me, env, json);
     if (path === "/api/me" && method === "PATCH") return updateMe(req, me, env, json);
     if (path === "/api/me" && method === "DELETE") return removeMe(me, env, json);
   }
@@ -239,20 +249,20 @@ function badWord(s) {
 const validHandle = (h) => /^[a-z0-9_]{3,20}$/.test(h) && !RESERVED.has(h) && !badWord(h);
 const validName = (n) => n.length > 0 && [...n].length <= 20 && !badWord(n) && !URLISH.test(n);
 
-// プロフィール: アイコンは決まった絵柄から、推し店はサイトにある店から選ぶ。自由に書けるのは短いひとことといつものコールだけ
+// プロフィール: アイコンは写真か決まった絵柄、推し店はサイトにある店から1つ選ぶ。自由に書けるのは短いひとことだけ
+// av は写真を置いた時刻（写真の URL の版に使う。0 なら写真なし）。本人が PATCH で変えることはできない
 const ICONS = new Set(["ramen", "buta", "ninniku", "yasai", "abura", "fire", "crown", "muscle", "beer", "cat", "dog", "bird", "star", "moon", "onigiri", "fish"]);
 const BIO_MAX = 80;
-const CALL_MAX = 30;
 
 function parseProfile(text) {
   let v = {};
   try { v = JSON.parse(text || "{}") || {}; } catch (_) { v = {}; }
   return {
     icon: ICONS.has(v.icon) ? v.icon : "",
-    fav: Array.isArray(v.fav) ? v.fav.filter((x) => typeof x === "string" && /^[a-z0-9_]{1,40}$/.test(x)).slice(0, 3) : [],
-    call: typeof v.call === "string" ? v.call : "",
+    fav: Array.isArray(v.fav) ? v.fav.filter((x) => typeof x === "string" && /^[a-z0-9_]{1,40}$/.test(x)).slice(0, 1) : [],
     bio: typeof v.bio === "string" ? v.bio : "",
     x: typeof v.x === "string" ? v.x : "",
+    av: Number.isInteger(v.av) && v.av > 0 ? v.av : 0,
   };
 }
 
@@ -260,14 +270,12 @@ function cleanProfile(raw, ids) {
   if (!raw || typeof raw !== "object") return { error: "format" };
   const icon = ICONS.has(raw.icon) ? raw.icon : "";
   const fav = [...new Set((Array.isArray(raw.fav) ? raw.fav : []).map(String))]
-    .filter((x) => /^[a-z0-9_]{1,40}$/.test(x) && (!ids || ids.has(x))).slice(0, 3);
+    .filter((x) => /^[a-z0-9_]{1,40}$/.test(x) && (!ids || ids.has(x))).slice(0, 1);
   const bio = normName(raw.bio);
   if ([...bio].length > BIO_MAX || (bio && (badWord(bio) || URLISH.test(bio)))) return { error: "bio" };
-  const call = normName(raw.call);
-  if ([...call].length > CALL_MAX || (call && (badWord(call) || URLISH.test(call)))) return { error: "call" };
   const x = String(raw.x || "").trim().replace(/^@/, "");
   if (x && !/^[A-Za-z0-9_]{1,15}$/.test(x)) return { error: "x" };
-  return { profile: { icon, fav, call, bio, x } };
+  return { profile: { icon, fav, bio, x } };
 }
 
 async function auth(req, env) {
@@ -408,7 +416,7 @@ async function updateMe(req, me, env, json) {
   if (body.profile !== undefined) {
     const c = cleanProfile(body.profile, await storeIds(env));
     if (c.error) return json({ error: c.error }, 400);
-    profile = c.profile;
+    profile = { ...c.profile, av: profile.av }; // 写真はそのまま
   }
   await env.DB.prepare("UPDATE users SET name = ?1, show_dates = ?2, profile = ?3, updated = ?4 WHERE id = ?5")
     .bind(name, showDates, JSON.stringify(profile), nowIso(), me.id).run();
@@ -419,6 +427,7 @@ async function removeMe(me, env, json) {
   await env.DB.batch([
     env.DB.prepare("DELETE FROM passkeys WHERE user_id = ?1").bind(me.id),
     env.DB.prepare("DELETE FROM sessions WHERE user_id = ?1").bind(me.id),
+    env.DB.prepare("DELETE FROM avatars WHERE user_id = ?1").bind(me.id),
     env.DB.prepare("DELETE FROM users WHERE id = ?1").bind(me.id),
   ]);
   return json({ ok: true });
@@ -454,7 +463,7 @@ async function ranking(env, json) {
   const total = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE hidden = 0 AND bowls > 0").first();
   const users = results.map(({ profile, ...u }) => {
     const pr = parseProfile(profile);
-    return { ...u, icon: pr.icon, fav: pr.fav[0] || "" };
+    return { ...u, icon: pr.icon, av: pr.av, fav: pr.fav[0] || "" };
   });
   return json({ users, total: total ? total.n : users.length });
 }
@@ -466,9 +475,9 @@ async function feed(env, json) {
     "SELECT handle, name, log, show_dates, profile FROM users WHERE hidden = 0 AND bowls > 0 ORDER BY last_sync DESC LIMIT 40").all();
   const items = [];
   for (const u of results) {
-    const icon = parseProfile(u.profile).icon;
+    const { icon, av } = parseProfile(u.profile);
     for (const e of parseLog(u.log).entries.filter((x) => countable(x, ids)).sort(newestFirst).slice(0, 5)) {
-      items.push({ key: e.date + (e.created || ""), handle: u.handle, name: u.name, icon, store: e.store,
+      items.push({ key: e.date + (e.created || ""), handle: u.handle, name: u.name, icon, av, store: e.store,
         when: u.show_dates ? e.date : e.date.slice(0, 7), items: e.items || null, menu: e.items ? "" : e.menu, call: e.call });
     }
   }
@@ -651,4 +660,59 @@ async function passkeyLogin(req, env, json) {
       (SELECT token_hash FROM sessions WHERE user_id = ?1 ORDER BY created DESC LIMIT ${SESSIONS_MAX})`).bind(pk.user_id),
   ]);
   return json({ handle: pk.handle, name: pk.name, show_dates: !!pk.show_dates, token: formatToken(token) });
+}
+
+// ---------------------------------------------------------------- 写真のアイコン
+// 端末で正方形に縮めた画像（位置情報などは端末で消える）を受け取り、種類は中身の先頭から判断する（送られてきた種類は信じない）
+const AVATAR_MAX = 120000;
+function imageType(b) {
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if (b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "image/png";
+  if (b.length > 12 && String.fromCharCode(...b.subarray(0, 4)) === "RIFF" && String.fromCharCode(...b.subarray(8, 12)) === "WEBP") return "image/webp";
+  return "";
+}
+
+async function putAvatar(req, me, env, json) {
+  const old = parseProfile(me.profile);
+  if (old.av && Date.now() - old.av < 5000) return json({ error: "slow-down" }, 429);
+  const buf = new Uint8Array(await req.arrayBuffer());
+  if (buf.length > AVATAR_MAX) return json({ error: "too-large" }, 413);
+  const type = imageType(buf);
+  if (!type) return json({ error: "image" }, 400);
+  let bin = "";
+  for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode(...buf.subarray(i, i + 8192));
+  const av = Date.now();
+  const now = nowIso();
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO avatars (user_id, type, data, updated) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(user_id) DO UPDATE SET type = ?2, data = ?3, updated = ?4")
+      .bind(me.id, type, btoa(bin), now),
+    env.DB.prepare("UPDATE users SET profile = ?1, updated = ?2 WHERE id = ?3").bind(JSON.stringify({ ...old, av }), now, me.id),
+  ]);
+  return json({ ok: true, av });
+}
+
+async function removeAvatar(me, env, json) {
+  const old = parseProfile(me.profile);
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM avatars WHERE user_id = ?1").bind(me.id),
+    env.DB.prepare("UPDATE users SET profile = ?1, updated = ?2 WHERE id = ?3").bind(JSON.stringify({ ...old, av: 0 }), nowIso(), me.id),
+  ]);
+  return json({ ok: true, av: 0 });
+}
+
+async function avatar(url, env) {
+  const notFound = () => new Response("not found", { status: 404, headers: { "Cache-Control": "public, max-age=300" } });
+  const handle = String(url.searchParams.get("h") || "").toLowerCase();
+  if (!env.DB || !/^[a-z0-9_]{3,20}$/.test(handle)) return notFound();
+  let row = null;
+  try {
+    row = await env.DB.prepare("SELECT a.type, a.data FROM avatars a JOIN users u ON u.id = a.user_id WHERE u.handle = ?1 AND u.hidden = 0")
+      .bind(handle).first();
+  } catch (_) { return notFound(); } // 表がまだない
+  if (!row) return notFound();
+  const bytes = Uint8Array.from(atob(row.data), (c) => c.charCodeAt(0));
+  return new Response(bytes, { headers: {
+    "Content-Type": row.type, "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'", "Cross-Origin-Resource-Policy": "cross-origin",
+  } });
 }

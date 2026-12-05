@@ -426,6 +426,12 @@ p .c-sp, p .c-norm, p .c-off, p .c-unk { padding: 0 4px; border-radius: 4px; }
 
 /* 公開プロフィール */
 .u-icon { font-size: 1.1em; }
+.u-photo { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; vertical-align: middle; background: var(--line); }
+.u-photo-lg { width: 64px; height: 64px; }
+.page-title .u-photo-lg { margin-right: 10px; }
+.avatar-edit { display: flex; gap: 12px; align-items: flex-start; margin: 10px 0 4px; }
+.avatar-edit p { margin: .3em 0 0; }
+.avatar-edit label.btn { cursor: pointer; }
 .u-bio { margin: .2rem 0 .4rem; white-space: pre-wrap; }
 .u-facts { list-style: none; padding: 0; margin: 0 0 .4rem; display: grid; gap: .2rem; }
 .u-facts strong { margin-right: .4rem; }
