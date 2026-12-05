@@ -814,8 +814,7 @@ def near_block(sid, ctx, p):
                     f'<li><a class="chip chip-link" href="{p}stores/{e(n)}.html">{e(short_name(ctx["by_id"][n]))} '
                     f'<b>{L("約", "")}{km:.0f}km</b> <span class="live-badge" data-live="{e(n)}"></span></a></li>' for n, km in near)
     return (f'<section class="block" id="near"><h2>{L("近くの直系ラーメン二郎", "Nearby Ramen Jiro shops")}</h2><ul class="chips">{items}</ul>'
-            f'<p class="small muted">{L("いま営業中かどうかも表示しています。", "Shows whether each shop is open right now.")}'
-            f'<a href="{p}map.html">{L("地図で探す", "See the map")}</a></p></section>')
+            f'<p class="small"><a href="{p}map.html">{L("地図で探す", "See the map")}</a></p></section>')
 
 
 def nearest(stores, geo, k=5):
@@ -997,12 +996,11 @@ def page_store(site, store, ctx):
         sns_items.append(f'<li>{ext(sns["instagram"], "<span class=tag>Instagram</span>" + e(sns["instagram"].rstrip("/").split("/")[-1]))}</li>')
     if sns.get("web"):
         sns_items.append(f'<li>{ext(sns["web"], "<span class=tag>Web</span>" + e(host_label(sns["web"])))}</li>')
-    sns_html = link_list(sns_items) if sns_items else f'<p class=muted>{L("公式アカウントは確認できていません", "No official account found")}</p>'
+    sns_html = link_list(sns_items) if sns_items else ""
 
     rs = [x for x in ctx["articles"] if x.get("store_id") == sid or sid in (x.get("covers_store_ids") or [])]
     rs.sort(key=lambda x: x.get("date") or "", reverse=True)
-    rs_html = (link_list([f'<li>{ext(x["url"], e(x["title"]))}{ja_mark()}{date_span(x.get("date"))}</li>' for x in rs]) if rs
-               else f'<p class=muted>{L("この店の記事はまだありません", "No articles yet")}</p>')
+    rs_items = [f'<li>{ext(x["url"], L("ラーメンシーン", "Ramen Scene") + e(x["title"]))}{ja_mark()}{date_span(x.get("date"))}</li>' for x in rs]
 
     dm = ctx["daisukiman"]
     # 直系二郎大好きマンの発信は新しいものを優先して見せる
@@ -1016,9 +1014,6 @@ def page_store(site, store, ctx):
     if tips:
         dm_parts.append(f'<h3>{L("この店のコツ", "Tips for this shop")}</h3><ul class="tips">' + "".join(
             f'<li>{e(text)}{src_link(src)}</li>' for text, src in tips) + "</ul>")
-    latest = max([x.get("date") or "" for x in vids + posts] + [""])
-    if latest:
-        dm_parts.append(f'<p class="small">{L("この店についての直近の発信", "Most recent coverage of this shop")}: <strong>{e(latest)}</strong>{new_badge(latest, ctx)}</p>')
     if vids:
         more = (f'<details class="more"><summary>{L(f"以前の動画（{len(vids) - 4}本）", f"Older videos ({len(vids) - 4})")}</summary><ul class="videos">' +
                 "".join(video_block(v, ctx) for v in vids[4:]) + "</ul></details>") if len(vids) > 4 else ""
@@ -1029,8 +1024,7 @@ def page_store(site, store, ctx):
         dm_parts.append(f'<h3>{L("投稿", "Posts")}</h3><ul class="posts">' + "".join(post_block(x, ctx) for x in posts[:3]) + "</ul>" + more)
     if not vids and not posts:
         dm_parts.append(f'<p class="muted">{L("この店の動画・投稿はまだ収録していません", "No videos or posts indexed for this shop yet")}</p>')
-    dm_parts.append(f'<p class="small">{ext(x_search_url(f"from:{dm_x} {q}"), L(f"X で「{e(q)}」の投稿を検索", f"Search their X posts about this shop"))}'
-                    f'　<span class="muted">{L("（X のログインが必要な場合があります）", "(may require an X login; posts are in Japanese)")}</span></p>')
+    dm_parts.append(f'<p class="small">{ext(x_search_url(f"from:{dm_x} {q}"), L(f"X で「{e(q)}」の投稿を検索", f"Search their X posts about this shop"))}</p>')
 
     su_v = sorted((v for v in ctx.get("susuru", []) if sid in (v.get("store_ids") or [])), key=lambda v: v.get("date") or "", reverse=True)
     su_html = ""
@@ -1038,7 +1032,6 @@ def page_store(site, store, ctx):
         more = (f'<details class="more"><summary>{L(f"以前の回（{len(su_v) - 3}本）", f"Older episodes ({len(su_v) - 3})")}</summary><ul class="videos">' +
                 "".join(video_block(v, ctx) for v in su_v[3:]) + "</ul></details>") if len(su_v) > 3 else ""
         su_html = (f'<section class="block" id="videos"><h2>{L("SUSURU TV. の動画", "SUSURU TV. videos")}</h2>'
-                   f'<p class="small muted">{L("ラーメン YouTuber の SUSURU さんが、この店で食べた回です。", "Episodes in which ramen YouTuber SUSURU eats at this shop (in Japanese).")}</p>'
                    f'<ul class="videos">{"".join(video_block(v, ctx) for v in su_v[:3])}</ul>{more}'
                    f'<p class="small">{ext(ctx["susuru_channel"], L("SUSURU TV. のチャンネル", "SUSURU TV. channel"))}</p></section>')
 
@@ -1047,8 +1040,9 @@ def page_store(site, store, ctx):
     news_html = (f'<section class="block"><h2>{L("この店のニュース", "News")}</h2><ul class="news-list">' +
                  "".join(news_item(n, ctx, p) for n in news) + "</ul></section>") if news else ""
 
-    src_html = "".join(f'<li>{ext(x["url"], e(x.get("label") or host_label(x["url"])))}{date_span(x.get("date"))}</li>'
-                       for x in store.get("sources") or [] if x.get("url"))
+    rs_urls = {x["url"].rstrip("/") for x in rs}
+    src_html = "".join(rs_items) + "".join(f'<li>{ext(x["url"], e(x.get("label") or host_label(x["url"])))}{date_span(x.get("date"))}</li>'
+                       for x in store.get("sources") or [] if x.get("url") and x["url"].rstrip("/") not in rs_urls)
     conflicts = sv(store, "conflicts") or []
     conf_html = ""
     if conflicts and (LANG == "ja" or tr_store(store).get("conflicts")):
@@ -1124,15 +1118,7 @@ def page_store(site, store, ctx):
 
   {lineage_section(sid, ctx, p)}
 
-  <section class="block">
-    <h2>{L('公式アカウント', 'Official accounts')}</h2>
-    {sns_html}
-  </section>
-
-  <section class="block">
-    <h2>{L('ラーメンシーンの記事', 'Ramen Scene articles')}</h2>
-    {rs_html}
-  </section>
+  {f'<section class="block"><h2>{L("公式アカウント", "Official accounts")}</h2>{sns_html}</section>' if sns_html else ''}
 
   {news_html}
 
@@ -1938,18 +1924,16 @@ def page_index(site, stores, ctx):
     for s in stores:
         if s.get("status") in ("open", "temporarily_closed"):
             areas[area_of(s)] = areas.get(area_of(s), 0) + 1
-    area_html = "".join(f'<a class="chip chip-link" href="{e(area_href(a, p, ctx))}">{e(area_label(a))} <b>{areas[a]}</b></a>'
-                        for a in sorted(areas, key=area_rank))
     # 全店舗へのリンク（トップから直接たどれるように）
     all_rows = []
     for a in sorted(areas, key=area_rank):
         links = " · ".join(f'<a href="{p}stores/{e(s["id"])}.html">{e(short_name(s))}</a>'
                            for s in stores if area_of(s) == a and s.get("status") in ("open", "temporarily_closed"))
         all_rows.append(f'<p class="all-row"><a class="all-area" href="{e(area_href(a, p, ctx))}">{e(area_label(a))}</a>{links}</p>')
-    all_html = "".join(all_rows)
     n_closed = sum(1 for s in stores if s.get("status") == "closed")
     if n_closed:
-        area_html += f'<a class="chip chip-link chip-closed" href="{p}stores/closed.html">{L("閉店・移転した店", "Closed shops")} <b>{n_closed}</b></a>'
+        all_rows.append(f'<p class="all-row"><a class="all-area" href="{p}stores/closed.html">{L("閉店・移転した店", "Closed shops")}</a>{n_closed} {L("店", "shops")}</p>')
+    all_html = "".join(all_rows)
     upcoming = [s for s in stores if s.get("status") == "upcoming"]
     up_html = ""
     if upcoming:
@@ -1965,7 +1949,6 @@ def page_index(site, stores, ctx):
     body = f"""
 <section class="hero">
   <div class="hero-text">
-    <p class="kicker">{L('直系ラーメン二郎 専門', 'All about the real Ramen Jiro')}</p>
     <h1>{hero_h1}</h1>
     <p class="hero-sub">{L(f'<strong>二郎ログ</strong>は、全国 <strong>{len(active)}</strong> 店{paused_ja}の直系ラーメン二郎の営業時間・定休日・ルール・系譜をまとめた非公式の情報サイトです。時刻は日本時間 <span data-clock>--:--</span> で計算。',
                             f'<strong>Jiro Log</strong> is an unofficial guide to all <strong>{len(active)}</strong> official Ramen Jiro shops in Japan{paused_en}: hours, closing days, house rules and lineage. Now in Japan: <span data-clock>--:--</span>.')}</p>
@@ -1989,9 +1972,7 @@ def page_index(site, stores, ctx):
 
 
 <section class="block">
-  <h2>{L('エリアから探す', 'Browse by area')}</h2>
-  <div class="chips">{area_html}</div>
-  <h3>{L('条件で探す', 'Browse by time')}</h3>
+  <h2>{L('条件で探す', 'Browse by time')}</h2>
   <div class="chips">{list_links(p)}</div>
 </section>
 
@@ -2194,9 +2175,8 @@ def profile_section(p, a):
       <p class="small">{L('指紋・顔・画面ロックで、ほかの端末からもログインできます。', 'Sign in on other devices with your fingerprint, face or screen lock.')}</p>
       <div class="actions"><button class="btn btn-small btn-primary" type="button" data-pk-create>{L('この端末でパスキーを作る', 'Create a passkey on this device')}</button><button class="btn btn-small" type="button" data-pk-later>{L('あとで', 'Later')}</button><span class="small muted" data-pk-msg></span></div>
     </div>
-    <p>{L('公開中', 'Published')}: <a data-profile-link href="#"></a> <span class="small muted" data-sync-status></span></p>
+    <p class="small muted"><a data-profile-link href="#" hidden></a><span data-sync-status></span></p>
     <div class="actions">
-      <a class="btn btn-small" data-profile-open href="#">{L('公開ページを見る', 'View my page')}</a>
       <button class="btn btn-small" type="button" data-profile-copy>{L('リンクをコピー', 'Copy link')}</button>
       <a class="btn btn-small" data-profile-x href="#" target="_blank" rel="noopener">{L('X でシェア', 'Share on X')}</a>
     </div>
@@ -2260,10 +2240,6 @@ def page_profile(site, stores, ctx):
       <div class="stats" data-user-stats></div>
       <div class="progress"><div class="bar"><span data-user-bar style="width:0%"></span></div></div>
       <details class="pref-progress"><summary>{L('エリア別', 'By area')}</summary><div data-user-areas></div></details>
-    </section>
-    <section class="block">
-      <h2>{L('行った店', 'Shops visited')}</h2>
-      <ul class="chips" data-user-stores></ul>
     </section>
     <section class="block">
       <h2>{L('最近の記録', 'Recent bowls')}</h2>

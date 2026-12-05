@@ -117,7 +117,6 @@
     page.querySelector("[data-user-handle]").textContent = `@${u.handle}`;
     page.querySelector("[data-user-since]").textContent = [
       t(`${whenText(u.since)}から公開`, `Public since ${whenText(u.since)}`),
-      u.show_dates ? "" : t("記録は年月まで公開", "Only the month of each visit is shown"),
     ].filter(Boolean).join(" · ");
 
     const visited = (u.stores || []).filter((x) => byId[x.id]);
@@ -127,7 +126,6 @@
     page.querySelector("[data-user-stats]").innerHTML = [
       [`${done}<small>/${act.length}</small>`, t("訪問 店", "shops visited")],
       [`${act.length ? Math.floor((100 * done) / act.length) : 0}%`, t("制覇率", "complete")],
-      [visited.length, t("閉店した店も含めた訪問 店", "shops incl. closed ones")],
       [Number(u.bowls) || 0, t("通算 杯", "bowls in total")],
     ].map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
     page.querySelector("[data-user-bar]").style.width = (act.length ? (100 * done) / act.length : 0) + "%";
@@ -138,10 +136,6 @@
       `<div class="pref-row"><span>${esc(name)}</span><div class="progress"><div class="bar"><span style="width:${(100 * d) / n}%"></span></div></div><span class="small">${d}/${n}</span></div>`
     ).join("");
 
-    page.querySelector("[data-user-stores]").innerHTML = visited.slice().sort((a, b) => b.n - a.n || a.first.localeCompare(b.first)).map((x) => {
-      const s = byId[x.id];
-      return `<li><a class="chip chip-link${s.status === "closed" ? " chip-closed" : ""}" href="${root}stores/${esc(s.id)}">${esc(sname(s))}${s.status === "closed" ? t("（閉店）", " (closed)") : ""}<b>${Number(x.n) || 0}</b></a></li>`;
-    }).join("") || `<li class="muted">${t("まだ記録がありません。", "Nothing logged yet.")}</li>`;
 
     page.querySelector("[data-user-recent]").innerHTML = (u.recent || []).filter((x) => byId[x.store]).map((x) => {
       const detail = [menuText(x), callText(x.call) && `${t("コール", "Call")}: ${callText(x.call)}`].filter(Boolean).map(esc).join(" · ");

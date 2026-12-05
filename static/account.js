@@ -141,7 +141,6 @@
     const link = $("[data-profile-link]");
     link.href = url;
     link.textContent = `${account.name} (@${account.handle})`;
-    $("[data-profile-open]").href = url;
     const counts = log.counts();
     const act = activeStores();
     const done = act.filter((s) => counts[s.id]).length;
