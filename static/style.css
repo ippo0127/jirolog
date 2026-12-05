@@ -432,6 +432,12 @@ p .c-sp, p .c-norm, p .c-off, p .c-unk { padding: 0 4px; border-radius: 4px; }
 .avatar-edit { display: flex; gap: 12px; align-items: flex-start; margin: 10px 0 4px; }
 .avatar-edit p { margin: .3em 0 0; }
 .avatar-edit label.btn { cursor: pointer; }
+.avatar-crop { margin: 8px 0; }
+.avatar-crop canvas { width: 240px; height: 240px; max-width: 100%; border-radius: 50%; display: block; touch-action: none; cursor: grab;
+  box-shadow: 0 0 0 3px var(--yellow), 0 0 0 4px var(--line); background: var(--surface); }
+.avatar-crop canvas:active { cursor: grabbing; }
+.avatar-zoom { display: flex; align-items: center; gap: 8px; margin-top: 10px; max-width: 240px; }
+.avatar-zoom input { flex: 1; }
 .u-bio { margin: .2rem 0 .4rem; white-space: pre-wrap; }
 .u-facts { list-style: none; padding: 0; margin: 0 0 .4rem; display: grid; gap: .2rem; }
 .u-facts strong { margin-right: .4rem; }

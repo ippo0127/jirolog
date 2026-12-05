@@ -12,6 +12,7 @@
 //     PATCH  /api/me         {name, show_dates, profile} ニックネームや設定を変える
 //                            profile: {icon, fav: [店 id を1つ], bio, x}（ひとことは80字まで、使えない言葉・URL は不可）
 //     PUT    /api/me/avatar  写真のアイコン（本文は画像そのもの。JPEG・PNG・WebP、120KB まで。端末で正方形に縮めてから送る）
+//                            置く前に Workers AI で不適切な写真でないか確かめる（だめなら photo-ng、確かめられなければ photo-check で断る）
 //     DELETE /api/me/avatar  写真を外す
 //     GET    /api/avatar?h=  写真を返す（<img> から読むので Origin は見ない。隠した人の写真は返さない）
 //     DELETE /api/me         公開をやめる（サーバーから全部消す。パスキー・ログイン鍵も）
@@ -28,6 +29,7 @@
 //   GITHUB_TOKEN     その1リポジトリの Issues: Read and write だけを許可した fine-grained token（Secret として登録）
 //   ALLOWED_ORIGINS  例: https://jirolog.com,https://jirolog.pages.dev  （カンマ区切りで複数可。最初のものをサイトの URL として使う）
 //   DB               D1 データベースのバインディング（来訪数と公開プロフィール。表は自動で作る）
+//   AI               Workers AI のバインディング（写真の確認に使う。無料枠の中で動く。ないと写真は受け付けない）
 //
 // 運営の操作（D1 の Console で実行）
 //   不適切な名前を隠す:   UPDATE users SET hidden = 1 WHERE handle = 'xxx';
@@ -681,6 +683,9 @@ async function putAvatar(req, me, env, json) {
   if (!type) return json({ error: "image" }, 400);
   let bin = "";
   for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode(...buf.subarray(i, i + 8192));
+  const verdict = await moderate(env, type, btoa(bin));
+  if (verdict === "ng") return json({ error: "photo-ng" }, 400);
+  if (verdict !== "ok") return json({ error: "photo-check" }, 503);
   const av = Date.now();
   const now = nowIso();
   await env.DB.batch([
@@ -715,4 +720,29 @@ async function avatar(url, env) {
     "Content-Type": row.type, "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": "default-src 'none'", "Cross-Origin-Resource-Policy": "cross-origin",
   } });
+}
+
+// 写真の確認: 画像の読めるモデルに「OK か NG か」だけ答えさせる。答えが読めない・使えないときは次のモデル、全部だめなら置かない
+const MOD_MODELS = ["@cf/meta/llama-4-scout-17b-16e-instruct", "@cf/google/gemma-4-26b-a4b-it"];
+const MOD_PROMPT = "You review profile pictures for a family-friendly fan website about ramen. " +
+  "Answer NG if the picture contains any of: nudity or sexual content, a focus on underwear or swimwear, violence, blood or gore, " +
+  "weapons, hate symbols, drugs, obscene gestures, offensive or hateful text, or anything shocking or disturbing. " +
+  "Otherwise answer OK (for example food, ramen, animals, scenery, illustrations, objects, or an ordinary photo of a person). " +
+  "Reply with exactly one word: OK or NG.";
+async function moderate(env, type, b64) {
+  if (!env.AI) return "unavailable";
+  const url = `data:${type};base64,${b64}`;
+  for (const model of MOD_MODELS) {
+    try {
+      const r = await env.AI.run(model, {
+        messages: [{ role: "user", content: [{ type: "text", text: MOD_PROMPT }, { type: "image_url", image_url: { url } }] }],
+        max_tokens: 8, temperature: 0,
+      });
+      const out = r && (r.response !== undefined ? r.response : r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content);
+      const word = String(out || "").trim().toUpperCase();
+      if (/^\W*NG/.test(word)) return "ng";
+      if (/^\W*OK/.test(word)) return "ok";
+    } catch (_) { /* 次のモデルで */ }
+  }
+  return "unavailable";
 }

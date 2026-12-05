@@ -196,7 +196,9 @@ scripts/
 - みんなの最近の一杯: `feed.html`（最近同期した40人の新しい記録を5件ずつ、新しい順に60件まで。noindex）。マイログの上とランキングからリンク。
 - プロフィールの項目（マイログの「プロフィールを編集」）: 写真・アイコン（写真がないときの絵文字。`static/app.js` の `ICONS` と worker の `ICONS`）・ホーム二郎（サイトの店から1つ。データの名前は `fav`）・ひとこと（80文字）・X の ID。ひとことは、ニックネームと同じく使えない言葉と URL を断る。`users.profile`（JSON）に入る。
 - 写真: 端末で正方形に切り抜いて 256px の JPEG にしてから送る（撮影場所などの情報はこのとき消える）。Worker が先頭のバイトで JPEG・PNG・WebP かを確かめ、120KB まで受け付けて D1 の `avatars` 表に置く。`GET /api/avatar?h=ID&v=版` で配る（隠した人の写真は出さない）。版は `users.profile.av`（置いた時刻）。
-- 写真の出るページ（公開プロフィール・ランキング・みんなの最近の一杯）には広告を読み込まない（`layout(..., ads_ok=False)`）。ほかの人の写真の横に広告が出ないようにするため。
+- 写真は、選んだあと丸い枠の中で拡大（スライダー・2本指・ホイール）と位置（ドラッグ）を決めてから送る。
+- 写真は置く前に Workers AI（Worker のバインディング `AI`。無料枠の中）で確かめる。`@cf/meta/llama-4-scout-17b-16e-instruct` に OK / NG を答えさせ、答えが得られなければ `@cf/google/gemma-4-26b-a4b-it`。NG なら断り（`photo-ng`）、どちらも答えなければ置かない（`photo-check`）。完全ではないので、報告が来たら下の手順で消す。
+- 公開プロフィールとみんなの最近の一杯は広告を読み込まない（`layout(..., ads_ok=False)`）。ランキングは見られるページなので広告を載せる。
 - 不適切な写真の報告が来たら、写真だけ消す: `DELETE FROM avatars WHERE user_id = (SELECT id FROM users WHERE handle = 'xxx');` と `UPDATE users SET profile = json_set(profile, '$.av', 0) WHERE handle = 'xxx';`（または `hidden = 1` で人ごと隠す）
 - 公開するのは店・回数・年月（本人が選べば日付）・メニュー・コール。メモと満足度は出さない。メニューとコールは決まった言葉でできているときだけ表示する（`static/profile.js`）。
 - 登録すると「合言葉」（28文字）が一度だけ表示される。別の端末ではこれで引き継ぐ。再発行はできない。

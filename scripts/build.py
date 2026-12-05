@@ -357,7 +357,8 @@ def layout(site, pg, *, title, body, page="", description="", scripts=(), head_e
                   else f'<a class="lang-switch" href="{e(other)}" hreflang="ja" lang="ja">日本語</a>')
     # 広告は日本語・英語の両方のページに載せる（広告の枠の見出しも言語に合わせる）
     client = site.get("adsense_client") or ""
-    # ads_ok=False: 利用者の写真や文が出るページ（公開プロフィール・ランキング・みんなの最近の一杯）。広告の審査と方針のため、広告を読み込まない
+    # ads_ok=False: 利用者の写真や文が大きく出るページ（公開プロフィール・みんなの最近の一杯）。広告を読み込まない
+    #   ランキングは見られるページなので広告を載せる（写真は AI で確かめてから載せている）
     ad_script = (f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={e(client)}" crossorigin="anonymous"></script>'
                  if client and ads_ok else "")
     ad_unit = (f'<aside class="ad-slot" aria-label="{L("広告", "Advertisement")}"><p class="ad-label">{L("広告", "Ad")}</p>'
@@ -2191,8 +2192,14 @@ def profile_section(p, a):
         <img class="u-photo u-photo-lg" data-avatar-img alt="" width="64" height="64" hidden>
         <div>
           <div class="actions"><label class="btn btn-small">{L('写真を選ぶ', 'Choose a photo')}<input type="file" accept="image/*" data-avatar-file hidden></label><button class="btn btn-small" type="button" data-avatar-remove hidden>{L('写真を外す', 'Remove photo')}</button><span class="small muted" data-avatar-msg></span></div>
-          <p class="small muted">{L('写真は端末の中で正方形に切り抜いて小さくしてから送ります（撮った場所などの情報は消えます）。公開ページ・ランキング・みんなの最近の一杯に出ます。ほかの人が写った写真や、人の作品、不適切な画像は使わないでください。',
-                                    'Your photo is cropped to a square and shrunk on your device before it is sent (location and other data are removed). It appears on your page, the ranking and the recent bowls list. Please do not use photos of other people, other people’s work, or anything inappropriate.')}</p>
+          <div class="avatar-crop" data-avatar-crop hidden>
+            <canvas width="480" height="480" data-avatar-canvas aria-label="{L('写真の切り抜き', 'Photo crop')}"></canvas>
+            <label class="small avatar-zoom">{L('拡大', 'Zoom')}<input type="range" min="1" max="4" step="0.01" value="1" data-avatar-zoom></label>
+            <p class="small muted">{L('ドラッグで位置を動かせます（スマホは2本指で拡大もできます）', 'Drag to move (on a phone you can also pinch to zoom)')}</p>
+            <div class="actions"><button class="btn btn-small btn-primary" type="button" data-avatar-ok>{L('この写真にする', 'Use this photo')}</button><button class="btn btn-small" type="button" data-avatar-cancel>{L('やめる', 'Cancel')}</button></div>
+          </div>
+          <p class="small muted">{L('写真は端末の中で切り抜いて小さくしてから送ります（撮った場所などの情報は消えます）。載せる前に AI が不適切な写真でないかを自動で確かめます。公開ページ・ランキング・みんなの最近の一杯に出ます。ほかの人が写った写真や、人の作品は使わないでください。',
+                                    'Your photo is cropped and shrunk on your device before it is sent (location and other data are removed). An AI checks it for inappropriate content before it is shown. It appears on your page, the ranking and the recent bowls list. Please do not use photos of other people or other people’s work.')}</p>
         </div>
       </div>
       <form class="log-form" data-profile-form>
@@ -2266,7 +2273,7 @@ def page_ranking(site, stores, ctx):
   <p class="small muted" data-ranking-total></p>
 </section>
 <div class="actions"><a class="btn btn-primary" href="{p}log.html#profile">{L('自分の記録を公開してランキングに参加する', 'Publish your log and join')}</a><a class="btn" href="{p}feed.html">{L('みんなの最近の一杯', 'Recent bowls from everyone')}</a></div>"""
-    return pg, layout(site, pg, title=L("ランキング", "Ranking"), body=body, page="log", scripts=["assets/profile.js"], noindex=True, ads_ok=False)
+    return pg, layout(site, pg, title=L("ランキング", "Ranking"), body=body, page="log", scripts=["assets/profile.js"], noindex=True)
 
 
 def page_feed(site, stores, ctx):

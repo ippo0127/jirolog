@@ -36,6 +36,9 @@
     image: t("画像として読めませんでした。JPEG・PNG などの写真を選んでください", "Could not read that as an image. Choose a JPEG, PNG or similar photo"),
     "too-large": t("写真が大きすぎます。別の写真で試してください", "That photo is too large. Try another one"),
     "slow-down": t("少し待ってからもう一度試してください", "Please wait a moment and try again"),
+    "photo-ng": t("この写真は使えません（不適切な写真の可能性があると判断されました）。別の写真を選んでください",
+      "This photo cannot be used (it may be inappropriate). Please choose another one"),
+    "photo-check": t("いまは写真を確かめられません。時間をおいてもう一度試してください", "We cannot check photos right now. Please try again later"),
     x: t("X の ID は英数字と _ の15文字までです", "The X handle can be up to 15 letters, digits or _"),
     busy: t("混み合っています。時間をおいて試してください", "Too busy right now. Please try again later"),
     network: t("通信できませんでした。電波のよいところで試してください", "Could not connect. Please try again with a better connection"),
@@ -256,6 +259,8 @@
   }
 
   // ---- 写真のアイコン
+  // 写真を選ぶ → 丸い枠の中で拡大（スライダー・2本指・ホイール）と位置（ドラッグ）を決める → 256px の JPEG にして送る
+  // 端末の中で描き直すので、撮った場所などの情報は消える。サーバーでは AI が不適切な写真でないか確かめる
   const avatarUrl = (h, av) => `${API}/api/avatar?h=${encodeURIComponent(h)}&v=${av}`;
   function showAvatar(av) {
     const img = $("[data-avatar-img]"), rm = $("[data-avatar-remove]");
@@ -276,34 +281,89 @@
       return img;
     } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
   }
-  async function shrink(file) {
-    const src = await decodeImage(file);
-    const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
-    if (!w || !h) throw new Error("image");
-    const side = Math.min(w, h), N = 256;
-    const c = document.createElement("canvas");
-    c.width = c.height = N;
-    const g = c.getContext("2d");
+
+  const ZOOM_MAX = 4;
+  const crop = { src: null, w: 0, h: 0, zoom: 1, x: 0, y: 0 }; // x, y: 枠の真ん中に来る元の写真の点
+  const cropBox = $("[data-avatar-crop]"), cv = $("[data-avatar-canvas]"), zoomIn = $("[data-avatar-zoom]");
+  const avMsg = (text) => { const m = $("[data-avatar-msg]"); if (m) m.textContent = text; };
+  function clampCrop() {
+    crop.zoom = Math.min(ZOOM_MAX, Math.max(1, crop.zoom));
+    const view = Math.min(crop.w, crop.h) / crop.zoom; // 枠に入る元の写真の幅
+    crop.x = Math.min(Math.max(crop.x, view / 2), crop.w - view / 2);
+    crop.y = Math.min(Math.max(crop.y, view / 2), crop.h - view / 2);
+    return view;
+  }
+  function drawCrop(target, N) {
+    const view = clampCrop();
+    const g = target.getContext("2d");
     g.fillStyle = "#fff";
     g.fillRect(0, 0, N, N);
     g.imageSmoothingQuality = "high";
-    g.drawImage(src, (w - side) / 2, (h - side) / 2, side, side, 0, 0, N, N);
+    g.drawImage(crop.src, crop.x - view / 2, crop.y - view / 2, view, view, 0, 0, N, N);
+  }
+  const redraw = () => { if (crop.src) { drawCrop(cv, cv.width); zoomIn.value = String(crop.zoom); } };
+  function openCrop(src) {
+    crop.src = src;
+    crop.w = src.width || src.naturalWidth;
+    crop.h = src.height || src.naturalHeight;
+    crop.zoom = 1; crop.x = crop.w / 2; crop.y = crop.h / 2;
+    cropBox.hidden = false;
+    redraw();
+    avMsg(t("枠の中がアイコンになります。拡大と位置を決めて「この写真にする」を押してください",
+      "The circle becomes your icon. Adjust the zoom and position, then press “Use this photo”"));
+  }
+  if (cv && zoomIn) {
+    zoomIn.max = String(ZOOM_MAX);
+    zoomIn.addEventListener("input", () => { crop.zoom = Number(zoomIn.value) || 1; redraw(); });
+    // ドラッグで動かす・2本指で拡大
+    const pts = new Map();
+    let pinch = 0;
+    const gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+    cv.addEventListener("pointerdown", (e) => {
+      if (!crop.src) return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      try { cv.setPointerCapture(e.pointerId); } catch (_) { /* 古いブラウザ */ }
+      if (pts.size === 2) pinch = gap();
+    });
+    cv.addEventListener("pointermove", (e) => {
+      const prev = pts.get(e.pointerId);
+      if (!prev || !crop.src) return;
+      const cur = { x: e.clientX, y: e.clientY };
+      pts.set(e.pointerId, cur);
+      if (pts.size >= 2) {
+        const d = gap();
+        if (pinch) crop.zoom *= d / pinch;
+        pinch = d;
+      } else {
+        const view = Math.min(crop.w, crop.h) / crop.zoom;
+        const k = view / cv.getBoundingClientRect().width; // 画面の 1px が元の写真の何 px か
+        crop.x -= (cur.x - prev.x) * k;
+        crop.y -= (cur.y - prev.y) * k;
+      }
+      redraw();
+    });
+    const lift = (e) => { pts.delete(e.pointerId); pinch = pts.size === 2 ? gap() : 0; };
+    cv.addEventListener("pointerup", lift);
+    cv.addEventListener("pointercancel", lift);
+    cv.addEventListener("wheel", (e) => {
+      if (!crop.src) return;
+      e.preventDefault();
+      crop.zoom *= e.deltaY < 0 ? 1.08 : 1 / 1.08;
+      redraw();
+    }, { passive: false });
+  }
+  async function cropBlob() {
+    const out = document.createElement("canvas");
+    out.width = out.height = 256;
+    drawCrop(out, 256);
     for (const q of [0.86, 0.75, 0.6, 0.45]) {
-      const b = await new Promise((res) => c.toBlob(res, "image/jpeg", q));
+      const b = await new Promise((res) => out.toBlob(res, "image/jpeg", q));
       if (b && b.size <= 100000) return b;
     }
     throw new Error("too-large");
   }
-  const avFile = $("[data-avatar-file]");
-  if (avFile) avFile.addEventListener("change", async () => {
-    const file = avFile.files && avFile.files[0];
-    avFile.value = "";
-    const msg = $("[data-avatar-msg]");
-    if (!file || !account) return;
-    msg.textContent = t("写真を整えています…", "Preparing the photo…");
-    let blob;
-    try { blob = await shrink(file); } catch (e) { msg.textContent = ERR[e && e.message] || ERR.image; return; }
-    msg.textContent = t("送っています…", "Uploading…");
+  async function upload(blob) {
+    avMsg(t("送って確かめています…", "Uploading and checking…"));
     let r;
     try {
       const res = await fetch(API + "/api/me/avatar", { method: "PUT", headers: { "Content-Type": "image/jpeg", Authorization: "Bearer " + account.token }, body: blob });
@@ -311,17 +371,40 @@
       try { data = await res.json(); } catch (_) { /* 中身なし */ }
       r = { ok: res.ok, status: res.status, data };
     } catch (_) { r = { ok: false, status: 0, data: { error: "network" } }; }
-    if (!r.ok) { msg.textContent = r.status === 404 ? t("写真はまもなく使えるようになります", "Photos are coming soon") : (ERR[r.data.error] || ERR.network); return; }
+    if (!r.ok) {
+      avMsg(r.status === 404 ? t("写真はまもなく使えるようになります", "Photos are coming soon") : (ERR[r.data.error] || ERR.network));
+      return false;
+    }
     showAvatar(r.data.av);
-    msg.textContent = t("写真を変えました", "Photo updated");
+    avMsg(t("写真を変えました", "Photo updated"));
+    return true;
+  }
+  const avFile = $("[data-avatar-file]");
+  if (avFile) avFile.addEventListener("change", async () => {
+    const file = avFile.files && avFile.files[0];
+    avFile.value = "";
+    if (!file || !account) return;
+    avMsg(t("写真を読み込んでいます…", "Loading the photo…"));
+    try { openCrop(await decodeImage(file)); } catch (_) { avMsg(ERR.image); }
   });
+  const avOk = $("[data-avatar-ok]");
+  if (avOk) avOk.addEventListener("click", async () => {
+    if (!crop.src || !account) return;
+    let blob;
+    try { blob = await cropBlob(); } catch (e) { avMsg(ERR[e && e.message] || ERR.image); return; }
+    avOk.disabled = true;
+    const done = await upload(blob);
+    avOk.disabled = false;
+    if (done) { cropBox.hidden = true; crop.src = null; }
+  });
+  const avCancel = $("[data-avatar-cancel]");
+  if (avCancel) avCancel.addEventListener("click", () => { cropBox.hidden = true; crop.src = null; avMsg(""); });
   const avRemove = $("[data-avatar-remove]");
   if (avRemove) avRemove.addEventListener("click", async () => {
-    const msg = $("[data-avatar-msg]");
     const r = await call("/api/me/avatar", { method: "DELETE", token: account.token });
-    if (!r.ok) { msg.textContent = ERR[r.data.error] || ERR.network; return; }
+    if (!r.ok) { avMsg(ERR[r.data.error] || ERR.network); return; }
     showAvatar(0);
-    msg.textContent = t("写真を外しました（絵文字のアイコンを使います）", "Photo removed (your emoji icon is used instead)");
+    avMsg(t("写真を外しました（絵文字のアイコンを使います）", "Photo removed (your emoji icon is used instead)"));
   });
 
   // ---- 設定
