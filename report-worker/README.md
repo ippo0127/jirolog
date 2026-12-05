@@ -25,7 +25,7 @@
 
 ## 来訪数と公開プロフィール（D1）
 
-来訪数（`POST /view`）と公開プロフィール（`/api/...`）は、Worker にバインドした D1 データベース（バインディング名 `DB`。例: `jirolog-views`）を使う。表（`views`・`users`）は Worker が自動で作る。
+来訪数（`POST /view`）と公開プロフィール（`/api/...`）は、Worker にバインドした D1 データベース（バインディング名 `DB`。例: `jirolog-views`）を使う。表（`views`・`users`、パスキー用の `passkeys`・`sessions`・`challenges`）は Worker が自動で作る。パスキーは追加の設定なしで動く（rpId はリクエストの Origin のドメイン）。
 
 - 公開プロフィールの API の一覧と、運営の操作（名前を隠す・消す SQL）は `worker.js` の先頭と、リポジトリの README の「公開プロフィール・ランキング」にある。
 - 集計に使う店の一覧は、`ALLOWED_ORIGINS` の最初のサイトの `/store-ids.json`（ビルドが書き出す）から1時間ごとに読む。

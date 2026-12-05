@@ -49,7 +49,7 @@
     if (data.deleted) { delete data.deleted; log.save(data); }
   }
   function forget(note) {
-    account = null; store(null); dropDeleted(); render();
+    account = null; passkeys = null; store(null); dropDeleted(); render(); drawPasskeys();
     $("[data-register-msg]").textContent = note || "";
   }
 
@@ -178,6 +178,7 @@
     msg.textContent = "";
     render(r.data.token);
     sync();
+    loadPasskeys();
   });
 
   // ---- 別の端末から引き継ぐ（この端末の記録とあわせる）
@@ -195,6 +196,7 @@
     store(account);
     msg.textContent = "";
     render();
+    loadPasskeys();
     setTimeout(() => form.reset(), 3000);
     const added = await sync();
     if (added >= 0) setStatus(t(`${added} 件を引き継ぎました（同期済み）`, `Moved ${added} entries here (synced)`));
@@ -213,6 +215,7 @@
     store(account);
     render();
     sync();
+    loadPasskeys();
     return true;
   }
 
@@ -283,6 +286,148 @@
     forget();
   });
 
+  // ---- パスキー（指紋・顔・画面ロックでログイン。サーバーに置くのは公開鍵だけ）
+  const pkSupported = !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create && navigator.credentials.get);
+  const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const unb64u = (s) => { const x = s.replace(/-/g, "+").replace(/_/g, "/"); return Uint8Array.from(atob(x + "===".slice((x.length + 3) % 4)), (c) => c.charCodeAt(0)); };
+  const PK_DISMISS = "jirolog.passkey.later";
+  const PK_ERR = {
+    expired: t("時間切れになりました。もう一度押してください", "That took too long. Please try again"),
+    passkey: t("パスキーを確かめられませんでした。もう一度試してください", "Could not verify the passkey. Please try again"),
+    "passkey-unknown": t("このパスキーは登録されていません（消したパスキーか、公開をやめたアカウントのものです）。合言葉で引き継いでください",
+      "This passkey is not registered (it was removed, or the profile was unpublished). Use your passphrase instead"),
+    "passkey-max": t("パスキーは10個までです。使っていないものを消してください", "You can have up to 10 passkeys. Remove one you no longer use"),
+    "passkey-taken": t("このパスキーはもう登録されています", "This passkey is already registered"),
+    unsupported: t("このブラウザではパスキーを作れません。新しい Safari・Chrome・Edge・Firefox で試してください",
+      "This browser cannot create passkeys. Try a recent Safari, Chrome, Edge or Firefox"),
+    soon: t("パスキーはまもなく使えるようになります。もう少しお待ちください", "Passkeys are coming soon. Please try again a little later"),
+  };
+  const pkError = (r) => PK_ERR[r.data.error] || ERR[r.data.error] || (r.status === 404 ? PK_ERR.soon : ERR.network);
+  function deviceLabel() {
+    const ua = navigator.userAgent;
+    const os = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : /Mac OS X/.test(ua) ? "Mac"
+      : /Windows/.test(ua) ? "Windows" : /CrOS/.test(ua) ? "ChromeOS" : /Linux/.test(ua) ? "Linux" : "";
+    const br = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "";
+    return [os, br].filter(Boolean).join(" · ");
+  }
+  // 端末側で押すのをやめた・時間切れ・すでにある、は静かに伝える
+  function ceremonyError(e) {
+    if (e && e.name === "InvalidStateError") return PK_ERR["passkey-taken"];
+    if (e && (e.name === "NotAllowedError" || e.name === "AbortError")) return t("取りやめました", "Cancelled");
+    if (e && e.name === "NotSupportedError") return PK_ERR.unsupported;
+    return PK_ERR.passkey;
+  }
+
+  let passkeys = null; // null = まだ読んでいない・サーバーが対応していない
+  function drawPasskeys() {
+    const manage = $("[data-pk-manage]"), offer = $("[data-pk-offer]");
+    if (!manage || !offer) return;
+    const usable = !!account && Array.isArray(passkeys);
+    manage.hidden = !usable;
+    let later = false;
+    try { later = localStorage.getItem(PK_DISMISS) === (account && account.handle); } catch (_) { /* 読めない環境 */ }
+    offer.hidden = !(usable && pkSupported && passkeys.length === 0 && !later);
+    box.querySelectorAll("[data-pk-create]").forEach((b) => { b.hidden = !pkSupported; });
+    if (!usable) return;
+    const list = $("[data-pk-list]");
+    list.innerHTML = passkeys.length
+      ? passkeys.map((k) => `<li><span>${window.JL.esc(k.label || t("名前なし", "Unnamed"))} <span class="muted">${t("作成", "added")} ${window.JL.esc(k.created)}${k.last_used ? ` · ${t("最後に使った日", "last used")} ${window.JL.esc(k.last_used)}` : ""}</span></span> <button class="btn btn-small" type="button" data-pk-remove="${window.JL.esc(k.id)}">${t("消す", "Remove")}</button></li>`).join("")
+      : `<li class="muted">${pkSupported ? t("まだありません", "None yet") : t("このブラウザではパスキーを作れません", "This browser cannot create passkeys")}</li>`;
+  }
+  async function loadPasskeys() {
+    if (!account) return;
+    const r = await call("/api/me", { token: account.token });
+    passkeys = r.ok && Array.isArray(r.data.passkeys) ? r.data.passkeys : null;
+    drawPasskeys();
+  }
+
+  async function createPasskey(btn) {
+    const msg = btn.parentElement.querySelector("[data-pk-msg]");
+    const say = (s) => { if (msg) msg.textContent = s; };
+    if (!account) return;
+    say(t("準備しています…", "Preparing…"));
+    const o = await call("/api/me/passkey/options", { method: "POST", body: {}, token: account.token });
+    if (!o.ok) { say(pkError(o)); return; }
+    const opt = o.data;
+    let cred;
+    try {
+      cred = await navigator.credentials.create({ publicKey: {
+        ...opt, challenge: unb64u(opt.challenge), user: { ...opt.user, id: unb64u(opt.user.id) },
+        excludeCredentials: (opt.excludeCredentials || []).map((c) => ({ ...c, id: unb64u(c.id) })) } });
+    } catch (e) { say(ceremonyError(e)); return; }
+    const res = cred && cred.response;
+    if (!res || typeof res.getPublicKey !== "function" || typeof res.getAuthenticatorData !== "function" || !res.getPublicKey()) { say(PK_ERR.unsupported); return; }
+    const r = await call("/api/me/passkey", { method: "POST", token: account.token, body: {
+      challenge: opt.challenge, id: b64u(cred.rawId), clientDataJSON: b64u(res.clientDataJSON), authenticatorData: b64u(res.getAuthenticatorData()),
+      publicKey: b64u(res.getPublicKey()), alg: res.getPublicKeyAlgorithm(), label: deviceLabel() } });
+    if (!r.ok) { say(pkError(r)); return; }
+    passkeys = r.data.passkeys;
+    drawPasskeys();
+    // すすめる枠から作ったときは、枠を残して「作りました」を見せる
+    const offer = $("[data-pk-offer]");
+    if (offer && offer.contains(btn)) {
+      offer.hidden = false;
+      btn.hidden = true;
+      const l = $("[data-pk-later]");
+      if (l) l.textContent = t("閉じる", "Close");
+    }
+    say(t("パスキーを作りました。次からは別の端末でも「パスキーでログイン」で入れます", "Passkey created. Next time, use “Sign in with a passkey” on any device"));
+  }
+  box.querySelectorAll("[data-pk-create]").forEach((b) => b.addEventListener("click", () => createPasskey(b)));
+  const later = $("[data-pk-later]");
+  if (later) later.addEventListener("click", () => {
+    try { localStorage.setItem(PK_DISMISS, account ? account.handle : ""); } catch (_) { /* 保存できない環境 */ }
+    $("[data-pk-offer]").hidden = true;
+  });
+  const pkList = $("[data-pk-list]");
+  if (pkList) pkList.addEventListener("click", async (ev) => {
+    const b = ev.target.closest("[data-pk-remove]");
+    if (!b || !account) return;
+    if (!confirm(t("このパスキーを消します。このパスキーではログインできなくなります（端末に残ったパスキーは、端末のパスワード管理から消せます）。よろしいですか？",
+      "Remove this passkey? You will no longer be able to sign in with it (you can delete it from your device’s password manager too)."))) return;
+    const r = await call("/api/me/passkey?id=" + encodeURIComponent(b.dataset.pkRemove), { method: "DELETE", token: account.token });
+    if (!r.ok) { alert(pkError(r)); return; }
+    passkeys = r.data.passkeys;
+    drawPasskeys();
+  });
+
+  // 別の端末で: パスキーでログインして、この端末の記録とあわせる
+  const pkLogin = $("[data-pk-login]");
+  if (pkLogin) {
+    pkLogin.hidden = !pkSupported;
+    $("[data-pk-login-btn]").addEventListener("click", async () => {
+      const msg = $("[data-pk-login-msg]");
+      msg.textContent = t("準備しています…", "Preparing…");
+      const o = await call("/api/passkey/options", { method: "POST", body: {} });
+      if (!o.ok) { msg.textContent = pkError(o); return; }
+      let cred;
+      try {
+        cred = await navigator.credentials.get({ publicKey: { challenge: unb64u(o.data.challenge), rpId: o.data.rpId, timeout: o.data.timeout,
+          userVerification: o.data.userVerification || "preferred", allowCredentials: [] } });
+      } catch (e) { msg.textContent = ceremonyError(e); return; }
+      const res = cred.response;
+      msg.textContent = t("確かめています…", "Checking…");
+      const r = await call("/api/passkey/login", { method: "POST", body: { challenge: o.data.challenge, id: b64u(cred.rawId),
+        clientDataJSON: b64u(res.clientDataJSON), authenticatorData: b64u(res.authenticatorData), signature: b64u(res.signature) } });
+      if (!r.ok) {
+        msg.textContent = pkError(r);
+        // 消したパスキーが端末に残っていれば、端末のパスワード管理に知らせる（対応しているブラウザだけ）
+        if (r.data.error === "passkey-unknown" && PublicKeyCredential.signalUnknownCredential) {
+          PublicKeyCredential.signalUnknownCredential({ rpId: o.data.rpId, credentialId: b64u(cred.rawId) }).catch(() => {});
+        }
+        return;
+      }
+      dropDeleted();
+      account = { handle: r.data.handle, name: r.data.name, token: r.data.token, show_dates: !!r.data.show_dates };
+      store(account);
+      msg.textContent = "";
+      render();
+      loadPasskeys();
+      const added = await sync();
+      if (added >= 0) setStatus(t(`パスキーでログインしました。${added} 件を引き継ぎました（同期済み）`, `Signed in with a passkey. Moved ${added} entries here (synced)`));
+    });
+  }
+
   window.JLAccount = {
     changed: () => schedule(),
     active: () => !!account,
@@ -290,5 +435,5 @@
     restore: restoreWith,
   };
   render();
-  if (account) schedule(800);
+  if (account) { schedule(800); loadPasskeys(); }
 })();

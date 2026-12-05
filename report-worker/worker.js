@@ -11,7 +11,14 @@
 //     GET    /api/me         本人の設定（ニックネーム・日付を公開するか・プロフィール）
 //     PATCH  /api/me         {name, show_dates, profile} ニックネームや設定を変える
 //                            profile: {icon, fav: [店 id を3つまで], call, bio, x}（ひとことは80字まで、使えない言葉・URL は不可）
-//     DELETE /api/me         公開をやめる（サーバーから全部消す）
+//     DELETE /api/me         公開をやめる（サーバーから全部消す。パスキー・ログイン鍵も）
+//   パスキー（指紋・顔・画面ロックでログイン。サーバーに置くのは公開鍵と鍵の番号だけ）
+//     POST   /api/me/passkey/options  作るための問題（challenge）を出す（要ログイン）
+//     POST   /api/me/passkey          {challenge, id, clientDataJSON, authenticatorData, publicKey, alg, label} 登録する
+//     DELETE /api/me/passkey?id=      消す
+//     POST   /api/passkey/options     ログイン用の問題を出す
+//     POST   /api/passkey/login       {challenge, id, clientDataJSON, authenticatorData, signature} → {handle, name, token}
+//                                    token はその端末用のログイン鍵（合言葉と同じように使える。sessions 表に要約だけ置く）
 //
 // 設定（Cloudflare のダッシュボード → Workers → この Worker → Settings）
 //   GITHUB_REPO      報告用の非公開リポジトリ。例: yourname/jirolog-reports
@@ -23,6 +30,7 @@
 //   不適切な名前を隠す:   UPDATE users SET hidden = 1 WHERE handle = 'xxx';
 //   元に戻す:             UPDATE users SET hidden = 0 WHERE handle = 'xxx';
 //   消す:                 DELETE FROM users WHERE handle = 'xxx';
+//                         （パスキーとログイン鍵も: DELETE FROM passkeys WHERE user_id = N; DELETE FROM sessions WHERE user_id = N;）
 
 const KINDS = {
   typo: "誤植・表記の誤り", hours: "営業時間・定休日", menu: "メニュー・価格", status: "閉店・移転・休業・再開",
@@ -154,7 +162,20 @@ async function ensureSchema(env) {
   try {
     await env.DB.prepare("ALTER TABLE users ADD COLUMN profile TEXT NOT NULL DEFAULT '{}'").run();
   } catch (_) { /* もうある */ }
-  await env.DB.prepare("CREATE INDEX IF NOT EXISTS users_recent ON users (hidden, last_sync DESC)").run();
+  await env.DB.batch([
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS users_recent ON users (hidden, last_sync DESC)"),
+    // パスキー: 鍵の番号・公開鍵（SPKI）・方式。生体情報や秘密鍵は端末から出ない
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS passkeys (
+      cred_id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, pubkey TEXT NOT NULL, alg INTEGER NOT NULL,
+      sign_count INTEGER NOT NULL DEFAULT 0, label TEXT NOT NULL DEFAULT '', created TEXT NOT NULL, last_used TEXT NOT NULL DEFAULT ''
+    )`),
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS passkeys_user ON passkeys (user_id)"),
+    // パスキーでログインした端末の鍵（要約だけ）
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, created TEXT NOT NULL)"),
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS sessions_user ON sessions (user_id, created)"),
+    // パスキーの問題（5分で切れる・1回きり）
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS challenges (id TEXT PRIMARY KEY, kind TEXT NOT NULL, user_id INTEGER, expires INTEGER NOT NULL)"),
+  ]);
   schemaReady = true;
 }
 
@@ -166,12 +187,18 @@ async function api(req, env, url, json) {
   if (path === "/api/user" && method === "GET") return publicUser(url, env, json);
   if (path === "/api/ranking" && method === "GET") return ranking(env, json);
   if (path === "/api/feed" && method === "GET") return feed(env, json);
-  if (path === "/api/me" || path === "/api/me/log") {
+  if (path === "/api/passkey/options" && method === "POST") return passkeyLoginOptions(req, env, json);
+  if (path === "/api/passkey/login" && method === "POST") return passkeyLogin(req, env, json);
+  if (path === "/api/me" || path === "/api/me/log" || path.startsWith("/api/me/passkey")) {
     const me = await auth(req, env);
     if (!me) return json({ error: "auth" }, 401);
     if (path === "/api/me/log" && method === "GET") return getLog(me, env, json);
     if (path === "/api/me/log" && method === "PUT") return putLog(req, me, env, json);
-    if (path === "/api/me" && method === "GET") return json({ handle: me.handle, name: me.name, show_dates: !!me.show_dates, profile: parseProfile(me.profile) });
+    if (path === "/api/me" && method === "GET") return json({ handle: me.handle, name: me.name, show_dates: !!me.show_dates, profile: parseProfile(me.profile),
+      passkeys: await listPasskeys(env, me.id) });
+    if (path === "/api/me/passkey/options" && method === "POST") return passkeyCreateOptions(req, me, env, json);
+    if (path === "/api/me/passkey" && method === "POST") return addPasskey(req, me, env, json);
+    if (path === "/api/me/passkey" && method === "DELETE") return removePasskey(url, me, env, json);
     if (path === "/api/me" && method === "PATCH") return updateMe(req, me, env, json);
     if (path === "/api/me" && method === "DELETE") return removeMe(me, env, json);
   }
@@ -248,7 +275,11 @@ async function auth(req, env) {
   if (!m) return null;
   const token = normToken(m[1]);
   if (token.length !== TOKEN_LEN) return null;
-  return env.DB.prepare("SELECT id, handle, name, last_sync, show_dates, profile FROM users WHERE token_hash = ?1").bind(await sha256(token)).first();
+  const h = await sha256(token);
+  const u = await env.DB.prepare("SELECT id, handle, name, last_sync, show_dates, profile FROM users WHERE token_hash = ?1").bind(h).first();
+  if (u) return u;
+  return env.DB.prepare("SELECT u.id, u.handle, u.name, u.last_sync, u.show_dates, u.profile FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?1")
+    .bind(h).first();
 }
 
 async function register(req, env, json) {
@@ -385,7 +416,11 @@ async function updateMe(req, me, env, json) {
 }
 
 async function removeMe(me, env, json) {
-  await env.DB.prepare("DELETE FROM users WHERE id = ?1").bind(me.id).run();
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM passkeys WHERE user_id = ?1").bind(me.id),
+    env.DB.prepare("DELETE FROM sessions WHERE user_id = ?1").bind(me.id),
+    env.DB.prepare("DELETE FROM users WHERE id = ?1").bind(me.id),
+  ]);
   return json({ ok: true });
 }
 
@@ -439,4 +474,181 @@ async function feed(env, json) {
   }
   items.sort((a, b) => b.key.localeCompare(a.key));
   return json({ items: items.slice(0, 60).map(({ key, ...x }) => x) });
+}
+
+// ---------------------------------------------------------------- パスキー（WebAuthn）
+// 指紋・顔・画面ロックでログインする。サーバーに置くのは鍵の番号と公開鍵だけで、生体情報や秘密鍵は端末から出ない。
+// 鍵の形は、ブラウザが渡す SPKI（getPublicKey()）をそのまま使う。方式は ES256 と RS256
+const PK_ALGS = { "-7": { name: "ECDSA", namedCurve: "P-256" }, "-257": { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" } };
+const PK_MAX = 10;          // 1人あたりのパスキー
+const SESSIONS_MAX = 20;    // 1人あたりのパスキーでログインした端末
+const CHALLENGE_TTL = 300e3;
+const B64U = /^[A-Za-z0-9_-]+$/;
+
+const b64uEnc = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+function b64uDec(s, max = 2000) {
+  if (typeof s !== "string" || !s || s.length > max || !B64U.test(s)) throw new Error("b64u");
+  const t = s.replace(/-/g, "+").replace(/_/g, "/");
+  return Uint8Array.from(atob(t + "===".slice((t.length + 3) % 4)), (c) => c.charCodeAt(0));
+}
+
+// rpId はサイトのドメイン（Origin は fetch の入口で許可したものだけが来る）
+const rpIdOf = (req) => new URL(req.headers.get("Origin")).hostname;
+
+async function newChallenge(env, kind, userId) {
+  const now = Date.now();
+  await env.DB.prepare("DELETE FROM challenges WHERE expires < ?1").bind(now).run();
+  const open = await env.DB.prepare("SELECT COUNT(*) AS n FROM challenges").first();
+  if (open && open.n >= 2000) return null; // 大量に出させない
+  const id = b64uEnc(crypto.getRandomValues(new Uint8Array(32)));
+  await env.DB.prepare("INSERT INTO challenges (id, kind, user_id, expires) VALUES (?1, ?2, ?3, ?4)").bind(id, kind, userId, now + CHALLENGE_TTL).run();
+  return id;
+}
+
+// 問題は1回きり（使ったら消す）
+async function takeChallenge(env, id, kind) {
+  if (typeof id !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(id)) return null;
+  return env.DB.prepare("DELETE FROM challenges WHERE id = ?1 AND kind = ?2 AND expires > ?3 RETURNING user_id")
+    .bind(id, kind, Date.now()).first();
+}
+
+function clientOk(bytes, type, challenge, origin) {
+  let c;
+  try { c = JSON.parse(new TextDecoder().decode(bytes)); } catch (_) { return false; }
+  return !!c && c.type === type && c.challenge === challenge && c.origin === origin && c.crossOrigin !== true;
+}
+
+// 認証器データ: 先頭32バイトが rpId の SHA-256、次の1バイトの最下位が「本人が触った」
+async function authDataOk(ad, rpId) {
+  if (ad.length < 37) return false;
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(rpId)));
+  for (let i = 0; i < 32; i++) if (ad[i] !== h[i]) return false;
+  return (ad[32] & 0x01) === 0x01;
+}
+const signCount = (ad) => ((ad[33] << 24) | (ad[34] << 16) | (ad[35] << 8) | ad[36]) >>> 0;
+
+// ECDSA の署名は DER で来るので、WebCrypto の形（r と s を32バイトずつ）に直す
+function derToRaw(der, n = 32) {
+  if (der.length < 8 || der[0] !== 0x30) return null;
+  let i = der[1] & 0x80 ? 2 + (der[1] & 0x7f) : 2;
+  const out = new Uint8Array(2 * n);
+  for (let k = 0; k < 2; k++) {
+    if (der[i] !== 0x02) return null;
+    const len = der[i + 1];
+    let v = der.subarray(i + 2, i + 2 + len);
+    if (v.length !== len) return null;
+    i += 2 + len;
+    while (v.length > n && v[0] === 0) v = v.subarray(1);
+    if (v.length > n) return null;
+    out.set(v, k * n + (n - v.length));
+  }
+  return out;
+}
+
+async function listPasskeys(env, userId) {
+  const { results } = await env.DB.prepare("SELECT cred_id, label, created, last_used FROM passkeys WHERE user_id = ?1 ORDER BY created").bind(userId).all();
+  return results.map((r) => ({ id: r.cred_id, label: r.label, created: r.created.slice(0, 10), last_used: (r.last_used || "").slice(0, 10) }));
+}
+
+async function passkeyCreateOptions(req, me, env, json) {
+  const have = await listPasskeys(env, me.id);
+  if (have.length >= PK_MAX) return json({ error: "passkey-max" }, 400);
+  const challenge = await newChallenge(env, "reg", me.id);
+  if (!challenge) return json({ error: "busy" }, 429);
+  return json({
+    challenge,
+    rp: { id: rpIdOf(req), name: "二郎ログ" },
+    user: { id: b64uEnc(new TextEncoder().encode("u" + me.id)), name: me.handle, displayName: me.name },
+    pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+    timeout: CHALLENGE_TTL,
+    attestation: "none",
+    authenticatorSelection: { residentKey: "required", requireResidentKey: true, userVerification: "preferred" },
+    excludeCredentials: have.map((k) => ({ type: "public-key", id: k.id })),
+  });
+}
+
+async function addPasskey(req, me, env, json) {
+  const { body, error } = await readBody(req);
+  if (error || !body || typeof body !== "object") return json({ error: error || "format" }, 400);
+  const ch = await takeChallenge(env, body.challenge, "reg");
+  if (!ch || Number(ch.user_id) !== Number(me.id)) return json({ error: "expired" }, 400);
+  let cd, ad, pub, rawId;
+  try {
+    cd = b64uDec(body.clientDataJSON, 4000); ad = b64uDec(body.authenticatorData, 4000);
+    pub = b64uDec(body.publicKey, 1200); rawId = b64uDec(body.id, 1400);
+  } catch (_) { return json({ error: "format" }, 400); }
+  const fail = () => json({ error: "passkey" }, 400);
+  if (!clientOk(cd, "webauthn.create", body.challenge, req.headers.get("Origin"))) return fail();
+  if (!(await authDataOk(ad, rpIdOf(req)))) return fail();
+  // 認証器データの中の鍵の番号が、送られてきた番号と同じか（flags の AT が立っていること）
+  if (!(ad[32] & 0x40) || ad.length < 55) return fail();
+  const len = (ad[53] << 8) | ad[54];
+  if (len !== rawId.length || ad.length < 55 + len) return fail();
+  for (let i = 0; i < len; i++) if (ad[55 + i] !== rawId[i]) return fail();
+  const algo = PK_ALGS[String(body.alg)];
+  if (!algo) return fail();
+  try { await crypto.subtle.importKey("spki", pub, algo, false, ["verify"]); } catch (_) { return fail(); }
+  if ((await listPasskeys(env, me.id)).length >= PK_MAX) return json({ error: "passkey-max" }, 400);
+  const label = [...normName(body.label)].slice(0, 30).join("");
+  const id = b64uEnc(rawId);
+  try {
+    await env.DB.prepare("INSERT INTO passkeys (cred_id, user_id, pubkey, alg, sign_count, label, created) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)")
+      .bind(id, me.id, b64uEnc(pub), Number(body.alg), signCount(ad), label, nowIso()).run();
+  } catch (err) {
+    if (String(err && err.message || err).includes("UNIQUE")) return json({ error: "passkey-taken" }, 409);
+    throw err;
+  }
+  return json({ ok: true, passkeys: await listPasskeys(env, me.id) });
+}
+
+async function removePasskey(url, me, env, json) {
+  const id = String(url.searchParams.get("id") || "");
+  if (!id || id.length > 1400 || !B64U.test(id)) return json({ error: "format" }, 400);
+  await env.DB.prepare("DELETE FROM passkeys WHERE cred_id = ?1 AND user_id = ?2").bind(id, me.id).run();
+  return json({ ok: true, passkeys: await listPasskeys(env, me.id) });
+}
+
+async function passkeyLoginOptions(req, env, json) {
+  const challenge = await newChallenge(env, "auth", null);
+  if (!challenge) return json({ error: "busy" }, 429);
+  return json({ challenge, rpId: rpIdOf(req), timeout: CHALLENGE_TTL, userVerification: "preferred" });
+}
+
+async function passkeyLogin(req, env, json) {
+  const { body, error } = await readBody(req);
+  if (error || !body || typeof body !== "object") return json({ error: error || "format" }, 400);
+  if (!(await takeChallenge(env, body.challenge, "auth"))) return json({ error: "expired" }, 400);
+  let cd, ad, sig;
+  try {
+    cd = b64uDec(body.clientDataJSON, 4000); ad = b64uDec(body.authenticatorData, 4000); sig = b64uDec(body.signature, 1200);
+    b64uDec(body.id, 1400);
+  } catch (_) { return json({ error: "format" }, 400); }
+  const fail = () => json({ error: "passkey" }, 400);
+  if (!clientOk(cd, "webauthn.get", body.challenge, req.headers.get("Origin"))) return fail();
+  if (!(await authDataOk(ad, rpIdOf(req)))) return fail();
+  const pk = await env.DB.prepare(
+    "SELECT p.cred_id, p.user_id, p.pubkey, p.alg, u.handle, u.name, u.show_dates FROM passkeys p JOIN users u ON u.id = p.user_id WHERE p.cred_id = ?1")
+    .bind(body.id).first();
+  if (!pk) return json({ error: "passkey-unknown" }, 404);
+  const alg = Number(pk.alg);
+  const algo = PK_ALGS[String(alg)];
+  if (!algo) return fail();
+  const signed = new Uint8Array(ad.length + 32);
+  signed.set(ad, 0);
+  signed.set(new Uint8Array(await crypto.subtle.digest("SHA-256", cd)), ad.length);
+  const key = await crypto.subtle.importKey("spki", b64uDec(pk.pubkey), algo, false, ["verify"]);
+  const s2 = alg === -7 ? derToRaw(sig) : sig;
+  if (!s2) return fail();
+  const params = alg === -7 ? { name: "ECDSA", hash: "SHA-256" } : { name: "RSASSA-PKCS1-v1_5" };
+  if (!(await crypto.subtle.verify(params, key, s2, signed))) return fail();
+  // この端末用のログイン鍵を作る（古いものは20台分まで残す）
+  const token = newToken();
+  const now = nowIso();
+  await env.DB.batch([
+    env.DB.prepare("UPDATE passkeys SET sign_count = ?1, last_used = ?2 WHERE cred_id = ?3").bind(signCount(ad), now, pk.cred_id),
+    env.DB.prepare("INSERT INTO sessions (token_hash, user_id, created) VALUES (?1, ?2, ?3)").bind(await sha256(token), pk.user_id, now),
+    env.DB.prepare(`DELETE FROM sessions WHERE user_id = ?1 AND token_hash NOT IN
+      (SELECT token_hash FROM sessions WHERE user_id = ?1 ORDER BY created DESC LIMIT ${SESSIONS_MAX})`).bind(pk.user_id),
+  ]);
+  return json({ handle: pk.handle, name: pk.name, show_dates: !!pk.show_dates, token: formatToken(token) });
 }

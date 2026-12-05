@@ -2139,6 +2139,11 @@ def profile_section(p, a):
   <div data-profile-off>
     <p>{L('ニックネームを決めると、記録を自分の公開ページで見せられます。ランキングにも載り、合言葉で別の端末に引き継げます。メールアドレスは要りません。',
           'Pick a nickname to show your log on your own public page, appear in the ranking, and move your log to other devices with a passphrase. No email needed.')}</p>
+    <div class="pk-login" data-pk-login hidden>
+      <p class="small">{L('もう公開している人は、パスキー（指紋・顔・画面ロック）でログインできます。パソコンでは、スマホで QR コードを読んで入ることもできます。',
+                          'Already published? Sign in with a passkey (fingerprint, face or screen lock). On a computer, you can also scan a QR code with your phone.')}</p>
+      <div class="actions"><button class="btn btn-primary" type="button" data-pk-login-btn>{L('パスキーでログイン', 'Sign in with a passkey')}</button><span class="small muted" data-pk-login-msg></span></div>
+    </div>
     <form class="log-form" data-register>
       <label>{L('ニックネーム（20文字まで）', 'Nickname (up to 20 characters)')}<input name="name" maxlength="20" required placeholder="{L('例: 野猿の民', 'e.g. Jiro Fan')}"></label>
       <label>{L('ID（URL に使う。英小文字・数字・_ で3〜20文字）', 'ID for your page URL (3–20 of a–z, 0–9, _)')}<input name="handle" maxlength="20" required pattern="[A-Za-z0-9_]{{3,20}}" title="{L('英字・数字・_ で3〜20文字', '3–20 letters, digits or _')}" placeholder="{L('例: yaen_tami', 'e.g. jirofan')}" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
@@ -2153,8 +2158,8 @@ def profile_section(p, a):
         <label>{L('ID（分かれば）', 'ID (if you know it)')}<input name="username" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="{L('例: yaen_tami', 'e.g. jirofan')}"></label>
         <label>{L('合言葉', 'Passphrase')}<input name="token" type="password" required placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="current-password" spellcheck="false"></label>
         <label class="full check"><input type="checkbox" data-token-reveal> {L('合言葉を表示する', 'Show passphrase')}</label>
-        <p class="full small muted">{L('ブラウザのパスワード管理に保存してあれば、合言葉の欄を押すと入力できます。合言葉を忘れたときは、ログインしたままの端末のマイログ（「合言葉・ニックネーム・公開をやめる」）か、書き出した JSON のバックアップで確かめられます。',
-                                      'If you saved it in your browser’s password manager, tap the passphrase field to fill it in. Forgot it? Check a device that is still connected (“Passphrase, nickname, unpublish” on My log) or your exported JSON backup.')}</p>
+        <p class="full small muted">{L('ブラウザのパスワード管理に保存してあれば、合言葉の欄を押すと入力できます。合言葉を忘れたときは、パスキーを作ってあれば上の「パスキーでログイン」で入れます。ほかに、ログインしたままの端末のマイログ（「パスキー・合言葉・ニックネーム・公開をやめる」）か、書き出した JSON のバックアップでも確かめられます。',
+                                      'If you saved it in your browser’s password manager, tap the passphrase field to fill it in. Forgot it? If you made a passkey, use “Sign in with a passkey” above. You can also check a device that is still connected (“Passkeys, passphrase, nickname, unpublish” on My log) or your exported JSON backup.')}</p>
         <div class="full actions"><button class="btn" type="submit">{L('引き継ぐ', 'Move here')}</button><span class="small muted" data-restore-msg></span></div>
       </form>
     </details>
@@ -2165,6 +2170,12 @@ def profile_section(p, a):
       <p class="small">{L('別のスマホやパソコンで記録を引き継ぐときに使います。メールアドレスを預かっていないので、なくすと元に戻せません。「パスワードとして保存」（ブラウザのパスワード管理に入れる）か「自分に送る」（メモ・メール・LINE など）で、いま控えてください。「JSON で書き出す」のバックアップにも入ります。',
                           'You need this to move your log to another device. We do not keep your email, so it cannot be recovered if lost. Save it now with “Save as password” (your browser’s password manager) or “Send to myself” (notes, mail, etc.). It is also included in the JSON backup.')}</p>
       <div class="actions"><button class="btn btn-small" type="button" data-token-copy>{L('コピー', 'Copy')}</button><button class="btn btn-small" type="button" data-token-pw hidden>{L('パスワードとして保存', 'Save as password')}</button><button class="btn btn-small" type="button" data-token-send>{L('自分に送る', 'Send to myself')}</button><button class="btn btn-small btn-primary" type="button" data-token-done>{L('控えた', 'Saved it')}</button></div>
+    </div>
+    <div class="token-box" data-pk-offer hidden>
+      <p><strong>{L('パスキーを作っておきませんか', 'Make a passkey')}</strong></p>
+      <p class="small">{L('指紋・顔・画面ロックでログインできるようになります。合言葉を覚えていなくても、同じ Apple ID や Google アカウントの端末なら「パスキーでログイン」で入れます。サーバーに置くのは公開鍵だけで、指紋や顔の情報は端末から出ません。',
+                          'Sign in with your fingerprint, face or screen lock. Without remembering the passphrase, you can sign in on devices that share your Apple ID or Google account. Only a public key is stored on our server; your fingerprint or face never leaves your device.')}</p>
+      <div class="actions"><button class="btn btn-small btn-primary" type="button" data-pk-create>{L('この端末でパスキーを作る', 'Create a passkey on this device')}</button><button class="btn btn-small" type="button" data-pk-later>{L('あとで', 'Later')}</button><span class="small muted" data-pk-msg></span></div>
     </div>
     <p>{L('公開中', 'Published')}: <a data-profile-link href="#"></a> <span class="small muted" data-sync-status></span></p>
     <div class="actions">
@@ -2187,7 +2198,12 @@ def profile_section(p, a):
       </form>
     </details>
     <details class="profile-settings">
-      <summary>{L('合言葉・ニックネーム・公開をやめる', 'Passphrase, nickname, unpublish')}</summary>
+      <summary>{L('パスキー・合言葉・ニックネーム・公開をやめる', 'Passkeys, passphrase, nickname, unpublish')}</summary>
+      <div data-pk-manage hidden>
+        <p class="small"><strong>{L('パスキー', 'Passkeys')}</strong>（{L('指紋・顔・画面ロックでログイン', 'sign in with fingerprint, face or screen lock')}）</p>
+        <ul class="pk-list small" data-pk-list></ul>
+        <div class="actions"><button class="btn btn-small" type="button" data-pk-create>{L('この端末でパスキーを作る', 'Create a passkey on this device')}</button><span class="small muted" data-pk-msg></span></div>
+      </div>
       <p class="small">{L('合言葉', 'Passphrase')}: <code data-token hidden></code> <button class="btn btn-small" type="button" data-token-show>{L('表示', 'Show')}</button> <button class="btn btn-small" type="button" data-token-copy2>{L('コピー', 'Copy')}</button><button class="btn btn-small" type="button" data-token-pw hidden>{L('パスワードとして保存', 'Save as password')}</button><button class="btn btn-small" type="button" data-token-send>{L('自分に送る', 'Send to myself')}</button></p>
       <form class="actions" data-rename><input name="name" maxlength="20" aria-label="{L('ニックネーム', 'Nickname')}"><button class="btn btn-small" type="submit">{L('ニックネームを変える', 'Change nickname')}</button><span class="small muted" data-rename-msg></span></form>
       <div class="actions"><button class="btn btn-small" type="button" data-unlink>{L('この端末とのつながりを外す', 'Disconnect this device')}</button>
