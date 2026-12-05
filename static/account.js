@@ -32,6 +32,9 @@
     handle: t("ID は英小文字・数字・_ の3〜20文字にしてください（使えない言葉が入った ID もあります）", "Use 3–20 lowercase letters, digits or _ for the ID (some words are not allowed)"),
     taken: t("その ID はもう使われています。別の ID にしてください", "That ID is already taken. Try another one"),
     name: t("ニックネームが長すぎるか、使えない言葉が入っています", "The nickname is too long or contains a word that is not allowed"),
+    bio: t("ひとことは80文字までで、使えない言葉や URL は書けません", "The bio can be up to 80 characters, without links or words that are not allowed"),
+    call: t("いつものコールは30文字までで、使えない言葉や URL は書けません", "The call can be up to 30 characters, without links or words that are not allowed"),
+    x: t("X の ID は英数字と _ の15文字までです", "The X handle can be up to 15 letters, digits or _"),
     busy: t("混み合っています。時間をおいて試してください", "Too busy right now. Please try again later"),
     network: t("通信できませんでした。電波のよいところで試してください", "Could not connect. Please try again with a better connection"),
   };
@@ -211,6 +214,40 @@
     render();
     sync();
     return true;
+  }
+
+  // ---- プロフィールの編集（開いたときにサーバーの内容を読む）
+  const pform = $("[data-profile-form]");
+  if (pform) {
+    const opts = `<option value="">${t("選ばない", "None")}</option>` +
+      activeStores().map((s) => `<option value="${window.JL.esc(s.id)}">${window.JL.esc(window.JL.sname(s))}</option>`).join("");
+    pform.querySelectorAll("[data-fav]").forEach((sel) => { sel.innerHTML = opts; });
+    let loaded = false;
+    $("[data-profile-edit]").addEventListener("toggle", async (ev) => {
+      if (!ev.target.open || loaded || !account) return;
+      const msg = $("[data-profile-msg]");
+      msg.textContent = t("読み込んでいます…", "Loading…");
+      const r = await call("/api/me", { token: account.token });
+      if (!r.ok) { msg.textContent = ERR.network; return; }
+      const pr = r.data.profile || {};
+      const f = pform.elements;
+      f.icon.value = pr.icon || ""; f.call.value = pr.call || ""; f.bio.value = pr.bio || ""; f.x.value = pr.x ? "@" + pr.x : "";
+      ["fav0", "fav1", "fav2"].forEach((k, i) => { f[k].value = (pr.fav || [])[i] || ""; });
+      loaded = true;
+      msg.textContent = "";
+    });
+    pform.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const f = pform.elements;
+      const msg = $("[data-profile-msg]");
+      const profile = { icon: f.icon.value, call: f.call.value, bio: f.bio.value, x: f.x.value,
+        fav: ["fav0", "fav1", "fav2"].map((k) => f[k].value).filter(Boolean) };
+      msg.textContent = t("保存しています…", "Saving…");
+      const r = await call("/api/me", { method: "PATCH", body: { profile }, token: account.token });
+      if (!r.ok) { msg.textContent = ERR[r.data.error] || ERR.network; return; }
+      if (!r.data.profile) { msg.textContent = t("この機能はまもなく使えるようになります。もう少しお待ちください", "Coming soon. Please try again a little later"); return; }
+      msg.innerHTML = `${t("保存しました。", "Saved.")} <a href="${pageUrl(account.handle)}">${t("公開ページで見る", "View my page")}</a>`;
+    });
   }
 
   // ---- 設定

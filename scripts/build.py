@@ -2173,6 +2173,19 @@ def profile_section(p, a):
       <a class="btn btn-small" data-profile-x href="#" target="_blank" rel="noopener">{L('X でシェア', 'Share on X')}</a>
     </div>
     <label class="check"><input type="checkbox" data-show-dates> {L('日付まで公開する（オフのときは年月だけ）', 'Show exact dates (otherwise only the month)')}</label>
+    <details class="profile-edit" data-profile-edit>
+      <summary>{L('プロフィールを編集（アイコン・推し店・ひとことなど）', 'Edit profile (icon, favourite shops, bio…)')}</summary>
+      <form class="log-form" data-profile-form>
+        <label>{L('アイコン', 'Icon')}<select name="icon"><option value="">{L("なし", "None")}</option><option value="ramen">{L("🍜 ラーメン", "🍜 Ramen")}</option><option value="buta">{L("🐷 豚", "🐷 Pork")}</option><option value="ninniku">{L("🧄 ニンニク", "🧄 Garlic")}</option><option value="yasai">{L("🥬 ヤサイ", "🥬 Veg")}</option><option value="abura">{L("🧈 アブラ", "🧈 Back fat")}</option><option value="fire">{L("🔥 炎", "🔥 Fire")}</option><option value="crown">{L("👑 王冠", "👑 Crown")}</option><option value="muscle">{L("💪 力こぶ", "💪 Muscle")}</option><option value="beer">{L("🍺 ビール", "🍺 Beer")}</option><option value="onigiri">{L("🍙 おにぎり", "🍙 Onigiri")}</option><option value="fish">{L("🐟 魚", "🐟 Fish")}</option><option value="cat">{L("🐱 ねこ", "🐱 Cat")}</option><option value="dog">{L("🐶 いぬ", "🐶 Dog")}</option><option value="bird">{L("🐦 とり", "🐦 Bird")}</option><option value="star">{L("⭐ ほし", "⭐ Star")}</option><option value="moon">{L("🌙 つき", "🌙 Moon")}</option></select></label>
+        <label>{L('いつものコール（30文字まで）', 'Usual call (up to 30 characters)')}<input name="call" maxlength="30" placeholder="{L('例: ヤサイニンニクアブラ', 'e.g. yasai ninniku abura')}"></label>
+        <label>{L('推し店 1', 'Favourite shop 1')}<select name="fav0" data-fav></select></label>
+        <label>{L('推し店 2', 'Favourite shop 2')}<select name="fav1" data-fav></select></label>
+        <label>{L('推し店 3', 'Favourite shop 3')}<select name="fav2" data-fav></select></label>
+        <label>{L('X の ID（任意）', 'X handle (optional)')}<input name="x" maxlength="16" placeholder="@jirolog_fan" autocapitalize="off" spellcheck="false"></label>
+        <label class="full">{L('ひとこと（80文字まで。URL は書けません）', 'Bio (up to 80 characters, no links)')}<textarea name="bio" rows="2" maxlength="80" placeholder="{L('例: 週3で三田。目標は全店制覇', 'e.g. Mita three times a week; aiming for every shop')}"></textarea></label>
+        <div class="full actions"><button class="btn btn-primary" type="submit">{L('保存する', 'Save')}</button><span class="small muted" data-profile-msg></span></div>
+      </form>
+    </details>
     <details class="profile-settings">
       <summary>{L('合言葉・ニックネーム・公開をやめる', 'Passphrase, nickname, unpublish')}</summary>
       <p class="small">{L('合言葉', 'Passphrase')}: <code data-token hidden></code> <button class="btn btn-small" type="button" data-token-show>{L('表示', 'Show')}</button> <button class="btn btn-small" type="button" data-token-copy2>{L('コピー', 'Copy')}</button><button class="btn btn-small" type="button" data-token-pw hidden>{L('パスワードとして保存', 'Save as password')}</button><button class="btn btn-small" type="button" data-token-send>{L('自分に送る', 'Send to myself')}</button></p>
@@ -2193,7 +2206,9 @@ def page_profile(site, stores, ctx):
 <div data-user-page>
   <p class="muted" data-user-status>{L('読み込み中…', 'Loading…')}</p>
   <div data-user-body hidden>
-    <h1 class="page-title"><span data-user-name></span> <span class="muted small" data-user-handle></span></h1>
+    <h1 class="page-title"><span class="u-icon" data-user-icon></span><span data-user-name></span> <span class="muted small" data-user-handle></span></h1>
+    <p class="u-bio" data-user-bio hidden></p>
+    <ul class="u-facts small" data-user-facts hidden></ul>
     <p class="small muted" data-user-since></p>
     <section class="block">
       <h2>{L('制覇状況', 'Progress')}</h2>
@@ -2209,7 +2224,7 @@ def page_profile(site, stores, ctx):
       <h2>{L('最近の記録', 'Recent bowls')}</h2>
       <ol class="log-list" data-user-recent></ol>
     </section>
-    <p class="small"><a href="{p}log.html#profile">{L('自分の記録も公開する', 'Publish your own log')}</a> · <a href="{p}ranking.html">{L('ランキング', 'Ranking')}</a> · <a data-user-report href="{p}report.html">{L('このページを報告', 'Report this page')}</a></p>
+    <p class="small"><a href="{p}log.html#profile">{L('自分の記録も公開する', 'Publish your own log')}</a> · <a href="{p}ranking.html">{L('ランキング', 'Ranking')}</a> · <a href="{p}feed.html">{L('みんなの最近の一杯', 'Recent bowls from everyone')}</a> · <a data-user-report href="{p}report.html">{L('このページを報告', 'Report this page')}</a></p>
   </div>
 </div>"""
     return pg, layout(site, pg, title=L("公開プロフィール", "Public profile"), body=body, page="log", scripts=["assets/profile.js"], noindex=True)
@@ -2228,8 +2243,21 @@ def page_ranking(site, stores, ctx):
   </table></div>
   <p class="small muted" data-ranking-total></p>
 </section>
-<p><a class="btn btn-primary" href="{p}log.html#profile">{L('自分の記録を公開してランキングに参加する', 'Publish your log and join')}</a></p>"""
+<div class="actions"><a class="btn btn-primary" href="{p}log.html#profile">{L('自分の記録を公開してランキングに参加する', 'Publish your log and join')}</a><a class="btn" href="{p}feed.html">{L('みんなの最近の一杯', 'Recent bowls from everyone')}</a></div>"""
     return pg, layout(site, pg, title=L("ランキング", "Ranking"), body=body, page="log", scripts=["assets/profile.js"], noindex=True)
+
+
+def page_feed(site, stores, ctx):
+    pg = Page("feed.html")
+    p = pg.p
+    body = f"""
+<h1 class="page-title">{L('みんなの最近の一杯', 'Recent bowls from everyone')}</h1>
+<p>{L('マイ二郎ログを公開している人の、新しい記録です。載るのは店・メニュー・コールと年月（または日付）だけで、メモや満足度は出ません。', 'The latest bowls from people who publish their Jiro log. Only the shop, order, call and month (or date) are shown; notes and ratings stay private.')}</p>
+<section class="block">
+  <ol class="log-list feed-list" data-feed><li class="muted">{L('読み込み中…', 'Loading…')}</li></ol>
+</section>
+<div class="actions"><a class="btn btn-primary" href="{p}log.html#profile">{L('自分の記録も公開する', 'Publish your own log')}</a><a class="btn" href="{p}ranking.html">{L('ランキング', 'Ranking')}</a></div>"""
+    return pg, layout(site, pg, title=L("みんなの最近の一杯", "Recent bowls from everyone"), body=body, page="log", scripts=["assets/profile.js"], noindex=True)
 
 
 def page_log(site, stores, ctx):
@@ -2246,8 +2274,13 @@ def page_log(site, stores, ctx):
 <p>{L('食べた一杯を記録します。記録はこのブラウザに保存されます。下の「公開プロフィール」を使うと、記録を公開ページで見せたり、ランキングに参加したり、別の端末に引き継いだりできます。',
        'Keep a record of every bowl. Your log is saved in this browser. With a public profile (below) you can show it on your own page, join the ranking and move it to another device.')}</p>
 
+<div class="actions">
+  <a class="btn" href="{p}ranking.html">{L('ランキングを見る', 'See the ranking')}</a>
+  <a class="btn" href="{p}feed.html">{L('みんなの最近の一杯', 'Recent bowls from everyone')}</a>
+</div>
+
 <section class="block">
-  <h2>{L('制覇状況', 'Progress')}</h2>
+  <div class="block-head"><h2>{L('制覇状況', 'Progress')}</h2><a class="small" href="{p}ranking.html">{L('ランキング', 'Ranking')} →</a></div>
   <div class="stats" data-stats></div>
   <div class="progress"><div class="bar"><span data-bar style="width:0%"></span></div></div>
   <details class="pref-progress"><summary>{L('エリア別', 'By area')}</summary><div data-area-progress></div></details>
@@ -2617,7 +2650,7 @@ def main():
         base["articles"], base["videos"], base["susuru"] = list(ctx["articles"]), list(ctx["videos"]), list(ctx["susuru"])
         merge_feeds(base, feeds)
         jobs = [(page_index,), (page_stores,), (page_closed,), (page_lineage,), (page_map,), (page_log,), (page_news,), (page_about,), (page_report,),
-                (page_profile,), (page_ranking,),
+                (page_profile,), (page_ranking,), (page_feed,),
                 (page_md, "guide", L("はじめての二郎", "How to order at Ramen Jiro"),
                  L("初めて直系ラーメン二郎に行く人向けの、食券からコール、食べ終わりまでの流れ。", "A step-by-step guide to your first Ramen Jiro: tickets, the topping call, and etiquette."), "guide.md"),
                 (page_md, "glossary", L("二郎用語集", "Jiro glossary"),
@@ -2658,7 +2691,7 @@ def main():
     if site.get("base_url"):
         b = site["base_url"].rstrip("/")
         today = TODAY.isoformat()
-        noindex = {"u/index.html", "ranking.html", "en/u/index.html", "en/ranking.html"}
+        noindex = {"u/index.html", "ranking.html", "feed.html", "en/u/index.html", "en/ranking.html", "en/feed.html"}
         for s in stores:   # 移転前の店舗（後継の店と競合するので検索に出さない）
             if superseded(s, ctx["by_id"]):
                 noindex |= {f"stores/{s['id']}.html", f"en/stores/{s['id']}.html"}

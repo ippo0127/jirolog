@@ -2,7 +2,8 @@
 (function () {
   "use strict";
   const API = document.body.dataset.api;
-  const { EN, t, esc, byId, activeStores, root, WD, sname, sarea } = window.JL;
+  const { EN, t, esc, byId, activeStores, root, WD, sname, sarea, ICONS } = window.JL;
+  const iconOf = (k) => (ICONS && ICONS[k]) || "";
 
   async function get(path) {
     try {
@@ -97,6 +98,17 @@
     if (bar) bar.dataset.title = document.title;
     retarget(t(`${u.name} さんのラーメン二郎の記録（直系 ${Number(u.shops) || 0} 店・${Number(u.bowls) || 0} 杯）`, `${u.name}'s Ramen Jiro log (${Number(u.shops) || 0} shops, ${Number(u.bowls) || 0} bowls)`));
     page.querySelector("[data-user-name]").textContent = t(`${u.name} さんの二郎ログ`, `${u.name}'s Jiro log`);
+    const pr = u.profile || {};
+    page.querySelector("[data-user-icon]").textContent = iconOf(pr.icon) ? iconOf(pr.icon) + " " : "";
+    const bio = page.querySelector("[data-user-bio]");
+    if (pr.bio) { bio.textContent = pr.bio; bio.hidden = false; }
+    const facts = [];
+    const favs = (pr.fav || []).filter((id) => byId[id]);
+    if (favs.length) facts.push(`<li><strong>${t("推し店", "Favourite shops")}</strong> ${favs.map((id) => storeLink(byId[id])).join(" · ")}</li>`);
+    if (callText(pr.call)) facts.push(`<li><strong>${t("いつものコール", "Usual call")}</strong> ${esc(callText(pr.call))}</li>`);
+    if (/^[A-Za-z0-9_]{1,15}$/.test(pr.x || "")) facts.push(`<li><strong>X</strong> <a href="https://x.com/${esc(pr.x)}" rel="nofollow ugc noopener" target="_blank">@${esc(pr.x)}</a></li>`);
+    const fl = page.querySelector("[data-user-facts]");
+    if (facts.length) { fl.innerHTML = facts.join(""); fl.hidden = false; }
     page.querySelector("[data-user-handle]").textContent = `@${u.handle}`;
     page.querySelector("[data-user-since]").textContent = [
       t(`${whenText(u.since)}から公開`, `Public since ${whenText(u.since)}`),
@@ -149,19 +161,38 @@
     tbody.innerHTML = users.map((u, i) => {
       const key = `${u.shops}/${u.bowls}`;
       if (key !== prev) { rank = i + 1; prev = key; } // 同じ数なら同じ順位
-      return `<tr${rank <= 3 ? ` class="top${rank}"` : ""}><td>${rank}</td><th><a href="${root}u/?h=${esc(u.handle)}">${esc(u.name)}</a> <span class="small muted">@${esc(u.handle)}</span></th>` +
+      const fav = byId[u.fav] ? ` <span class="small muted">${t("推し", "fav")}: ${esc(sname(byId[u.fav]))}</span>` : "";
+      return `<tr${rank <= 3 ? ` class="top${rank}"` : ""}><td>${rank}</td><th>${iconOf(u.icon) ? `<span class="u-icon">${iconOf(u.icon)}</span> ` : ""}<a href="${root}u/?h=${esc(u.handle)}">${esc(u.name)}</a> <span class="small muted">@${esc(u.handle)}</span>${fav}</th>` +
         `<td>${Number(u.shops) || 0}</td><td>${Number(u.bowls) || 0}</td></tr>`;
     }).join("") || `<tr><td colspan="4" class="muted">${t("まだ参加者がいません。最初の1人になりませんか？", "No one has joined yet. Be the first!")}</td></tr>`;
     const total = document.querySelector("[data-ranking-total]");
     if (total && r.data.total) total.textContent = t(`参加者 ${r.data.total} 人`, `${r.data.total} ${r.data.total === 1 ? "person" : "people"} taking part`);
   }
 
+  // ---------------------------------------------------------------- みんなの最近の一杯
+  async function feedPage(list) {
+    const r = await get("/api/feed");
+    if (r.status === 404) { list.innerHTML = `<li class="muted">${t("まもなく見られるようになります。", "Coming soon.")}</li>`; return; }
+    if (!r.ok) {
+      list.innerHTML = `<li class="muted">${t("読み込めませんでした。時間をおいて開き直してください。", "Could not load. Please try again later.")}</li>`;
+      return;
+    }
+    list.innerHTML = (r.data.items || []).filter((x) => byId[x.store]).map((x) => {
+      const detail = [menuText(x), callText(x.call) && `${t("コール", "Call")}: ${callText(x.call)}`].filter(Boolean).map(esc).join(" · ");
+      const who = `${iconOf(x.icon) ? `<span class="u-icon">${iconOf(x.icon)}</span> ` : ""}<a href="${root}u/?h=${esc(x.handle)}">${esc(x.name)}</a>`;
+      return `<li class="log-item"><span class="date">${esc(whenText(x.when))}</span><span class="li-store">${who} ${t("が", "at")} ${storeLink(byId[x.store])}</span>` +
+        `${detail ? `<span class="li-detail">${detail}</span>` : ""}</li>`;
+    }).join("") || `<li class="muted">${t("まだ記録がありません。", "Nothing yet.")}</li>`;
+  }
+
   const page = document.querySelector("[data-user-page]");
   const tbody = document.querySelector("[data-ranking]");
+  const feedList = document.querySelector("[data-feed]");
   if (!API) {
     if (page) page.querySelector("[data-user-status]").textContent = t("いまは表示できません。", "Not available right now.");
     return;
   }
   if (page) profilePage(page);
   if (tbody) rankingPage(tbody);
+  if (feedList) feedPage(feedList);
 })();

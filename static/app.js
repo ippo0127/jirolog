@@ -185,7 +185,9 @@
     document.dispatchEvent(new CustomEvent("jiro:render", { detail: { now: n, statuses } }));
   }
 
-  window.JL = { J, EN, t, esc, now, status, rangesOn, rangesText, toMin, fmt, iso, log, byId, activeStores, cardHTML, render, root, WD, DAYS, sname, snick, sarea, saccess };
+  // 公開プロフィールのアイコン（決まった絵柄だけ。サーバーの ICONS と同じ）
+  const ICONS = {ramen: "🍜", buta: "🐷", ninniku: "🧄", yasai: "🥬", abura: "🧈", fire: "🔥", crown: "👑", muscle: "💪", beer: "🍺", onigiri: "🍙", fish: "🐟", cat: "🐱", dog: "🐶", bird: "🐦", star: "⭐", moon: "🌙"};
+  window.JL = { J, EN, t, esc, now, status, rangesOn, rangesText, toMin, fmt, iso, log, byId, activeStores, cardHTML, render, root, WD, DAYS, sname, snick, sarea, saccess, ICONS };
 
   // 「あなたは◯人目の閲覧者です」: 1回の来訪（タブを閉じるまで）につき1回だけ数える。送るのは「来た」ことだけ
   async function visits() {

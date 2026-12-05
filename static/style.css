@@ -418,3 +418,9 @@ table.cal-table tr.cal-area th { background: var(--surface-2); font-weight: 900;
 .c-off { color: var(--muted); background: var(--surface-2); }
 .c-unk { color: var(--muted); }
 p .c-sp, p .c-norm, p .c-off, p .c-unk { padding: 0 4px; border-radius: 4px; }
+
+/* 公開プロフィール */
+.u-icon { font-size: 1.1em; }
+.u-bio { margin: .2rem 0 .4rem; white-space: pre-wrap; }
+.u-facts { list-style: none; padding: 0; margin: 0 0 .4rem; display: grid; gap: .2rem; }
+.u-facts strong { margin-right: .4rem; }

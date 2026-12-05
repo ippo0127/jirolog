@@ -4,11 +4,13 @@
 //   /api/...               公開プロフィール（ニックネーム＋合言葉。メールアドレスは預からない）
 //     POST   /api/register   {handle, name, show_dates} → {handle, name, token}（合言葉はこのときだけ返す）
 //     GET    /api/user?h=    公開ページ用（店・メニュー・コールと、年月か日付。メモ・満足度は返さない）
-//     GET    /api/ranking    訪問店数・杯数のランキング
+//     GET    /api/ranking    訪問店数・杯数のランキング（アイコン・推し店つき）
+//     GET    /api/feed       みんなの最近の一杯（公開している人の新しい記録。公開ページと同じ項目だけ）
 //     GET    /api/me/log     本人の記録（引き継ぎ用。Authorization: Bearer 合言葉）
 //     PUT    /api/me/log     {entries, deleted} 端末の記録をサーバーの記録と合わせて保存し、合わせた結果を返す
-//     GET    /api/me         本人の設定（ニックネーム・日付を公開するか）
-//     PATCH  /api/me         {name, show_dates} ニックネームや設定を変える
+//     GET    /api/me         本人の設定（ニックネーム・日付を公開するか・プロフィール）
+//     PATCH  /api/me         {name, show_dates, profile} ニックネームや設定を変える
+//                            profile: {icon, fav: [店 id を3つまで], call, bio, x}（ひとことは80字まで、使えない言葉・URL は不可）
 //     DELETE /api/me         公開をやめる（サーバーから全部消す）
 //
 // 設定（Cloudflare のダッシュボード → Workers → この Worker → Settings）
@@ -149,6 +151,10 @@ async function ensureSchema(env) {
     )`),
     env.DB.prepare("CREATE INDEX IF NOT EXISTS users_rank ON users (hidden, shops DESC, bowls DESC)"),
   ]);
+  try {
+    await env.DB.prepare("ALTER TABLE users ADD COLUMN profile TEXT NOT NULL DEFAULT '{}'").run();
+  } catch (_) { /* もうある */ }
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS users_recent ON users (hidden, last_sync DESC)").run();
   schemaReady = true;
 }
 
@@ -159,12 +165,13 @@ async function api(req, env, url, json) {
   if (path === "/api/register" && method === "POST") return register(req, env, json);
   if (path === "/api/user" && method === "GET") return publicUser(url, env, json);
   if (path === "/api/ranking" && method === "GET") return ranking(env, json);
+  if (path === "/api/feed" && method === "GET") return feed(env, json);
   if (path === "/api/me" || path === "/api/me/log") {
     const me = await auth(req, env);
     if (!me) return json({ error: "auth" }, 401);
     if (path === "/api/me/log" && method === "GET") return getLog(me, env, json);
     if (path === "/api/me/log" && method === "PUT") return putLog(req, me, env, json);
-    if (path === "/api/me" && method === "GET") return json({ handle: me.handle, name: me.name, show_dates: !!me.show_dates });
+    if (path === "/api/me" && method === "GET") return json({ handle: me.handle, name: me.name, show_dates: !!me.show_dates, profile: parseProfile(me.profile) });
     if (path === "/api/me" && method === "PATCH") return updateMe(req, me, env, json);
     if (path === "/api/me" && method === "DELETE") return removeMe(me, env, json);
   }
@@ -205,12 +212,43 @@ function badWord(s) {
 const validHandle = (h) => /^[a-z0-9_]{3,20}$/.test(h) && !RESERVED.has(h) && !badWord(h);
 const validName = (n) => n.length > 0 && [...n].length <= 20 && !badWord(n) && !URLISH.test(n);
 
+// プロフィール: アイコンは決まった絵柄から、推し店はサイトにある店から選ぶ。自由に書けるのは短いひとことといつものコールだけ
+const ICONS = new Set(["ramen", "buta", "ninniku", "yasai", "abura", "fire", "crown", "muscle", "beer", "cat", "dog", "bird", "star", "moon", "onigiri", "fish"]);
+const BIO_MAX = 80;
+const CALL_MAX = 30;
+
+function parseProfile(text) {
+  let v = {};
+  try { v = JSON.parse(text || "{}") || {}; } catch (_) { v = {}; }
+  return {
+    icon: ICONS.has(v.icon) ? v.icon : "",
+    fav: Array.isArray(v.fav) ? v.fav.filter((x) => typeof x === "string" && /^[a-z0-9_]{1,40}$/.test(x)).slice(0, 3) : [],
+    call: typeof v.call === "string" ? v.call : "",
+    bio: typeof v.bio === "string" ? v.bio : "",
+    x: typeof v.x === "string" ? v.x : "",
+  };
+}
+
+function cleanProfile(raw, ids) {
+  if (!raw || typeof raw !== "object") return { error: "format" };
+  const icon = ICONS.has(raw.icon) ? raw.icon : "";
+  const fav = [...new Set((Array.isArray(raw.fav) ? raw.fav : []).map(String))]
+    .filter((x) => /^[a-z0-9_]{1,40}$/.test(x) && (!ids || ids.has(x))).slice(0, 3);
+  const bio = normName(raw.bio);
+  if ([...bio].length > BIO_MAX || (bio && (badWord(bio) || URLISH.test(bio)))) return { error: "bio" };
+  const call = normName(raw.call);
+  if ([...call].length > CALL_MAX || (call && (badWord(call) || URLISH.test(call)))) return { error: "call" };
+  const x = String(raw.x || "").trim().replace(/^@/, "");
+  if (x && !/^[A-Za-z0-9_]{1,15}$/.test(x)) return { error: "x" };
+  return { profile: { icon, fav, call, bio, x } };
+}
+
 async function auth(req, env) {
   const m = (req.headers.get("Authorization") || "").match(/^Bearer\s+(.+)$/i);
   if (!m) return null;
   const token = normToken(m[1]);
   if (token.length !== TOKEN_LEN) return null;
-  return env.DB.prepare("SELECT id, handle, name, last_sync, show_dates FROM users WHERE token_hash = ?1").bind(await sha256(token)).first();
+  return env.DB.prepare("SELECT id, handle, name, last_sync, show_dates, profile FROM users WHERE token_hash = ?1").bind(await sha256(token)).first();
 }
 
 async function register(req, env, json) {
@@ -335,8 +373,15 @@ async function updateMe(req, me, env, json) {
     if (!validName(name)) return json({ error: "name" }, 400);
   }
   if (body.show_dates !== undefined) showDates = body.show_dates === true ? 1 : 0;
-  await env.DB.prepare("UPDATE users SET name = ?1, show_dates = ?2, updated = ?3 WHERE id = ?4").bind(name, showDates, nowIso(), me.id).run();
-  return json({ ok: true, name, show_dates: !!showDates });
+  let profile = parseProfile(me.profile);
+  if (body.profile !== undefined) {
+    const c = cleanProfile(body.profile, await storeIds(env));
+    if (c.error) return json({ error: c.error }, 400);
+    profile = c.profile;
+  }
+  await env.DB.prepare("UPDATE users SET name = ?1, show_dates = ?2, profile = ?3, updated = ?4 WHERE id = ?5")
+    .bind(name, showDates, JSON.stringify(profile), nowIso(), me.id).run();
+  return json({ ok: true, name, show_dates: !!showDates, profile });
 }
 
 async function removeMe(me, env, json) {
@@ -347,7 +392,7 @@ async function removeMe(me, env, json) {
 async function publicUser(url, env, json) {
   const handle = String(url.searchParams.get("h") || "").toLowerCase();
   if (!/^[a-z0-9_]{3,20}$/.test(handle)) return json({ error: "not-found" }, 404);
-  const row = await env.DB.prepare("SELECT handle, name, created, shops, bowls, log, show_dates FROM users WHERE handle = ?1 AND hidden = 0")
+  const row = await env.DB.prepare("SELECT handle, name, created, shops, bowls, log, show_dates, profile FROM users WHERE handle = ?1 AND hidden = 0")
     .bind(handle).first();
   if (!row) return json({ error: "not-found" }, 404);
   const ids = await storeIds(env);
@@ -365,12 +410,33 @@ async function publicUser(url, env, json) {
   // 公開するのは店・メニュー・コールと、年月か日付だけ（メモ・満足度は出さない）
   const recent = entries.slice(0, 50).map((e) => ({ store: e.store, when: when(e), items: e.items || null, menu: e.items ? "" : e.menu, call: e.call }));
   return json({ handle: row.handle, name: row.name, since: row.created.slice(0, 7), show_dates: !!row.show_dates,
-    shops: row.shops, bowls: row.bowls, stores: Object.values(stores), recent });
+    shops: row.shops, bowls: row.bowls, stores: Object.values(stores), recent, profile: parseProfile(row.profile) });
 }
 
 async function ranking(env, json) {
   const { results } = await env.DB.prepare(
-    "SELECT handle, name, shops, bowls FROM users WHERE hidden = 0 AND bowls > 0 ORDER BY shops DESC, bowls DESC, created ASC LIMIT 50").all();
+    "SELECT handle, name, shops, bowls, profile FROM users WHERE hidden = 0 AND bowls > 0 ORDER BY shops DESC, bowls DESC, created ASC LIMIT 50").all();
   const total = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE hidden = 0 AND bowls > 0").first();
-  return json({ users: results, total: total ? total.n : results.length });
+  const users = results.map(({ profile, ...u }) => {
+    const pr = parseProfile(profile);
+    return { ...u, icon: pr.icon, fav: pr.fav[0] || "" };
+  });
+  return json({ users, total: total ? total.n : users.length });
+}
+
+// みんなの最近の一杯: 最近同期した人から、それぞれ新しい記録を5件まで。出すのは公開ページと同じ項目だけ
+async function feed(env, json) {
+  const ids = await storeIds(env);
+  const { results } = await env.DB.prepare(
+    "SELECT handle, name, log, show_dates, profile FROM users WHERE hidden = 0 AND bowls > 0 ORDER BY last_sync DESC LIMIT 40").all();
+  const items = [];
+  for (const u of results) {
+    const icon = parseProfile(u.profile).icon;
+    for (const e of parseLog(u.log).entries.filter((x) => countable(x, ids)).sort(newestFirst).slice(0, 5)) {
+      items.push({ key: e.date + (e.created || ""), handle: u.handle, name: u.name, icon, store: e.store,
+        when: u.show_dates ? e.date : e.date.slice(0, 7), items: e.items || null, menu: e.items ? "" : e.menu, call: e.call });
+    }
+  }
+  items.sort((a, b) => b.key.localeCompare(a.key));
+  return json({ items: items.slice(0, 60).map(({ key, ...x }) => x) });
 }
