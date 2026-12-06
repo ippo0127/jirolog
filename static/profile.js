@@ -119,14 +119,23 @@
       t(`${whenText(u.since)}から公開`, `Public since ${whenText(u.since)}`),
     ].filter(Boolean).join(" · ");
 
+    // 今週（月曜から）・今月・今年・通算の杯数。数え方はランキングと同じ
+    const drawPeriods = (pc) => {
+      const n = (v) => (v === undefined || v === null ? "—" : Number(v) || 0);
+      page.querySelector("[data-user-periods]").innerHTML = [
+        [n(pc.week), t("今週 杯", "this week")], [n(pc.month), t("今月 杯", "this month")],
+        [n(pc.year), t("今年 杯", "this year")], [Number(u.bowls) || 0, t("通算 杯", "all time")],
+      ].map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
+    };
+    drawPeriods(u.periods || {});
+    if (!u.periods) periodsFromRanking(u.handle).then(drawPeriods);
+
     const visited = (u.stores || []).filter((x) => byId[x.id]);
     const counts = Object.fromEntries(visited.map((x) => [x.id, x.n]));
     const act = activeStores();
     const done = act.filter((s) => counts[s.id]).length;
     page.querySelector("[data-user-stats]").innerHTML = [
       [`${done}<small>/${act.length}</small>`, t("訪問 店", "shops visited")],
-      [`${act.length ? Math.floor((100 * done) / act.length) : 0}%`, t("制覇率", "complete")],
-      [Number(u.bowls) || 0, t("通算 杯", "bowls in total")],
     ].map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
     page.querySelector("[data-user-bar]").style.width = (act.length ? (100 * done) / act.length : 0) + "%";
 
@@ -146,6 +155,21 @@
     page.querySelector("[data-user-report]").href = `${root}report?` + new URLSearchParams({ page: `u/?h=${u.handle}`, kind: "profile" });
     status.hidden = true;
     page.querySelector("[data-user-body]").hidden = false;
+  }
+
+  // サーバーが期間ごとの杯数を返さない版のときは、ランキング（上位50人）から探す。
+  // 載っていなくて、全員が載っている期間なら 0、上位50人より下なら「—」
+  async function periodsFromRanking(handle) {
+    const out = {};
+    await Promise.all(["week", "month", "year"].map(async (period) => {
+      const r = await get(`/api/ranking?period=${period}`);
+      if (!r.ok) return;
+      const users = r.data.users || [];
+      const me = users.find((x) => x.handle === handle);
+      if (me) out[period] = me.bowls;
+      else if ((Number(r.data.total) || 0) <= users.length) out[period] = 0;
+    }));
+    return out;
   }
 
   // ---------------------------------------------------------------- ランキング

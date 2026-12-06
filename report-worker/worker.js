@@ -460,7 +460,7 @@ async function publicUser(url, env, json) {
   // 公開するのは店・メニュー・コールと、年月か日付だけ（メモ・満足度は出さない）
   const recent = entries.slice(0, 50).map((e) => ({ store: e.store, when: when(e), items: e.items || null, menu: e.items ? "" : e.menu, call: e.call }));
   return json({ handle: row.handle, name: row.name, since: row.created.slice(0, 7), show_dates: !!row.show_dates,
-    shops: row.shops, bowls: row.bowls, stores: Object.values(stores), recent, profile: parseProfile(row.profile) });
+    shops: row.shops, bowls: row.bowls, stores: Object.values(stores), recent, periods: nowPeriods(entries), profile: parseProfile(row.profile) });
 }
 
 async function ranking(url, env, json) {
@@ -802,4 +802,15 @@ async function moderate(env, type, b64) {
     } catch (_) { /* 次のモデルで */ }
   }
   return "unavailable";
+}
+// 公開ページに出す今週（月曜から）・今月・今年の杯数。ランキングと同じ数え方
+function nowPeriods(entries) {
+  const today = jstToday(), week = mondayOf(today);
+  const out = { week: 0, month: 0, year: 0 };
+  for (const e of entries) {
+    if (mondayOf(e.date) === week) out.week++;
+    if (e.date.slice(0, 7) === today.slice(0, 7)) out.month++;
+    if (e.date.slice(0, 4) === today.slice(0, 4)) out.year++;
+  }
+  return out;
 }

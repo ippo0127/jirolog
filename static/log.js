@@ -104,7 +104,6 @@
     document.querySelector("[data-stats]").innerHTML = [
       [entries.length, t("通算 杯", "bowls in total")],
       [`${done.length}<small>/${act.length}</small>`, t("訪問 店", "shops visited")],
-      [`${act.length ? Math.floor((100 * done.length) / act.length) : 0}%`, t("制覇率", "complete")],
     ].map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
     document.querySelector("[data-bar]").style.width = (act.length ? (100 * done.length) / act.length : 0) + "%";
 
@@ -123,10 +122,6 @@
       return `<li class="log-item"><span class="date">${dateLabel(e.date)}</span><span class="li-store">${name}</span>` +
         `<button data-del="${esc(e.id)}" aria-label="${t("この記録を消す", "Delete this entry")}">${t("消す", "Delete")}</button>${detail ? `<span class="li-detail">${detail}</span>` : ""}</li>`;
     }).join("") || `<li class="muted">${t("まだ記録がありません。上のフォームから記録しましょう。", "Nothing logged yet. Use the form above to add your first bowl.")}</li>`;
-
-    document.querySelector("[data-unvisited]").innerHTML = act.filter((s) => !counts[s.id]).map((s) =>
-      `<li><a class="chip chip-link" href="${root}stores/${esc(s.id)}">${esc(sname(s))}</a></li>`
-    ).join("") || `<li class="muted">${t("全店制覇！おめでとうございます。", "You have visited every shop. Congratulations!")}</li>`;
   }
 
   document.querySelector("[data-log-list]").addEventListener("click", (ev) => {

@@ -258,6 +258,9 @@ html[lang="en"] table.week tr.is-today th::after { content: "Today"; }
 .stat b { display: block; font-weight: 900; font-size: 1.6rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .stat b small { font-size: .55em; color: var(--muted); }
 .stat span { font-size: .8rem; color: var(--muted); }
+.stats-period { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0 24px; }
+.stats-period .stat { padding: 2px 8px; }
+@media (max-width: 560px) { .stats-period .stat b { font-size: 1.35rem; } }
 .pref-progress { margin-top: 12px; font-size: .9rem; }
 .pref-row { display: grid; grid-template-columns: 7em 1fr 4em; gap: 8px; align-items: center; margin: 4px 0; }
 .pref-row .bar { height: 8px; border-width: 1px; }
