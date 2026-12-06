@@ -130,12 +130,17 @@
     monthSel.hidden = !entries.length;
     const shown = monthSel.value === "recent" ? recent : entries.filter((e) => e.date.startsWith(monthSel.value));
     document.querySelector("[data-log-list]").innerHTML = shown.map((e) => {
+      // 押すと開く: 閉じているときは日付と店だけ。開くとメニュー・コール・満足度・メモと、店のページ・消す
       const s = byId[e.store];
-      const name = s ? `<a href="${root}stores/${esc(s.id)}">${esc(sname(s))}</a>${s.status === "closed" ? `<span class="small muted">${t("（閉店）", " (closed)")}</span>` : ""}` : esc(e.store);
-      const detail = [e.menu && (typeof e.price === "number" ? t(`${e.menu}（${yen(e.price)}）`, `${e.menu} (${yen(e.price)})`) : e.menu), e.call && `${t("コール", "Call")}: ${e.call}`,
-        e.rating && "★".repeat(e.rating), e.memo].filter(Boolean).map(esc).join(" · ");
-      return `<li class="log-item"><span class="date">${dateLabel(e.date)}</span><span class="li-store">${name}</span>` +
-        `<button data-del="${esc(e.id)}" aria-label="${t("この記録を消す", "Delete this entry")}">${t("消す", "Delete")}</button>${detail ? `<span class="li-detail">${detail}</span>` : ""}</li>`;
+      const name = s ? `${esc(sname(s))}${s.status === "closed" ? `<span class="small muted">${t("（閉店）", " (closed)")}</span>` : ""}` : esc(e.store);
+      const rows = [
+        [t("メニュー", "Order"), e.menu && (typeof e.price === "number" ? t(`${e.menu}（${yen(e.price)}）`, `${e.menu} (${yen(e.price)})`) : e.menu)],
+        [t("コール", "Call"), e.call], [t("満足度", "Rating"), e.rating && "★".repeat(e.rating)], [t("メモ", "Notes"), e.memo],
+      ].filter(([, v]) => v);
+      return `<li class="log-item log-fold"><details><summary><span class="date">${dateLabel(e.date)}</span><span class="li-store">${name}</span></summary>` +
+        (rows.length ? `<dl class="li-more">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : "") +
+        `<div class="actions">${s ? `<a class="btn btn-small" href="${root}stores/${esc(s.id)}">${t("店のページ", "Shop page")}</a>` : ""}` +
+        `<button class="btn btn-small btn-danger" type="button" data-del="${esc(e.id)}">${t("消す", "Delete")}</button></div></details></li>`;
     }).join("") || `<li class="muted">${entries.length ? t("この期間の記録はありません。", "Nothing in this period.")
       : t("まだ記録がありません。上のフォームから記録しましょう。", "Nothing logged yet. Use the form above to add your first bowl.")}</li>`;
   }

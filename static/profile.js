@@ -138,10 +138,14 @@
 
     // 記録一覧: 最初は最近の分（日付を公開している人は直近1か月、年月だけの人は先月と今月）。それより前は年月を選ぶ
     const listEl = page.querySelector("[data-user-recent]"), monthSel = page.querySelector("[data-user-month]");
+    // 押すと開く: 閉じているときは日付と店だけ。開くとメニュー・コールと店のページ
     const item = (x) => {
-      const detail = [menuText(x), callText(x.call) && `${t("コール", "Call")}: ${callText(x.call)}`].filter(Boolean).map(esc).join(" · ");
-      return `<li class="log-item"><span class="date">${esc(whenText(x.when))}</span><span class="li-store">${storeLink(byId[x.store])}</span>` +
-        `${detail ? `<span class="li-detail">${detail}</span>` : ""}</li>`;
+      const s = byId[x.store];
+      const rows = [[t("メニュー", "Order"), menuText(x)], [t("コール", "Call"), callText(x.call)]].filter(([, v]) => v);
+      return `<li class="log-item log-fold"><details><summary><span class="date">${esc(whenText(x.when))}</span><span class="li-store">${esc(sname(s))}` +
+        `${s.status === "closed" ? `<span class="small muted">${t("（閉店）", " (closed)")}</span>` : ""}</span></summary>` +
+        (rows.length ? `<dl class="li-more">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : "") +
+        `<div class="actions"><a class="btn btn-small" href="${root}stores/${esc(s.id)}">${t("店のページ", "Shop page")}</a></div></details></li>`;
     };
     const drawList = (list, empty) => { listEl.innerHTML = list.filter((x) => byId[x.store]).map(item).join("") || `<li class="muted">${empty}</li>`; };
     const latest = u.recent || []; // 新しい50件

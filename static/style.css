@@ -280,7 +280,17 @@ html[lang="en"] table.week tr.is-today th::after { content: "Today"; }
 .log-item { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
 .log-item .li-store { font-weight: 900; }
 .log-item .li-detail { grid-column: 2 / 4; font-size: .85rem; color: var(--muted); }
-.log-item button { font: inherit; font-size: .75rem; background: none; border: 1px solid var(--line-strong); border-radius: 3px; color: var(--muted); cursor: pointer; padding: 0 8px; }
+.log-item button:not(.btn) { font: inherit; font-size: .75rem; background: none; border: 1px solid var(--line-strong); border-radius: 3px; color: var(--muted); cursor: pointer; padding: 0 8px; }
+/* 押すと開く記録（マイログ・公開プロフィールの記録一覧） */
+.log-fold { display: block; padding: 0; }
+.log-fold > details > summary { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: baseline; padding: 10px 0; cursor: pointer; list-style: none; }
+.log-fold > details > summary::-webkit-details-marker { display: none; }
+.log-fold > details > summary::after { content: "▸"; color: var(--muted); }
+.log-fold > details[open] > summary::after { content: "▾"; }
+.li-more { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0 0 10px; font-size: .88rem; }
+.li-more dt { color: var(--muted); }
+.li-more dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.log-fold .actions { margin: 0 0 12px; }
 
 /* map */
 .map-tools { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 10px; }
