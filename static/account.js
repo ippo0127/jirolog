@@ -149,9 +149,15 @@
   const settingsClose = document.querySelector("[data-settings-close]");
   if (settingsClose) settingsClose.addEventListener("click", () => openSettings(false));
 
+  function tidyBox() {
+    const notice = [...box.querySelectorAll(".token-box")].some((b) => !b.hidden);
+    box.hidden = !!account && !notice;
+  }
+
   function render(newToken) {
     const on = !!account;
     drawSettings();
+    tidyBox();
     $("[data-profile-off]").hidden = on;
     $("[data-profile-on]").hidden = !on;
     drawMe();
@@ -173,6 +179,7 @@
       $("[data-token-new]").hidden = false;
       $("[data-token-new-value]").textContent = newToken;
     }
+    tidyBox();
   }
 
   // ---- 合言葉を控える（ブラウザのパスワード管理・自分に送る）。サーバーには合言葉そのものを置かない
@@ -453,7 +460,7 @@
   $("[data-token-show]").addEventListener("click", () => { $("[data-token]").hidden = !$("[data-token]").hidden; });
   $("[data-token-copy]").addEventListener("click", (ev) => copy(account.token, ev.currentTarget));
   $("[data-token-copy2]").addEventListener("click", (ev) => copy(account.token, ev.currentTarget));
-  $("[data-token-done]").addEventListener("click", () => { $("[data-token-new]").hidden = true; });
+  $("[data-token-done]").addEventListener("click", () => { $("[data-token-new]").hidden = true; tidyBox(); });
   $("[data-profile-copy]").addEventListener("click", (ev) => copy(pageUrl(account.handle), ev.currentTarget));
   $("[data-unlink]").addEventListener("click", () => {
     if (!confirm(t("この端末とのつながりを外します。公開ページとサーバーの記録はそのまま残り、合言葉でまたつなげます。このブラウザの記録も残ります。よろしいですか？",
@@ -510,6 +517,7 @@
     try { later = localStorage.getItem(PK_DISMISS) === (account && account.handle); } catch (_) { /* 読めない環境 */ }
     offer.hidden = !(usable && pkSupported && passkeys.length === 0 && !later);
     document.querySelectorAll("[data-pk-create]").forEach((b) => { b.hidden = !pkSupported; });
+    tidyBox();
     if (!usable) return;
     const list = $("[data-pk-list]");
     list.innerHTML = passkeys.length
@@ -561,6 +569,7 @@
   if (later) later.addEventListener("click", () => {
     try { localStorage.setItem(PK_DISMISS, account ? account.handle : ""); } catch (_) { /* 保存できない環境 */ }
     $("[data-pk-offer]").hidden = true;
+    tidyBox();
   });
   const pkList = $("[data-pk-list]");
   if (pkList) pkList.addEventListener("click", async (ev) => {

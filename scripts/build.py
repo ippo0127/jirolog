@@ -2184,11 +2184,7 @@ def profile_section(p, a):
       <p class="small">{L('指紋・顔・画面ロックで、ほかの端末からもログインできます。', 'Sign in on other devices with your fingerprint, face or screen lock.')}</p>
       <div class="actions"><button class="btn btn-small btn-primary" type="button" data-pk-create>{L('この端末でパスキーを作る', 'Create a passkey on this device')}</button><button class="btn btn-small" type="button" data-pk-later>{L('あとで', 'Later')}</button><span class="small muted" data-pk-msg></span></div>
     </div>
-    <p class="small muted"><a data-profile-link href="#" hidden></a><span data-sync-status></span></p>
-    <div class="actions">
-      <button class="btn btn-small" type="button" data-profile-copy>{L('リンクをコピー', 'Copy link')}</button>
-      <a class="btn btn-small" data-profile-x href="#" target="_blank" rel="noopener">{L('X でシェア', 'Share on X')}</a>
-    </div>
+    <a data-profile-link href="#" hidden></a>
   </div>
 </section>"""
 
@@ -2268,7 +2264,8 @@ def page_log(site, stores, ctx):
 </div>
 <div class="u-head" data-me-head hidden>
   <a data-me-photo-link href="#"><img class="u-photo u-photo-lg" data-me-photo src="{pg.a}{asset('assets/avatar.svg')}" alt="" width="64" height="64"></a>
-  <div><p class="u-name" data-me-name></p><p class="u-handle"><a data-me-handle href="#"></a></p></div>
+  <div><p class="u-name" data-me-name></p><p class="u-handle"><a data-me-handle href="#"></a></p>
+    <p class="u-meta small"><span data-sync-status></span><button class="text-btn" type="button" data-profile-copy>{L('リンクをコピー', 'Copy link')}</button><a data-profile-x href="#" target="_blank" rel="noopener">{L('X でシェア', 'Share on X')}</a></p></div>
 </div>
 
 <section class="settings-panel" id="settings" data-settings hidden>
