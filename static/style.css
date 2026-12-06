@@ -291,6 +291,14 @@ html[lang="en"] table.week tr.is-today th::after { content: "Today"; }
 .li-more dt { color: var(--muted); }
 .li-more dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .log-fold .actions { margin: 0 0 12px; }
+/* 記録の写真 */
+.li-photo { display: block; width: 100%; max-width: 480px; height: auto; border-radius: 3px; margin: 0 0 10px; background: var(--surface-2); }
+.li-tag { display: inline-block; margin-left: 6px; padding: 0 5px; border: 1px solid var(--line-strong); border-radius: 2px; font-size: .68rem; font-weight: 400; color: var(--muted); vertical-align: .1em; }
+.log-item .li-pic { grid-column: 2 / 4; font-size: .85rem; }
+.log-item .li-pic > summary { cursor: pointer; color: var(--muted); }
+.log-item .li-pic .li-photo { margin-top: 6px; }
+.photo-field .actions { align-items: center; }
+.photo-preview { width: 64px; height: 64px; object-fit: cover; border-radius: 3px; border: 1px solid var(--line); }
 
 /* map */
 .map-tools { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 10px; }

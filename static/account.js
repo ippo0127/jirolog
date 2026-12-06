@@ -41,6 +41,9 @@
     "photo-check": t("いまは写真を確かめられません。時間をおいてもう一度試してください", "We cannot check photos right now. Please try again later"),
     x: t("X の ID は英数字と _ の15文字までです", "The X handle can be up to 15 letters, digits or _"),
     busy: t("混み合っています。時間をおいて試してください", "Too busy right now. Please try again later"),
+    "photo-day": t("写真は1日30枚までです。明日また付けてください", "Up to 30 photos a day. Please try again tomorrow"),
+    "photo-full": t("いまは写真の置き場がいっぱいで付けられません", "Photo storage is full right now"),
+    "no-entry": t("記録をまだ送れていません。少し待ってからもう一度試してください", "The entry has not been synced yet. Please try again shortly"),
     network: t("通信できませんでした。電波のよいところで試してください", "Could not connect. Please try again with a better connection"),
   };
   const pageUrl = (h) => new URL(`${root}u/?h=${encodeURIComponent(h)}`, location.href).href;
@@ -159,6 +162,7 @@
 
   function render(newToken) {
     const on = !!account;
+    if (window.JLLog) window.JLLog.draw(); // 記録の「写真を付ける」は公開している人だけ
     drawSettings();
     tidyBox();
     $("[data-profile-off]").hidden = on;
@@ -653,7 +657,63 @@
   }
   drawHub();
 
+  // ---- 記録の写真（公開している人だけ。端末で長い辺 800px ほどに縮め、位置情報などは落としてから送る）
+  async function shrinkPhoto(file) {
+    const src = await decodeImage(file);
+    const w0 = src.width || src.naturalWidth, h0 = src.height || src.naturalHeight;
+    for (const side of [800, 640]) {
+      const k = Math.min(1, side / Math.max(w0, h0));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(w0 * k)); c.height = Math.max(1, Math.round(h0 * k));
+      c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+      for (const q of [0.8, 0.7, 0.6, 0.5]) {
+        const b = await new Promise((res) => c.toBlob(res, "image/jpeg", q));
+        if (b && b.size <= 120000) return b;
+      }
+    }
+    throw new Error("too-large");
+  }
+  function patchEntry(id, change) {
+    const data = log.load();
+    const e = data.entries.find((x) => x.id === id);
+    if (!e) return;
+    Object.assign(e, change);
+    log.save(data);
+    if (window.JLLog) window.JLLog.draw();
+    schedule();
+  }
+  async function setPhoto(id, file) {
+    if (!account) return { error: "auth" };
+    let blob;
+    try { blob = await shrinkPhoto(file); } catch (e) { return { error: e && e.message === "too-large" ? "too-large" : "image" }; }
+    let r;
+    for (let i = 0; i < 3; i++) { // 記録を先にサーバーへ送る（送ったばかりなら少し待つ）
+      await sync();
+      try {
+        const res = await fetch(`${API}/api/me/photo?e=${encodeURIComponent(id)}`, { method: "PUT",
+          headers: { "Content-Type": "image/jpeg", Authorization: "Bearer " + account.token }, body: blob });
+        let data = {};
+        try { data = await res.json(); } catch (_) { /* 中身なし */ }
+        r = { ok: res.ok, status: res.status, data };
+      } catch (_) { r = { ok: false, status: 0, data: { error: "network" } }; }
+      if (!(r.status === 404 && r.data.error === "no-entry")) break;
+      await new Promise((res) => setTimeout(res, 3500));
+    }
+    if (!r.ok) return { error: r.status === 404 && r.data.error !== "no-entry" ? "soon" : r.data.error || "network" };
+    patchEntry(id, { photo: r.data.key });
+    return { ok: true };
+  }
+  async function dropPhoto(id) {
+    if (!account) return { error: "auth" };
+    const r = await call(`/api/me/photo?e=${encodeURIComponent(id)}`, { method: "DELETE", token: account.token });
+    if (!r.ok) return { error: r.data.error || "network" };
+    patchEntry(id, { photo: "" });
+    return { ok: true };
+  }
+
   window.JLAccount = {
+    photo: { set: setPhoto, drop: dropPhoto, url: (key) => `${API}/api/photo?k=${encodeURIComponent(key)}`,
+      msg: (err) => (err === "soon" ? t("写真はまもなく付けられるようになります", "Photos are coming soon") : ERR[err] || ERR.network) },
     changed: () => schedule(),
     active: () => !!account,
     backup: () => (account ? { handle: account.handle, token: account.token } : null),

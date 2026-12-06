@@ -126,6 +126,12 @@
   const activeStores = () => J.stores.filter((s) => s.status === "open" || s.status === "temporarily_closed");
   const byId = Object.fromEntries(J.stores.map((s) => [s.id, s]));
 
+  // 押すと開く欄の写真は、開いたときに読む（閉じたままの写真で通信しない）
+  document.addEventListener("toggle", (ev) => {
+    const d = ev.target;
+    if (d && d.open && d.querySelectorAll) d.querySelectorAll("img[data-src]").forEach((img) => { img.src = img.dataset.src; img.removeAttribute("data-src"); });
+  }, true);
+
   // 今週（月曜から）・今月・今年の杯数。ランキングと同じ数え方
   const mondayOf = (d) => { const x = new Date(d + "T00:00:00Z"); return iso(new Date(x.getTime() - ((x.getUTCDay() + 6) % 7) * 864e5)); };
   function nowPeriods(entries) {

@@ -6,6 +6,27 @@
   const { J, EN, t, esc, log, byId, activeStores, stampHTML, nowPeriods, periodsHTML, root, WD, sname, sarea } = window.JL;
   const F = form.elements;
   const msg = document.querySelector("[data-log-msg]");
+  const API = document.body.dataset.api;
+  const acct = () => (window.JLAccount && window.JLAccount.active() ? window.JLAccount : null);
+
+  // 記録のフォームの写真（公開している人だけ。記録してから送る）
+  const photoIn = document.querySelector("[data-photo-file]"), photoPrev = document.querySelector("[data-photo-preview]");
+  const photoClear = document.querySelector("[data-photo-clear]");
+  let pendingPhoto = null;
+  function clearPhoto() {
+    pendingPhoto = null;
+    if (photoPrev.src) URL.revokeObjectURL(photoPrev.src);
+    photoPrev.removeAttribute("src"); photoPrev.hidden = true; photoClear.hidden = true;
+  }
+  photoIn.addEventListener("change", () => {
+    const f = photoIn.files && photoIn.files[0];
+    photoIn.value = "";
+    if (!f) return;
+    clearPhoto();
+    pendingPhoto = f;
+    photoPrev.src = URL.createObjectURL(f); photoPrev.hidden = false; photoClear.hidden = false;
+  });
+  photoClear.addEventListener("click", clearPhoto);
 
   // 店の選択肢（エリアごと）。閉店した店は新しく記録しない（過去の記録は残る）
   const groups = {};
@@ -71,15 +92,16 @@
     return EN ? `${w} ${d}` : `${d.replace(/-/g, "/")}(${w})`;
   };
 
-  form.addEventListener("submit", (ev) => {
+  form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     if (!F.store.value || !F.date.value) return;
     const data = log.load();
     const { main, adds, total } = picked();
     const menu = main ? [mname(main), ...adds.map(mname)].join(" + ")
       : [F.menu.value.trim(), ...adds.map(mname)].filter(Boolean).join(" + ");
+    const id = uid();
     data.entries.push({
-      id: uid(), store: F.store.value, date: F.date.value,
+      id, store: F.store.value, date: F.date.value,
       menu, items: main ? [main.n, ...adds.map((m) => m.n)] : null, price: total,
       call: F.call.value.trim(), rating: F.rating.value ? Number(F.rating.value) : null,
       memo: F.memo.value.trim(), created: new Date().toISOString(),
@@ -88,7 +110,8 @@
       msg.textContent = t("保存できませんでした（プライベートモードでは保存できないことがあります）", "Could not save (private browsing may block storage)");
       return;
     }
-    msg.textContent = t(`${sname(byId[F.store.value])} を記録しました`, `Saved: ${sname(byId[F.store.value])}`);
+    const saved = t(`${sname(byId[F.store.value])} を記録しました`, `Saved: ${sname(byId[F.store.value])}`);
+    msg.textContent = saved;
     F.menu.value = F.call.value = F.memo.value = ""; F.rating.value = "";
     addonList.querySelectorAll("input").forEach((c) => { c.checked = false; });
     syncMenu();
@@ -96,6 +119,13 @@
     draw();
     window.JL.render();
     changed();
+    const file = pendingPhoto, a = acct();
+    clearPhoto();
+    if (file && a) {
+      msg.textContent = saved + t("。写真を確かめています…", ". Checking the photo…");
+      const r = await a.photo.set(id, file);
+      msg.textContent = r.ok ? saved + t("（写真つき）", " (with photo)") : saved + t("。写真は付けられませんでした: ", ". The photo was not added: ") + a.photo.msg(r.error);
+    }
   });
 
   // 記録一覧: 最初は直近1か月。それより前は年月を選ぶ（その月の分だけ出す）
@@ -129,7 +159,9 @@
     monthSel.value = keep && (keep === "recent" || months[keep]) ? keep : (recent.length || !entries.length ? "recent" : Object.keys(months)[0]);
     monthSel.hidden = !entries.length;
     const shown = monthSel.value === "recent" ? recent : entries.filter((e) => e.date.startsWith(monthSel.value));
-    document.querySelector("[data-log-list]").innerHTML = shown.map((e) => {
+    const listEl = document.querySelector("[data-log-list]");
+    const openIds = new Set([...listEl.querySelectorAll("details[open][data-id]")].map((d) => d.dataset.id));
+    listEl.innerHTML = shown.map((e) => {
       // 押すと開く: 閉じているときは日付と店だけ。開くとメニュー・コール・満足度・メモと、店のページ・消す
       const s = byId[e.store];
       const name = s ? `${esc(sname(s))}${s.status === "closed" ? `<span class="small muted">${t("（閉店）", " (closed)")}</span>` : ""}` : esc(e.store);
@@ -137,14 +169,46 @@
         [t("メニュー", "Order"), e.menu && (typeof e.price === "number" ? t(`${e.menu}（${yen(e.price)}）`, `${e.menu} (${yen(e.price)})`) : e.menu)],
         [t("コール", "Call"), e.call], [t("満足度", "Rating"), e.rating && "★".repeat(e.rating)], [t("メモ", "Notes"), e.memo],
       ].filter(([, v]) => v);
-      return `<li class="log-item log-fold"><details><summary><span class="date">${dateLabel(e.date)}</span><span class="li-store">${name}</span></summary>` +
+      const id = esc(e.id), a = acct();
+      // 写真は開いたときに読む（data-src）
+      const pic = e.photo ? `<img class="li-photo" data-src="${API}/api/photo?k=${esc(e.photo)}" alt="${t("写真", "Photo")}">` : "";
+      const picBtn = !a ? "" : e.photo ? `<button class="btn btn-small" type="button" data-photo-rm="${id}">${t("写真を外す", "Remove photo")}</button>`
+        : `<label class="btn btn-small">${t("写真を付ける", "Add photo")}<input type="file" accept="image/*" data-photo-add="${id}" hidden></label>`;
+      return `<li class="log-item log-fold"><details data-id="${id}"><summary><span class="date">${dateLabel(e.date)}</span>` +
+        `<span class="li-store">${name}${e.photo ? `<span class="li-tag">${t("写真", "Photo")}</span>` : ""}</span></summary>` + pic +
         (rows.length ? `<dl class="li-more">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : "") +
-        `<div class="actions">${s ? `<a class="btn btn-small" href="${root}stores/${esc(s.id)}">${t("店のページ", "Shop page")}</a>` : ""}` +
-        `<button class="btn btn-small btn-danger" type="button" data-del="${esc(e.id)}">${t("消す", "Delete")}</button></div></details></li>`;
+        `<div class="actions">${s ? `<a class="btn btn-small" href="${root}stores/${esc(s.id)}">${t("店のページ", "Shop page")}</a>` : ""}${picBtn}` +
+        `<button class="btn btn-small btn-danger" type="button" data-del="${id}">${t("消す", "Delete")}</button><span class="small muted" data-photo-msg="${id}"></span></div></details></li>`;
     }).join("") || `<li class="muted">${entries.length ? t("この期間の記録はありません。", "Nothing in this period.")
       : t("まだ記録がありません。上のフォームから記録しましょう。", "Nothing logged yet. Use the form above to add your first bowl.")}</li>`;
+    for (const d of listEl.querySelectorAll("details[data-id]")) if (openIds.has(d.dataset.id)) d.open = true;
+    // フォームの写真の欄: 公開している人は「写真を付ける」、そうでなければ案内
+    const on = !!acct();
+    document.querySelector("[data-photo-on]").hidden = !on;
+    document.querySelector("[data-photo-off]").hidden = on;
+    if (!on && pendingPhoto) clearPhoto();
   }
 
+  const listBox = document.querySelector("[data-log-list]");
+  const photoNote = (id, text) => { const m = listBox.querySelector(`[data-photo-msg="${CSS.escape(id)}"]`); if (m) m.textContent = text; };
+  listBox.addEventListener("change", async (ev) => {
+    const inp = ev.target.closest("[data-photo-add]");
+    const a = acct();
+    if (!inp || !a) return;
+    const f = inp.files && inp.files[0], id = inp.dataset.photoAdd;
+    inp.value = "";
+    if (!f) return;
+    photoNote(id, t("写真を確かめています…", "Checking the photo…"));
+    const r = await a.photo.set(id, f);
+    if (!r.ok) photoNote(id, a.photo.msg(r.error));
+  });
+  listBox.addEventListener("click", async (ev) => {
+    const b = ev.target.closest("[data-photo-rm]");
+    const a = acct();
+    if (!b || !a || !confirm(t("この記録の写真を外しますか？", "Remove the photo from this entry?"))) return;
+    const r = await a.photo.drop(b.dataset.photoRm);
+    if (!r.ok) photoNote(b.dataset.photoRm, a.photo.msg(r.error));
+  });
   document.querySelector("[data-log-list]").addEventListener("click", (ev) => {
     const btn = ev.target.closest("[data-del]");
     if (!btn) return;

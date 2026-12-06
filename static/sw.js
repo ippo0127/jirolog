@@ -12,7 +12,8 @@ const ASSETS = `jl-assets-${VERSION}`;
 const DATA = `jl-data-${VERSION}`;
 const TILES = `jl-tiles-${VERSION}`;
 const FONTS = `jl-fonts-${VERSION}`;
-const KEEP = [PAGES, ASSETS, DATA, TILES, FONTS];
+const PHOTOS = `jl-photos-${VERSION}`;
+const KEEP = [PAGES, ASSETS, DATA, TILES, FONTS, PHOTOS];
 const API_HOST = "jirolog-report.jirolog.workers.dev";
 const TILE_MAX = 500;
 const FONT_MAX = 150; // 書体は細かいファイルに分かれているので、数を決めておく
@@ -146,6 +147,7 @@ self.addEventListener("fetch", (event) => {
   if (url.hostname === API_HOST) {
     if (req.headers.has("authorization")) return; // 本人だけの情報は保存しない
     if (url.pathname === "/api/avatar") return event.respondWith(cacheFirst(req, DATA, 300));
+    if (url.pathname === "/api/photo") return event.respondWith(cacheFirst(req, PHOTOS, 200)); // 記録の写真（key ごとに中身は変わらない）
     if (/^\/api\/(ranking|feed|user)$/.test(url.pathname)) return event.respondWith(networkFirst(req, DATA));
     return;
   }

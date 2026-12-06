@@ -2347,6 +2347,13 @@ def page_log(site, stores, ctx):
     <label>{L('コール', 'Call (toppings)')}<input type="text" name="call" placeholder="{L('ヤサイニンニクアブラ', 'yasai ninniku abura')}"></label>
     <label>{L('満足度', 'Rating')}<select name="rating"><option value="">—</option><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></label>
     <label class="full">{L('メモ', 'Notes')}<textarea name="memo" rows="2" placeholder="{L('乳化具合、豚、並び時間など', 'Soup, pork, how long you queued…')}"></textarea></label>
+    <div class="full photo-field">
+      <div data-photo-on hidden>
+        <div class="actions"><label class="btn btn-small">{L('写真を付ける', 'Add a photo')}<input type="file" accept="image/*" data-photo-file hidden></label><img class="photo-preview" data-photo-preview alt="" hidden><button class="text-btn" type="button" data-photo-clear hidden>{L('外す', 'Remove')}</button></div>
+        <p class="small muted">{L('写真は公開ページと「みんなの最近の一杯」に出ます。', 'Photos appear on your public page and in recent bowls.')}</p>
+      </div>
+      <p class="small muted" data-photo-off>{L('写真は<a href="#profile">登録</a>すると付けられます。', 'Sign up to add photos (<a href="#profile">Sign up / Log in</a>).')}</p>
+    </div>
     <div class="full actions"><button class="btn btn-primary" type="submit">{L('記録する', 'Save')}</button><span class="small muted" data-log-msg></span></div>
   </form>
 </details>

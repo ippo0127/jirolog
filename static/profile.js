@@ -71,6 +71,8 @@
     const wd = WD[new Date(`${w}T00:00:00Z`).getUTCDay()];
     return EN ? `${wd} ${w}` : `${y}/${m}/${d}(${wd})`;
   }
+  // 記録の写真（開いたときに読む）
+  const photoImg = (key) => (/^[a-z0-9]{20}$/.test(key || "") ? `<img class="li-photo" data-src="${API}/api/photo?k=${key}" alt="${t("写真", "Photo")}">` : "");
   const storeLink = (s) => `<a href="${root}stores/${esc(s.id)}">${esc(sname(s))}</a>${s.status === "closed" ? `<span class="small muted">${t("（閉店）", " (closed)")}</span>` : ""}`;
 
   // ---------------------------------------------------------------- 公開プロフィール
@@ -143,8 +145,8 @@
       const s = byId[x.store];
       const rows = [[t("メニュー", "Order"), menuText(x)], [t("コール", "Call"), callText(x.call)]].filter(([, v]) => v);
       return `<li class="log-item log-fold"><details><summary><span class="date">${esc(whenText(x.when))}</span><span class="li-store">${esc(sname(s))}` +
-        `${s.status === "closed" ? `<span class="small muted">${t("（閉店）", " (closed)")}</span>` : ""}</span></summary>` +
-        (rows.length ? `<dl class="li-more">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : "") +
+        `${s.status === "closed" ? `<span class="small muted">${t("（閉店）", " (closed)")}</span>` : ""}${x.photo ? `<span class="li-tag">${t("写真", "Photo")}</span>` : ""}</span></summary>` +
+        photoImg(x.photo) + (rows.length ? `<dl class="li-more">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : "") +
         `<div class="actions"><a class="btn btn-small" href="${root}stores/${esc(s.id)}">${t("店のページ", "Shop page")}</a></div></details></li>`;
     };
     const drawList = (list, empty) => { listEl.innerHTML = list.filter((x) => byId[x.store]).map(item).join("") || `<li class="muted">${empty}</li>`; };
@@ -264,7 +266,8 @@
       const f = face(x.handle, x.icon, x.av);
       const who = `${f ? f + " " : ""}<a href="${root}u/?h=${esc(x.handle)}">${esc(x.name)}</a>`;
       return `<li class="log-item"><span class="date">${esc(whenText(x.when))}</span><span class="li-store">${who} ${t("が", "at")} ${storeLink(byId[x.store])}</span>` +
-        `${detail ? `<span class="li-detail">${detail}</span>` : ""}</li>`;
+        `${detail ? `<span class="li-detail">${detail}</span>` : ""}` +
+        `${photoImg(x.photo) ? `<details class="li-pic"><summary>${t("写真", "Photo")}</summary>${photoImg(x.photo)}</details>` : ""}</li>`;
     }).join("") || `<li class="muted">${t("まだ記録がありません。", "Nothing yet.")}</li>`;
   }
 

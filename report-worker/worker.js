@@ -16,7 +16,11 @@
 //                            置く前に Workers AI で不適切な写真でないか確かめる（だめなら photo-ng、確かめられなければ photo-check で断る）
 //     DELETE /api/me/avatar  写真を外す
 //     GET    /api/avatar?h=  写真を返す（<img> から読むので Origin は見ない。隠した人の写真は返さない）
-//     DELETE /api/me         公開をやめる（サーバーから全部消す。パスキー・ログイン鍵も）
+//     PUT    /api/me/photo?e=  記録に写真を付ける（本文は画像そのもの。160KB まで。端末で縮めてから送る。記録が先にサーバーにあること）
+//                            アイコンと同じく Workers AI で確かめる。1人1日30枚まで。返す key で読む（記録の id は出さない）
+//     DELETE /api/me/photo?e=  記録の写真を外す（記録を消したときも、同期のときに消える）
+//     GET    /api/photo?k=   記録の写真を返す（<img> から読むので Origin は見ない。隠した人の写真は返さない）
+//     DELETE /api/me         公開をやめる（サーバーから全部消す。パスキー・ログイン鍵・写真も）
 //   パスキー（指紋・顔・画面ロックでログイン。サーバーに置くのは公開鍵と鍵の番号だけ）
 //     POST   /api/me/passkey/options  作るための問題（challenge）を出す（要ログイン）
 //     POST   /api/me/passkey          {challenge, id, clientDataJSON, authenticatorData, publicKey, alg, label} 登録する
@@ -30,6 +34,8 @@
 //   GITHUB_TOKEN     その1リポジトリの Issues: Read and write だけを許可した fine-grained token（Secret として登録）
 //   ALLOWED_ORIGINS  例: https://jirolog.com,https://jirolog.pages.dev  （カンマ区切りで複数可。最初のものをサイトの URL として使う）
 //   DB               D1 データベースのバインディング（来訪数と公開プロフィール。表は自動で作る）
+//   PHOTOS           記録の写真を置く D1 データベースのバインディング（無料枠は1つ 500MB。いっぱいになっても DB には響かない）。
+//                    ないときは DB に置く
 //   AI               Workers AI のバインディング（写真の確認に使う。無料枠の中で動く。ないと写真は受け付けない）
 //
 // 運営の操作（D1 の Console で実行）
@@ -39,6 +45,7 @@
 //   写真だけ消す:         DELETE FROM avatars WHERE user_id = (SELECT id FROM users WHERE handle = 'xxx');
 //                         UPDATE users SET profile = json_set(profile, '$.av', 0) WHERE handle = 'xxx';
 //                         （パスキーとログイン鍵も: DELETE FROM passkeys WHERE user_id = N; DELETE FROM sessions WHERE user_id = N;）
+//   記録の写真を消す（PHOTOS の Console）: DELETE FROM photos WHERE key = 'xxx';  （その人の全部: WHERE user_id = N）
 
 const KINDS = {
   typo: "誤植・表記の誤り", hours: "営業時間・定休日", menu: "メニュー・価格", status: "閉店・移転・休業・再開",
@@ -63,6 +70,7 @@ export default {
 
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     if (url.pathname === "/api/avatar" && req.method === "GET") return avatar(url, env);
+    if (url.pathname === "/api/photo" && req.method === "GET") return photo(url, env);
     if (!allowed.includes(origin)) return json({ error: "origin" }, 403);
     if (url.pathname.startsWith("/api/")) {
       try {
@@ -190,6 +198,12 @@ async function ensureSchema(env) {
     // 写真のアイコン（base64。1人1枚）
     env.DB.prepare("CREATE TABLE IF NOT EXISTS avatars (user_id INTEGER PRIMARY KEY, type TEXT NOT NULL, data TEXT NOT NULL, updated TEXT NOT NULL)"),
   ]);
+  // 記録の写真（base64。1件に1枚。key は読み出し用の乱数）
+  await pdb(env).batch([
+    pdb(env).prepare(`CREATE TABLE IF NOT EXISTS photos (key TEXT PRIMARY KEY, user_id INTEGER NOT NULL, entry TEXT NOT NULL,
+      type TEXT NOT NULL, data TEXT NOT NULL, created INTEGER NOT NULL, UNIQUE (user_id, entry))`),
+    pdb(env).prepare("CREATE INDEX IF NOT EXISTS photos_user ON photos (user_id, created)"),
+  ]);
   schemaReady = true;
 }
 
@@ -203,7 +217,7 @@ async function api(req, env, url, json) {
   if (path === "/api/feed" && method === "GET") return feed(env, json);
   if (path === "/api/passkey/options" && method === "POST") return passkeyLoginOptions(req, env, json);
   if (path === "/api/passkey/login" && method === "POST") return passkeyLogin(req, env, json);
-  if (path === "/api/me" || path === "/api/me/log" || path === "/api/me/avatar" || path.startsWith("/api/me/passkey")) {
+  if (path === "/api/me" || path === "/api/me/log" || path === "/api/me/avatar" || path === "/api/me/photo" || path.startsWith("/api/me/passkey")) {
     const me = await auth(req, env);
     if (!me) return json({ error: "auth" }, 401);
     if (path === "/api/me/log" && method === "GET") return getLog(me, env, json);
@@ -215,6 +229,8 @@ async function api(req, env, url, json) {
     if (path === "/api/me/passkey" && method === "DELETE") return removePasskey(url, me, env, json);
     if (path === "/api/me/avatar" && method === "PUT") return putAvatar(req, me, env, json);
     if (path === "/api/me/avatar" && method === "DELETE") return removeAvatar(me, env, json);
+    if (path === "/api/me/photo" && method === "PUT") return putPhoto(req, url, me, env, json);
+    if (path === "/api/me/photo" && method === "DELETE") return removePhoto(url, me, env, json);
     if (path === "/api/me" && method === "PATCH") return updateMe(req, me, env, json);
     if (path === "/api/me" && method === "DELETE") return removeMe(me, env, json);
   }
@@ -336,6 +352,7 @@ function cleanEntry(e) {
     rating: Number.isInteger(e.rating) && e.rating >= 1 && e.rating <= 5 ? e.rating : null,
     memo: str(e.memo, 500),
     created: str(e.created, 40),
+    photo: typeof e.photo === "string" && /^[a-z0-9]{20}$/.test(e.photo) ? e.photo : "",
   };
 }
 
@@ -398,7 +415,11 @@ async function putLog(req, me, env, json) {
     const res = await env.DB.prepare(
       "UPDATE users SET log = ?1, shops = ?2, bowls = ?3, updated = ?4, last_sync = ?5, rev = rev + 1, periods = ?8 WHERE id = ?6 AND rev = ?7")
       .bind(JSON.stringify({ entries, deleted }), shops, counted.length, nowIso(), Date.now(), me.id, row.rev, JSON.stringify(periodCounts(counted))).run();
-    if (res.meta && res.meta.changes) return json({ ok: true, count: entries.length, shops, entries, deleted });
+    if (res.meta && res.meta.changes) {
+      if (gone.length) await pdb(env).prepare("DELETE FROM photos WHERE user_id = ?1 AND entry IN (SELECT value FROM json_each(?2))")
+        .bind(me.id, JSON.stringify(gone)).run();
+      return json({ ok: true, count: entries.length, shops, entries, deleted });
+    }
   }
   return json({ error: "busy" }, 503);
 }
@@ -430,6 +451,7 @@ async function updateMe(req, me, env, json) {
 }
 
 async function removeMe(me, env, json) {
+  await pdb(env).prepare("DELETE FROM photos WHERE user_id = ?1").bind(me.id).run();
   await env.DB.batch([
     env.DB.prepare("DELETE FROM passkeys WHERE user_id = ?1").bind(me.id),
     env.DB.prepare("DELETE FROM sessions WHERE user_id = ?1").bind(me.id),
@@ -442,7 +464,7 @@ async function removeMe(me, env, json) {
 async function publicUser(url, env, json) {
   const handle = String(url.searchParams.get("h") || "").toLowerCase();
   if (!/^[a-z0-9_]{3,20}$/.test(handle)) return json({ error: "not-found" }, 404);
-  const row = await env.DB.prepare("SELECT handle, name, created, shops, bowls, log, show_dates, profile FROM users WHERE handle = ?1 AND hidden = 0")
+  const row = await env.DB.prepare("SELECT id, handle, name, created, shops, bowls, log, show_dates, profile FROM users WHERE handle = ?1 AND hidden = 0")
     .bind(handle).first();
   if (!row) return json({ error: "not-found" }, 404);
   const ids = await storeIds(env);
@@ -463,7 +485,9 @@ async function publicUser(url, env, json) {
   const m = String(url.searchParams.get("m") || "");
   const picked = /^\d{4}-\d{2}$/.test(m) ? entries.filter((e) => e.date.startsWith(m)).slice(0, 300) : entries.slice(0, 50);
   // 公開するのは店・メニュー・コールと、年月か日付だけ（メモ・満足度は出さない）
-  const recent = picked.map((e) => ({ store: e.store, when: when(e), items: e.items || null, menu: e.items ? "" : e.menu, call: e.call }));
+  const pics = await photoKeys(env, [row.id]);
+  const recent = picked.map((e) => ({ store: e.store, when: when(e), items: e.items || null, menu: e.items ? "" : e.menu, call: e.call,
+    photo: pics[row.id + ":" + e.id] || "" }));
   return json({ handle: row.handle, name: row.name, since: row.created.slice(0, 7), show_dates: !!row.show_dates,
     shops: row.shops, bowls: row.bowls, stores: Object.values(stores), recent, months, periods: nowPeriods(entries), profile: parseProfile(row.profile) });
 }
@@ -536,13 +560,15 @@ function periodCounts(entries) {
 async function feed(env, json) {
   const ids = await storeIds(env);
   const { results } = await env.DB.prepare(
-    "SELECT handle, name, log, show_dates, profile FROM users WHERE hidden = 0 AND bowls > 0 ORDER BY last_sync DESC LIMIT 40").all();
+    "SELECT id, handle, name, log, show_dates, profile FROM users WHERE hidden = 0 AND bowls > 0 ORDER BY last_sync DESC LIMIT 40").all();
+  const pics = await photoKeys(env, results.map((u) => u.id));
   const items = [];
   for (const u of results) {
     const { icon, av } = parseProfile(u.profile);
     for (const e of parseLog(u.log).entries.filter((x) => countable(x, ids)).sort(newestFirst).slice(0, 5)) {
       items.push({ key: e.date + (e.created || ""), handle: u.handle, name: u.name, icon, av, store: e.store,
-        when: u.show_dates ? e.date : e.date.slice(0, 7), items: e.items || null, menu: e.items ? "" : e.menu, call: e.call });
+        when: u.show_dates ? e.date : e.date.slice(0, 7), items: e.items || null, menu: e.items ? "" : e.menu, call: e.call,
+        photo: pics[u.id + ":" + e.id] || "" });
     }
   }
   items.sort((a, b) => b.key.localeCompare(a.key));
@@ -780,6 +806,79 @@ async function avatar(url, env) {
   const bytes = Uint8Array.from(atob(row.data), (c) => c.charCodeAt(0));
   return new Response(bytes, { headers: {
     "Content-Type": row.type, "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'", "Cross-Origin-Resource-Policy": "cross-origin",
+  } });
+}
+
+// ---------------------------------------------------------------- 記録の写真
+// 置き場は PHOTOS（なければ DB）。端末で長い辺 800px ほどに縮めた JPEG を受け取る（位置情報などは端末で消える）
+const PHOTO_MAX = 160000;
+const PHOTO_DAY = 30; // 1人1日の枚数
+const pdb = (env) => env.PHOTOS || env.DB;
+
+// 記録 → 写真の key（"user_id:記録の id" → key）。表がまだなくても動く
+async function photoKeys(env, userIds) {
+  const out = {};
+  if (!userIds.length) return out;
+  try {
+    const { results } = await pdb(env).prepare("SELECT user_id, entry, key FROM photos WHERE user_id IN (SELECT value FROM json_each(?1))")
+      .bind(JSON.stringify(userIds)).all();
+    for (const r of results) out[r.user_id + ":" + r.entry] = r.key;
+  } catch (_) { /* 写真なし */ }
+  return out;
+}
+
+async function putPhoto(req, url, me, env, json) {
+  const entry = String(url.searchParams.get("e") || "");
+  if (!validId(entry)) return json({ error: "format" }, 400);
+  const row = await env.DB.prepare("SELECT log FROM users WHERE id = ?1").bind(me.id).first();
+  if (!parseLog(row && row.log).entries.some((e) => e && e.id === entry)) return json({ error: "no-entry" }, 404);
+  const db = pdb(env);
+  const day = await db.prepare("SELECT COUNT(*) AS n, MAX(created) AS last FROM photos WHERE user_id = ?1 AND created > ?2")
+    .bind(me.id, Date.now() - 86400e3).first();
+  if (day && day.last && Date.now() - day.last < 5000) return json({ error: "slow-down" }, 429);
+  if (day && day.n >= PHOTO_DAY) return json({ error: "photo-day" }, 429);
+  const buf = new Uint8Array(await req.arrayBuffer());
+  if (buf.length > PHOTO_MAX) return json({ error: "too-large" }, 413);
+  const type = imageType(buf);
+  if (!type) return json({ error: "image" }, 400);
+  let bin = "";
+  for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode(...buf.subarray(i, i + 8192));
+  const b64 = btoa(bin);
+  const verdict = await moderate(env, type, b64);
+  if (verdict === "ng") return json({ error: "photo-ng" }, 400);
+  if (verdict !== "ok") return json({ error: "photo-check" }, 503);
+  const key = newToken().toLowerCase().slice(0, 20);
+  try {
+    await db.prepare(`INSERT INTO photos (key, user_id, entry, type, data, created) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+      ON CONFLICT(user_id, entry) DO UPDATE SET key = ?1, type = ?4, data = ?5, created = ?6`).bind(key, me.id, entry, type, b64, Date.now()).run();
+  } catch (_) {
+    return json({ error: "photo-full" }, 507); // 置き場がいっぱい（記録やランキングは DB なので動く）
+  }
+  return json({ ok: true, key });
+}
+
+async function removePhoto(url, me, env, json) {
+  const entry = String(url.searchParams.get("e") || "");
+  if (!validId(entry)) return json({ error: "format" }, 400);
+  await pdb(env).prepare("DELETE FROM photos WHERE user_id = ?1 AND entry = ?2").bind(me.id, entry).run();
+  return json({ ok: true });
+}
+
+async function photo(url, env) {
+  const notFound = () => new Response("not found", { status: 404, headers: { "Cache-Control": "public, max-age=300" } });
+  const key = String(url.searchParams.get("k") || "");
+  if (!env.DB || !/^[a-z0-9]{20}$/.test(key)) return notFound();
+  let row = null;
+  try {
+    row = await pdb(env).prepare("SELECT user_id, type, data FROM photos WHERE key = ?1").bind(key).first();
+  } catch (_) { return notFound(); } // 表がまだない
+  if (!row) return notFound();
+  const u = await env.DB.prepare("SELECT hidden FROM users WHERE id = ?1").bind(row.user_id).first();
+  if (!u || u.hidden) return notFound();
+  const bytes = Uint8Array.from(atob(row.data), (c) => c.charCodeAt(0));
+  return new Response(bytes, { headers: {
+    "Content-Type": row.type, "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": "default-src 'none'", "Cross-Origin-Resource-Policy": "cross-origin",
   } });
 }
