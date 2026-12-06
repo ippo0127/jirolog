@@ -2187,7 +2187,7 @@ def hub_nav(p):
 def profile_guest(p, a):
     """マイログ右上の「登録・ログイン」で開く欄（ニックネーム＋合言葉。メールアドレスは使わない）。"""
     return f"""  <div class="profile-guest" data-profile-off hidden>
-    <p>{L('ニックネームを決めると、公開ページとランキングに載ります。メールアドレスは要りません。', 'Pick a nickname to get your own page and join the ranking. No email needed.')}</p>
+    <p>{L('ニックネームを決めると、公開ページとランキングに載ります。メールアドレスは要りません。登録のあと、指紋・顔でログインできるようにします（パスキー）。', 'Pick a nickname to get your own page and join the ranking. No email needed. After signing up, you can log in with your fingerprint or face (passkey).')}</p>
     <form class="log-form" data-register>
       <label>{L('ニックネーム', 'Nickname')}<input name="name" maxlength="20" required placeholder="{L('例: 野猿の民', 'e.g. Jiro Fan')}"></label>
       <label>{L('ID（ページの URL になる。英数字と _）', 'ID for your page URL (a–z, 0–9, _)')}<input name="handle" maxlength="20" required pattern="[A-Za-z0-9_]{{3,20}}" title="{L('英字・数字・_ で3〜20文字', '3–20 letters, digits or _')}" placeholder="{L('例: yaen_tami', 'e.g. jirofan')}" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
@@ -2213,18 +2213,19 @@ def profile_guest(p, a):
 
 
 def profile_notices():
-    """登録した直後の合言葉と、パスキーのすすめ。マイログの名前の下に出す。"""
+    """登録した直後のパスキーのすすめと合言葉。マイログの名前の下に出す。
+    パスキーを作れる端末では、パスキーを先に大きく出し、合言葉は「予備」として下に出す（account.js の render）。"""
     return f"""<div class="profile-notices" data-profile hidden>
   <div data-profile-on hidden>
-    <div class="token-box" data-token-new hidden>
-      <p><strong>{L('合言葉', 'Your passphrase')}</strong>: <code data-token-new-value></code></p>
-      <p class="small">{L('別の端末でログインするときに使います。なくすと戻せないので、いま控えてください。', 'Used to log in on another device. It cannot be recovered, so save it now.')}</p>
-      <div class="actions"><button class="btn btn-small" type="button" data-token-copy>{L('コピー', 'Copy')}</button><button class="btn btn-small" type="button" data-token-pw hidden>{L('パスワードとして保存', 'Save as password')}</button><button class="btn btn-small" type="button" data-token-send>{L('自分に送る', 'Send to myself')}</button><button class="btn btn-small btn-primary" type="button" data-token-done>{L('控えた', 'Saved it')}</button></div>
-    </div>
     <div class="token-box" data-pk-offer hidden>
-      <p><strong>{L('パスキーを作っておきませんか', 'Make a passkey')}</strong></p>
-      <p class="small">{L('指紋・顔・画面ロックで、ほかの端末からもログインできます。', 'Log in on other devices with your fingerprint, face or screen lock.')}</p>
-      <div class="actions"><button class="btn btn-small btn-primary" type="button" data-pk-create>{L('この端末でパスキーを作る', 'Create a passkey on this device')}</button><button class="btn btn-small" type="button" data-pk-later>{L('あとで', 'Later')}</button><span class="small muted" data-pk-msg></span></div>
+      <p><strong>{L('指紋・顔でログインできるようにする', 'Log in with your fingerprint or face')}</strong></p>
+      <p class="small">{L('パスキーを作ると、合言葉を覚えなくても、指紋・顔・画面ロックで、この端末からもほかの端末からもログインできます。機種変更や、ブラウザの中身が消えたときも、これで記録を戻せます。', 'Create a passkey and there is no passphrase to remember: log in on this or any other device with your fingerprint, face or screen lock. If you change phones or your browser data is cleared, this brings your log back.')}</p>
+      <div class="actions"><button class="btn btn-primary" type="button" data-pk-create>{L('パスキーを作る', 'Create a passkey')}</button><button class="btn btn-small" type="button" data-pk-later>{L('あとで', 'Later')}</button><span class="small muted" data-pk-msg></span></div>
+    </div>
+    <div class="token-box" data-token-new hidden>
+      <p><strong data-token-new-head>{L('合言葉', 'Your passphrase')}</strong>: <code data-token-new-value></code></p>
+      <p class="small" data-token-new-note>{L('別の端末でログインするときに使います。なくすと戻せないので、いま控えてください。', 'Used to log in on another device. It cannot be recovered, so save it now.')}</p>
+      <div class="actions"><button class="btn btn-small" type="button" data-token-copy>{L('コピー', 'Copy')}</button><button class="btn btn-small" type="button" data-token-pw hidden>{L('パスワードとして保存', 'Save as password')}</button><button class="btn btn-small" type="button" data-token-send>{L('自分に送る', 'Send to myself')}</button><button class="btn btn-small btn-primary" type="button" data-token-done>{L('控えた', 'Saved it')}</button></div>
     </div>
     <a data-profile-link href="#" hidden></a>
   </div>

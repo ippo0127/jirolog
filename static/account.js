@@ -216,8 +216,16 @@
     $("[data-show-dates]").checked = !!account.show_dates;
     $("[data-token]").textContent = account.token;
     if (newToken) {
-      $("[data-token-new]").hidden = false;
+      const box = $("[data-token-new]");
+      box.hidden = false;
       $("[data-token-new-value]").textContent = newToken;
+      // パスキーを作れる端末では、合言葉は「予備」（パスキーのすすめを上に大きく出す）
+      if (window.PublicKeyCredential && navigator.credentials && navigator.credentials.create) {
+        box.classList.add("is-spare");
+        $("[data-token-new-head]").textContent = t("予備の合言葉", "Backup passphrase");
+        $("[data-token-new-note]").textContent = t("パスキーが使えない端末でログインするときに使います。なくすと戻せないので、念のため控えておいてください。",
+          "For logging in where a passkey can’t be used. It cannot be recovered, so keep a copy just in case.");
+      }
     }
     tidyBox();
   }
@@ -266,7 +274,10 @@
     render(r.data.token);
     $("[data-token-new]").scrollIntoView({ block: "center" });
     sync();
-    loadPasskeys();
+    // 登録した直後は、パスキーのすすめを一番上に出してそこへ送る（作れない端末では合言葉のまま）
+    await loadPasskeys();
+    const offer = $("[data-pk-offer]");
+    if (offer && !offer.hidden) offer.scrollIntoView({ block: "center" });
   });
 
   // ---- 別の端末から引き継ぐ（この端末の記録とあわせる）
