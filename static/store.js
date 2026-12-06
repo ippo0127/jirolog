@@ -5,6 +5,34 @@
   const GSI = "https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png";
   const GSI_ATTR = '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>';
 
+  // 小さな地図: Leaflet は地図が見える所に近づいてから読む（店のページの表示を待たせない）
+  const LEAFLET = "https://unpkg.com/leaflet@1.9.4/dist/leaflet";
+  function loadLeaflet() {
+    if (window.L) return Promise.resolve();
+    const css = new Promise((res) => {
+      const l = document.createElement("link");
+      l.rel = "stylesheet"; l.href = LEAFLET + ".css"; l.crossOrigin = "";
+      l.integrity = "sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=";
+      l.onload = res; l.onerror = res;
+      document.head.appendChild(l);
+    });
+    const js = new Promise((res, rej) => {
+      const s = document.createElement("script");
+      s.src = LEAFLET + ".js"; s.crossOrigin = ""; s.integrity = "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=";
+      s.onload = res; s.onerror = rej;
+      document.head.appendChild(s);
+    });
+    return Promise.all([css, js]);
+  }
+  function lazyMiniMap() {
+    const el = document.querySelector(".mini-map");
+    if (!el) return;
+    const go = () => loadLeaflet().then(miniMap).catch(() => { /* 地図なしで続ける */ });
+    if (!("IntersectionObserver" in window)) { go(); return; }
+    const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { io.disconnect(); go(); } }, { rootMargin: "400px 0px" });
+    io.observe(el);
+  }
+
   function miniMap() {
     const el = document.querySelector(".mini-map");
     if (!el || !window.L) return;
@@ -91,5 +119,5 @@
     addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(mark); } }, { passive: true });
   }
 
-  if (document.readyState === "complete") miniMap(); else document.addEventListener("DOMContentLoaded", miniMap);
+  lazyMiniMap();
 })();

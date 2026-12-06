@@ -299,8 +299,15 @@
       const r = await get("/api/feed?store=" + encodeURIComponent(sec.dataset.storeFeed));
       if (!r.ok) { sec.hidden = true; return; }
       const items = (r.data.items || []).filter((x) => x.store === sec.dataset.storeFeed && byId[x.store]).slice(0, 10);
-      list.innerHTML = items.map((x) => tlItem(x, true)).join("") ||
-        `<li class="muted">${t("まだこの店の記録はありません。", "No one has logged this shop yet.")}</li>`;
+      if (!items.length) {
+        // まだ記録がない店: 見出しつきの欄にせず、最初の一杯をすすめる1行だけ（区切りのタブも出さない）
+        sec.classList.add("bowls-none");
+        sec.innerHTML = `<p class="bowls-empty">${t("この店の一杯を、最初に記録しませんか？", "Be the first to log a bowl at this shop.")} ` +
+          `<a class="btn btn-small btn-primary" href="${root}log.html?store=${encodeURIComponent(sec.dataset.storeFeed)}">${t("記録する", "Log a visit")}</a></p>`;
+        document.querySelectorAll('[data-store-tabs] a[href="#bowls"]').forEach((a) => { a.hidden = true; });
+        return;
+      }
+      list.innerHTML = items.map((x) => tlItem(x, true)).join("");
     };
     if (!("IntersectionObserver" in window)) { load(); return; }
     const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: "800px 0px" });

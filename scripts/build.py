@@ -412,7 +412,7 @@ def layout(site, pg, *, title, body, page="", description="", scripts=(), head_e
 <meta name="apple-mobile-web-app-title" content="{e(name)}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{a}{asset('assets/style.css')}">
 {head_extra}
 {ad_script}
@@ -1139,9 +1139,8 @@ def page_store(site, store, ctx):
     <p class="small"><a class="btn btn-small" href="{p}report.html?store={e(sid)}&amp;page={e(urllib.parse.quote(pg.out))}">{L('この店の情報の誤りを報告', 'Report a mistake on this page')}</a></p>
   </section>
 </article>"""
+    # 小さな地図の Leaflet は、store.js が地図に近づいてから読む（店のページの表示を待たせない）
     head_extra, scripts = "", ["assets/store.js"] + (["assets/profile.js"] if bowls_html else [])
-    if geo.get("lat"):
-        head_extra, scripts = LEAFLET_CSS, [LEAFLET_JS] + scripts
     alias = search_alias(store)
     if st == "closed":
         title = L(f"ラーメン二郎 {name}（閉店・移転）", f"Ramen Jiro {name} (closed)")
