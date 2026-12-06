@@ -9,22 +9,26 @@
   const API = document.body.dataset.api;
   const acct = () => (window.JLAccount && window.JLAccount.active() ? window.JLAccount : null);
 
-  // 記録のフォームの写真（公開している人だけ。記録してから送る）
+  // 記録のフォームの写真（公開している人だけ。記録してから送る）。
+  // 編集のときは今の写真（oldPhoto）を出し、「消す」で消す・新しく選ぶと差しかえる
   const photoIn = document.querySelector("[data-photo-file]"), photoPrev = document.querySelector("[data-photo-preview]");
   const photoClear = document.querySelector("[data-photo-clear]");
-  let pendingPhoto = null;
+  let pendingPhoto = null, oldPhoto = "", dropOld = false;
+  function showPreview(src) { photoPrev.src = src; photoPrev.hidden = false; photoClear.hidden = false; }
   function clearPhoto() {
+    if (pendingPhoto && photoPrev.src) URL.revokeObjectURL(photoPrev.src);
     pendingPhoto = null;
-    if (photoPrev.src) URL.revokeObjectURL(photoPrev.src);
+    if (oldPhoto) dropOld = true;
     photoPrev.removeAttribute("src"); photoPrev.hidden = true; photoClear.hidden = true;
   }
+  function resetPhoto() { clearPhoto(); oldPhoto = ""; dropOld = false; }
   photoIn.addEventListener("change", () => {
     const f = photoIn.files && photoIn.files[0];
     photoIn.value = "";
     if (!f) return;
     clearPhoto();
     pendingPhoto = f;
-    photoPrev.src = URL.createObjectURL(f); photoPrev.hidden = false; photoClear.hidden = false;
+    showPreview(URL.createObjectURL(f));
   });
   photoClear.addEventListener("click", clearPhoto);
 
@@ -67,14 +71,18 @@
     const total = main && priced.length === items.length ? priced.reduce((a, m) => a + m.p, 0) : null;
     return { main, adds, total };
   }
+  // 編集のとき、店・メニューを触らなければ、記録したときのメニューと価格をそのまま残す
+  let editing = null, menuTouched = false, editPrice = null;
   function syncMenu() {
     freeBox.hidden = F.pick.value !== "free";
-    const { total } = picked();
+    const total = editing && !menuTouched ? editPrice : picked().total;
     totalEl.textContent = total != null ? t(`合計 ${yen(total)}（記録時点の価格）`, `Total ${yen(total)} (price at the time)`) : "";
   }
-  F.store.addEventListener("change", fillMenu);
-  F.pick.addEventListener("change", syncMenu);
-  addonList.addEventListener("change", syncMenu);
+  const touch = () => { menuTouched = true; };
+  F.store.addEventListener("change", () => { touch(); fillMenu(); });
+  F.pick.addEventListener("change", () => { touch(); syncMenu(); });
+  addonList.addEventListener("change", () => { touch(); syncMenu(); });
+  F.menu.addEventListener("input", touch);
 
   const params = new URLSearchParams(location.search);
   if (params.get("store") && groups && byId[params.get("store")] && byId[params.get("store")].status !== "closed") F.store.value = params.get("store");
@@ -88,15 +96,20 @@
     if (addBtn) addBtn.setAttribute("aria-expanded", String(open));
     if (open && scroll) { addBox.scrollIntoView({ block: "start", behavior: "smooth" }); F.store.focus({ preventScroll: true }); }
   }
-  if (addBtn) addBtn.addEventListener("click", () => openAdd(addBox.hidden, true));
+  // 頭の「記録する」: 編集の途中なら新しい記録に切りかえて開く
+  if (addBtn) addBtn.addEventListener("click", () => { if (editing) { toAddMode(); openAdd(true, true); } else openAdd(addBox.hidden, true); });
   const addClose = document.querySelector("[data-add-close]");
-  if (addClose) addClose.addEventListener("click", () => { openAdd(false); if (addBtn) addBtn.focus(); });
+  if (addClose) addClose.addEventListener("click", () => { if (editing) toAddMode(); openAdd(false); if (addBtn) addBtn.focus(); });
   const fromAddHash = () => { if (location.hash === "#add") openAdd(true, true); };
   window.addEventListener("hashchange", fromAddHash);
   if (params.get("store") || !log.load().entries.length) openAdd(true);
   fromAddHash();
 
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const photoNote = (id, text) => {
+    const m = document.querySelector(`[data-log-list] [data-photo-msg="${CSS.escape(id)}"]`);
+    if (m) m.textContent = text;
+  };
   // 公開プロフィール（account.js）とつないでいるときは、変えたらサーバーにも送る
   const linked = () => !!(window.JLAccount && window.JLAccount.active());
   const changed = () => { if (window.JLAccount) window.JLAccount.changed(); };
@@ -105,6 +118,68 @@
     return EN ? `${w} ${d}` : `${d.replace(/-/g, "/")}(${w})`;
   };
 
+  // ---- 記録の編集: 記録一覧の「記録を編集」で、上の「記録する」の欄をその記録の中身で開く
+  const addTitle = document.querySelector("[data-add-title]"), addSubmit = document.querySelector("[data-add-submit]");
+  function clearFields() {
+    F.menu.value = F.call.value = F.memo.value = ""; F.rating.value = "";
+    addonList.querySelectorAll("input").forEach((c) => { c.checked = false; });
+  }
+  function toAddMode() {
+    editing = null; menuTouched = false; editPrice = null;
+    F.store.querySelectorAll("[data-temp]").forEach((o) => o.remove()); // 閉店した店の記録を編集したときに足した選択肢
+    F.store.value = "";
+    clearFields(); resetPhoto();
+    fillMenu();
+    F.date.value = window.JL.iso(new Date(Date.now() + 9 * 3600e3));
+    addTitle.textContent = t("記録する", "Add a visit");
+    addSubmit.textContent = t("記録する", "Save");
+    msg.textContent = "";
+  }
+  function startEdit(id) {
+    const e = log.load().entries.find((x) => x.id === id);
+    if (!e) return;
+    toAddMode();
+    editing = id; editPrice = typeof e.price === "number" ? e.price : null;
+    if (![...F.store.options].some((o) => o.value === e.store)) {
+      const o = document.createElement("option");
+      o.value = e.store; o.dataset.temp = "1";
+      o.textContent = byId[e.store] ? sname(byId[e.store]) + t("（閉店）", " (closed)") : e.store;
+      F.store.appendChild(o);
+    }
+    F.store.value = e.store;
+    fillMenu();
+    // 記録したときのメニューを、いまの店のメニューの選択肢に戻す。戻せないときは自由入力に入れる
+    const items = e.items || [];
+    const mi = items.length ? mains.findIndex((m) => m.n === items[0]) : -1;
+    const ai = items.slice(1).map((n) => addons.findIndex((m) => m.n === n));
+    if (mi >= 0 && ai.every((i) => i >= 0)) {
+      F.pick.value = String(mi);
+      ai.forEach((i) => { addonList.querySelector(`input[value="${i}"]`).checked = true; });
+    } else {
+      F.pick.value = "free"; F.menu.value = e.menu || "";
+    }
+    syncMenu();
+    F.date.value = e.date;
+    F.call.value = e.call || ""; F.rating.value = e.rating ? String(e.rating) : ""; F.memo.value = e.memo || "";
+    oldPhoto = e.photo || "";
+    if (oldPhoto) showPreview(`${API}/api/photo?k=${encodeURIComponent(oldPhoto)}`);
+    addTitle.textContent = t("記録を編集", "Edit entry");
+    addSubmit.textContent = t("保存する", "Save changes");
+    openAdd(true, true);
+  }
+  // 編集のあと、その記録を記録一覧で開いて見せる（いま選んでいる期間に入らなければ、その月に切りかえる）
+  function showEntry(id, date) {
+    const listEl = document.querySelector("[data-log-list]");
+    const find = () => listEl.querySelector(`details[data-id="${CSS.escape(id)}"]`);
+    if (!find()) { monthSel.value = date.slice(0, 7); draw(); }
+    const d = find();
+    if (!d) return;
+    d.open = true;
+    const fold = d.closest("details.fold");
+    if (fold) fold.open = true;
+    d.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     if (!F.store.value || !F.date.value) return;
@@ -112,21 +187,40 @@
     const { main, adds, total } = picked();
     const menu = main ? [mname(main), ...adds.map(mname)].join(" + ")
       : [F.menu.value.trim(), ...adds.map(mname)].filter(Boolean).join(" + ");
-    const id = uid();
-    data.entries.push({
-      id, store: F.store.value, date: F.date.value,
-      menu, items: main ? [main.n, ...adds.map((m) => m.n)] : null, price: total,
-      call: F.call.value.trim(), rating: F.rating.value ? Number(F.rating.value) : null,
-      memo: F.memo.value.trim(), created: new Date().toISOString(),
-    });
+    const menuFields = { menu, items: main ? [main.n, ...adds.map((m) => m.n)] : null, price: total };
+    const fields = { store: F.store.value, date: F.date.value, call: F.call.value.trim(),
+      rating: F.rating.value ? Number(F.rating.value) : null, memo: F.memo.value.trim() };
+    const editId = editing;
+    let id;
+    if (editId) {
+      const e = data.entries.find((x) => x.id === editId);
+      if (!e) { toAddMode(); return; }
+      id = editId;
+      // edited: ほかの端末の古い記録で上書きされないよう、新しく直した方を残す目印（account.js・Worker）
+      Object.assign(e, fields, menuTouched ? menuFields : {}, { edited: new Date().toISOString() });
+    } else {
+      id = uid();
+      data.entries.push({ id, ...fields, ...menuFields, created: new Date().toISOString() });
+    }
     if (!log.save(data)) {
       msg.textContent = t("保存できませんでした（プライベートモードでは保存できないことがあります）", "Could not save (private browsing may block storage)");
       return;
     }
+    if (editId) {
+      const file = pendingPhoto, drop = dropOld && oldPhoto && !file, a = acct();
+      toAddMode(); openAdd(false);
+      draw(); window.JL.render(); changed();
+      showEntry(id, fields.date);
+      if (a && (file || drop)) {
+        photoNote(id, file ? t("写真を確かめています…", "Checking the photo…") : t("写真を消しています…", "Deleting the photo…"));
+        const r = file ? await a.photo.set(id, file) : await a.photo.drop(id);
+        photoNote(id, r.ok ? "" : a.photo.msg(r.error));
+      }
+      return;
+    }
     const saved = t(`${sname(byId[F.store.value])} を記録しました`, `Saved: ${sname(byId[F.store.value])}`);
     msg.textContent = saved;
-    F.menu.value = F.call.value = F.memo.value = ""; F.rating.value = "";
-    addonList.querySelectorAll("input").forEach((c) => { c.checked = false; });
+    clearFields();
     syncMenu();
     monthSel.value = "recent";
     draw();
@@ -175,22 +269,21 @@
     const listEl = document.querySelector("[data-log-list]");
     const openIds = new Set([...listEl.querySelectorAll("details[open][data-id]")].map((d) => d.dataset.id));
     listEl.innerHTML = shown.map((e) => {
-      // 押すと開く: 閉じているときは日付と店だけ。開くとメニュー・コール・満足度・メモと、店のページ・消す
+      // 押すと開く: 閉じているときは日付と店だけ。開くとメニュー・コール・満足度・メモと、店のページ・記録を編集・消す
       const s = byId[e.store];
       const name = s ? `${esc(sname(s))}${s.status === "closed" ? `<span class="small muted">${t("（閉店）", " (closed)")}</span>` : ""}` : esc(e.store);
       const rows = [
         [t("メニュー", "Order"), e.menu && (typeof e.price === "number" ? t(`${e.menu}（${yen(e.price)}）`, `${e.menu} (${yen(e.price)})`) : e.menu)],
         [t("コール", "Call"), e.call], [t("満足度", "Rating"), e.rating && "★".repeat(e.rating)], [t("メモ", "Notes"), e.memo],
       ].filter(([, v]) => v);
-      const id = esc(e.id), a = acct();
-      // 写真は開いたときに読む（data-src）
+      const id = esc(e.id);
+      // 写真は開いたときに読む（data-src）。写真を貼る・消すは「記録を編集」から
       const pic = e.photo ? `<img class="li-photo" data-src="${API}/api/photo?k=${esc(e.photo)}" alt="${t("写真", "Photo")}">` : "";
-      const picBtn = !a ? "" : e.photo ? `<button class="btn btn-small" type="button" data-photo-rm="${id}">${t("写真を消す", "Delete photo")}</button>`
-        : `<label class="btn btn-small">${t("写真を貼る", "Add photo")}<input type="file" accept="image/*" data-photo-add="${id}" hidden></label>`;
+      const editBtn = `<button class="btn btn-small" type="button" data-edit="${id}">${t("記録を編集", "Edit")}</button>`;
       return `<li class="log-item log-fold"><details data-id="${id}"><summary><span class="date">${dateLabel(e.date)}</span>` +
         `<span class="li-store">${name}${e.photo ? `<span class="li-tag">${t("写真", "Photo")}</span>` : ""}</span></summary>` + pic +
         (rows.length ? `<dl class="li-more">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : "") +
-        `<div class="actions">${s ? `<a class="btn btn-small" href="${root}stores/${esc(s.id)}">${t("店のページ", "Shop page")}</a>` : ""}${picBtn}` +
+        `<div class="actions">${s ? `<a class="btn btn-small" href="${root}stores/${esc(s.id)}">${t("店のページ", "Shop page")}</a>` : ""}${editBtn}` +
         `<button class="btn btn-small btn-danger" type="button" data-del="${id}">${t("消す", "Delete")}</button><span class="small muted" data-photo-msg="${id}"></span></div></details></li>`;
     }).join("") || `<li class="muted">${entries.length ? t("この期間の記録はありません。", "Nothing in this period.")
       : t("まだ記録がありません。上のフォームから記録しましょう。", "Nothing logged yet. Use the form above to add your first bowl.")}</li>`;
@@ -199,28 +292,13 @@
     const on = !!acct();
     document.querySelector("[data-photo-on]").hidden = !on;
     document.querySelector("[data-photo-off]").hidden = on;
-    if (!on && pendingPhoto) clearPhoto();
+    if (!on && (pendingPhoto || oldPhoto)) resetPhoto();
   }
 
   const listBox = document.querySelector("[data-log-list]");
-  const photoNote = (id, text) => { const m = listBox.querySelector(`[data-photo-msg="${CSS.escape(id)}"]`); if (m) m.textContent = text; };
-  listBox.addEventListener("change", async (ev) => {
-    const inp = ev.target.closest("[data-photo-add]");
-    const a = acct();
-    if (!inp || !a) return;
-    const f = inp.files && inp.files[0], id = inp.dataset.photoAdd;
-    inp.value = "";
-    if (!f) return;
-    photoNote(id, t("写真を確かめています…", "Checking the photo…"));
-    const r = await a.photo.set(id, f);
-    if (!r.ok) photoNote(id, a.photo.msg(r.error));
-  });
-  listBox.addEventListener("click", async (ev) => {
-    const b = ev.target.closest("[data-photo-rm]");
-    const a = acct();
-    if (!b || !a || !confirm(t("この記録の写真を消しますか？", "Delete the photo from this entry?"))) return;
-    const r = await a.photo.drop(b.dataset.photoRm);
-    if (!r.ok) photoNote(b.dataset.photoRm, a.photo.msg(r.error));
+  listBox.addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-edit]");
+    if (b) startEdit(b.dataset.edit);
   });
   document.querySelector("[data-log-list]").addEventListener("click", (ev) => {
     const btn = ev.target.closest("[data-del]");

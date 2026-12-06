@@ -179,6 +179,7 @@ main { padding-top: 16px; padding-bottom: 48px; }
   font: inherit; font-size: 1rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 4px; padding: 6px 10px; min-width: 0; width: 100%;
 }
 .f-search { flex: 1 1 220px; }
+.log-form input[type=checkbox], .log-form input[type=radio] { width: auto; padding: 0; flex: none; } /* 上の入力欄の幅と余白をチェックボックスに当てない */
 .toggles { display: flex; flex-wrap: wrap; gap: 6px; border: 0; padding: 0; margin: 0; width: 100%; }
 .toggles label { display: inline-flex; align-items: center; gap: 4px; font-size: .82rem; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 3px; padding: 2px 10px 2px 8px; cursor: pointer; user-select: none; }
 .toggles label:has(input:checked) { background: var(--ink); color: var(--surface); border-color: var(--ink); }

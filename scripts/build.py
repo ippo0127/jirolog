@@ -2261,8 +2261,8 @@ def page_ranking(site, stores, ctx):
 </nav>
 <section class="block">
   <div class="table-scroll"><table class="area-table rank-table">
-    <thead><tr><th>{L('順位', 'Rank')}</th><th>{L('ニックネーム', 'Nickname')}</th><th data-col-a>{L('杯数', 'Bowls')}</th><th data-col-b>{L('店数', 'Shops')}</th></tr></thead>
-    <tbody data-ranking><tr><td colspan="4" class="muted">{L('読み込み中…', 'Loading…')}</td></tr></tbody>
+    <thead><tr><th>{L('順位', 'Rank')}</th><th>{L('ニックネーム', 'Nickname')}</th><th>{L('杯数', 'Bowls')}</th></tr></thead>
+    <tbody data-ranking><tr><td colspan="3" class="muted">{L('読み込み中…', 'Loading…')}</td></tr></tbody>
   </table></div>
   <p class="small muted" data-ranking-total></p>
 </section>
@@ -2343,7 +2343,7 @@ def page_log(site, stores, ctx):
 </section>
 
 <section class="block add-box" id="add" data-add-box hidden>
-  <div class="block-head"><h2>{L('記録する', 'Add a visit')}</h2><button class="text-btn" type="button" data-add-close>{L('閉じる', 'Close')}</button></div>
+  <div class="block-head"><h2 data-add-title>{L('記録する', 'Add a visit')}</h2><button class="text-btn" type="button" data-add-close>{L('閉じる', 'Close')}</button></div>
   <form class="log-form" data-log-form>
     <label>{L('店', 'Shop')}<select name="store" required></select></label>
     <label>{L('日付', 'Date')}<input type="date" name="date" required></label>
@@ -2362,7 +2362,7 @@ def page_log(site, stores, ctx):
       </div>
       <p class="small muted" data-photo-off>{L('写真は<a href="#profile">登録</a>すると貼れます。', 'Sign up to add photos (<a href="#profile">Sign up / Log in</a>).')}</p>
     </div>
-    <div class="full actions"><button class="btn btn-primary" type="submit">{L('記録する', 'Save')}</button><span class="small muted" data-log-msg></span></div>
+    <div class="full actions"><button class="btn btn-primary" type="submit" data-add-submit>{L('記録する', 'Save')}</button><span class="small muted" data-log-msg></span></div>
   </form>
 </section>
 

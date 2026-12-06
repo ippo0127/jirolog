@@ -352,6 +352,7 @@ function cleanEntry(e) {
     rating: Number.isInteger(e.rating) && e.rating >= 1 && e.rating <= 5 ? e.rating : null,
     memo: str(e.memo, 500),
     created: str(e.created, 40),
+    edited: str(e.edited, 40), // 直した時刻。同じ記録が重なったら新しく直した方を残す
     photo: typeof e.photo === "string" && /^[a-z0-9]{20}$/.test(e.photo) ? e.photo : "",
   };
 }
@@ -407,7 +408,7 @@ async function putLog(req, me, env, json) {
     const saved = parseLog(row.log);
     const deleted = [...new Set([...saved.deleted, ...gone])].slice(-MAX_DELETED);
     const merged = new Map(saved.entries.map((e) => [e.id, e]));
-    for (const [id, e] of incoming) merged.set(id, e);
+    for (const [id, e] of incoming) { const o = merged.get(id); if (!o || (e.edited || "") >= (o.edited || "")) merged.set(id, e); }
     for (const id of deleted) merged.delete(id);
     const entries = [...merged.values()].sort(newestFirst).slice(0, MAX_ENTRIES);
     const counted = entries.filter((e) => countable(e, ids));
@@ -497,7 +498,7 @@ async function ranking(url, env, json) {
   const face = (u, pr) => ({ handle: u.handle, name: u.name, icon: pr.icon, av: pr.av, fav: pr.fav[0] || "" });
   if (period === "all") {
     const { results } = await env.DB.prepare(
-      "SELECT handle, name, shops, bowls, profile FROM users WHERE hidden = 0 AND bowls > 0 ORDER BY shops DESC, bowls DESC, created ASC LIMIT 50").all();
+      "SELECT handle, name, shops, bowls, profile FROM users WHERE hidden = 0 AND bowls > 0 ORDER BY bowls DESC, created ASC LIMIT 50").all();
     const total = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE hidden = 0 AND bowls > 0").first();
     const users = results.map((u) => ({ ...face(u, parseProfile(u.profile)), shops: u.shops, bowls: u.bowls }));
     return json({ period, users, total: total ? total.n : users.length });
@@ -519,7 +520,7 @@ async function ranking(url, env, json) {
     const c = pc[key[0]] && pc[key[0]][key[1]];
     if (c && c[0] > 0) rows.push({ ...face(u, parseProfile(u.profile)), bowls: c[0], shops: c[1], created: u.created });
   }
-  rows.sort((a, b) => b.bowls - a.bowls || b.shops - a.shops || a.created.localeCompare(b.created));
+  rows.sort((a, b) => b.bowls - a.bowls || a.created.localeCompare(b.created));
   const since = key[0] === "w" ? key[1] : key[0] === "m" ? key[1] + "-01" : key[1] + "-01-01";
   return json({ period, since, users: rows.slice(0, 50).map(({ created, ...u }) => u), total: rows.length });
 }

@@ -213,35 +213,31 @@
   }
 
   // ---------------------------------------------------------------- ランキング
-  // 週間・月間・年間（その期間の杯数 → 店数）と、通算（訪問した店 → 杯数）。最初は週間
+  // 週間・月間・年間・通算。どれも杯数だけで並べる（同じ杯数なら同じ順位）。最初は週間
   const PERIODS = ["week", "month", "year", "all"];
   async function rankingPage(tbody) {
     const tabs = document.querySelector("[data-rank-tabs]");
-    const thA = document.querySelector("[data-col-a]"), thB = document.querySelector("[data-col-b]");
     const totalEl = document.querySelector("[data-ranking-total]");
-    const row = (text) => `<tr><td colspan="4" class="muted">${text}</td></tr>`;
+    const row = (text) => `<tr><td colspan="3" class="muted">${text}</td></tr>`;
     let seq = 0;
     async function show(period) {
       if (tabs) tabs.querySelectorAll("a").forEach((a) => a.classList.toggle("on", a.dataset.period === period));
       const my = ++seq;
       const all = period === "all";
-      if (thA) thA.textContent = all ? t("訪問した店", "Shops") : t("杯数", "Bowls");
-      if (thB) thB.textContent = all ? t("通算", "Bowls") : t("店数", "Shops");
       tbody.innerHTML = row(t("読み込み中…", "Loading…"));
       if (totalEl) totalEl.textContent = "";
       const r = await get("/api/ranking" + (period === "all" ? "" : `?period=${period}`));
       if (my !== seq) return; // 途中でタブを替えたとき
       if (!r.ok) { tbody.innerHTML = row(t("読み込めませんでした。時間をおいて開き直してください。", "Could not load. Please try again later.")); return; }
-      const users = r.data.users || [];
+      // サーバーの並びが古くても杯数の順になるよう、ここでも並べ直す（同じ杯数ならサーバーの順のまま）
+      const users = (r.data.users || []).map((u) => ({ ...u, n: Number(u.bowls) || 0 })).sort((x, y) => y.n - x.n);
       let rank = 0, prev = null;
       tbody.innerHTML = users.map((u, i) => {
-        const a = all ? Number(u.shops) || 0 : Number(u.bowls) || 0;
-        const b = all ? Number(u.bowls) || 0 : Number(u.shops) || 0;
-        const key = `${a}/${b}`;
-        if (key !== prev) { rank = i + 1; prev = key; } // 同じ数なら同じ順位
+        const a = u.n;
+        if (a !== prev) { rank = i + 1; prev = a; } // 同じ杯数なら同じ順位
         const fav = byId[u.fav] ? ` <span class="small muted">${t("ホーム", "home")}: ${esc(sname(byId[u.fav]))}</span>` : "";
         return `<tr${rank <= 3 ? ` class="top${rank}"` : ""}><td>${rank}</td><th>${face(u.handle, u.icon, u.av)} <a href="${root}u/?h=${esc(u.handle)}">${esc(u.name)}</a> <span class="small muted">@${esc(u.handle)}</span>${fav}</th>` +
-          `<td>${a}</td><td>${b}</td></tr>`;
+          `<td>${a}</td></tr>`;
       }).join("") || row(all ? t("まだ参加者がいません。", "No one yet.")
         : { week: t("今週の記録はまだありません。", "No bowls this week yet."), month: t("今月の記録はまだありません。", "No bowls this month yet."),
             year: t("今年の記録はまだありません。", "No bowls this year yet.") }[period]);

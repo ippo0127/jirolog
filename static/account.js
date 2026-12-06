@@ -62,18 +62,27 @@
     openSettings(!!note); // 知らせがあるときは、登録・ログインの欄を開いて見せる
   }
 
-  // サーバーで合わせた結果を、この端末の記録に取り込む（送ったあとに足した記録・消した記録も生かす）
+  // サーバーで合わせた結果を、この端末の記録に取り込む（送ったあとに足した記録・消した記録も生かす）。
+  // 同じ記録が両方にあるときは、あとで直した方（edited が新しい方。同じならこの端末の方）を残す
   function absorb(srv) {
     const data = log.load();
     const dead = new Set([...(data.deleted || []), ...(srv.deleted || [])]);
+    const ok = (e) => e && e.id && e.store && e.date && !dead.has(e.id);
     const merged = new Map();
-    for (const e of [...(srv.entries || []), ...data.entries]) if (e && e.id && e.store && e.date && !dead.has(e.id)) merged.set(e.id, e);
+    for (const e of srv.entries || []) if (ok(e)) merged.set(e.id, e);
+    let newer = 0;
+    for (const e of data.entries) {
+      if (!ok(e)) continue;
+      const s = merged.get(e.id);
+      if (!s || (e.edited || "") >= (s.edited || "")) merged.set(e.id, e);
+      else newer++; // ほかの端末で直した記録
+    }
     const before = new Set(data.entries.map((e) => e.id));
     const entries = [...merged.values()];
     const added = entries.filter((e) => !before.has(e.id)).length;
     const removed = data.entries.length + added - entries.length;
     log.save({ ...data, entries, deleted: [...dead].slice(-5000) });
-    if (added || removed) {
+    if (added || removed || newer) {
       if (window.JLLog) window.JLLog.draw();
       window.JL.render();
     }
@@ -667,9 +676,9 @@
       const total = Number(rk.data.total) || users.length;
       let pos = 0;
       if (account) {
-        // 同じ数なら同じ順位（ランキングのページと同じ数え方。週間は杯数→店数）
+        // 同じ杯数なら同じ順位（ランキングのページと同じ数え方）
         let rank = 0, prev = null;
-        users.forEach((u, i) => { const key = `${u.bowls}/${u.shops}`; if (key !== prev) { rank = i + 1; prev = key; } if (u.handle === account.handle) pos = rank; });
+        users.forEach((u, i) => { if (u.bowls !== prev) { rank = i + 1; prev = u.bowls; } if (u.handle === account.handle) pos = rank; });
       }
       rankEl.innerHTML = pos ? t(`あなたは今週 <strong>${pos}位</strong>・${total}人中`, `You are <strong>#${pos}</strong> this week (of ${total})`)
         : total ? t(`今週 ${total}人が記録中`, `${total} logging this week`) : t("今週の記録はまだありません", "No bowls this week yet");
@@ -701,7 +710,7 @@
     const data = log.load();
     const e = data.entries.find((x) => x.id === id);
     if (!e) return;
-    Object.assign(e, change);
+    Object.assign(e, change, { edited: new Date().toISOString() });
     log.save(data);
     if (window.JLLog) window.JLLog.draw();
     schedule();
