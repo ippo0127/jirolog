@@ -8,12 +8,6 @@
   const msg = document.querySelector("[data-log-msg]");
   const API = document.body.dataset.api;
   const acct = () => (window.JLAccount && window.JLAccount.active() ? window.JLAccount : null);
-  const NUDGE_LATER = "jirolog.savenudge.later";
-  const nudgeLater = document.querySelector("[data-save-nudge-later]");
-  if (nudgeLater) nudgeLater.addEventListener("click", () => {
-    try { localStorage.setItem(NUDGE_LATER, String(Date.now())); } catch (_) { /* 保存できない環境 */ }
-    document.querySelector("[data-save-nudge]").hidden = true;
-  });
 
   // 記録のフォームの写真（公開している人だけ。記録してから送る）。
   // 編集のときは今の写真（oldPhoto）を出し、「消す」で消す・新しく選ぶと差しかえる
@@ -320,13 +314,6 @@
     document.querySelector("[data-photo-off]").hidden = on;
     document.querySelector("[data-photo-private]").hidden = !on || pub;
     if (!pub && (pendingPhoto || oldPhoto)) resetPhoto();
-    // 登録していない人で記録があれば「この端末の中だけ」と知らせる（「あとで」で14日出さない）
-    const nudge = document.querySelector("[data-save-nudge]");
-    if (nudge) {
-      let later = 0;
-      try { later = Number(localStorage.getItem(NUDGE_LATER)) || 0; } catch (_) { /* 読めない環境 */ }
-      nudge.hidden = on || !API || !entries.length || Date.now() - later < 14 * 864e5;
-    }
   }
 
   const listBox = document.querySelector("[data-log-list]");

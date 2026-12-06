@@ -12,7 +12,8 @@
 //     GET    /api/me/log     本人の記録（引き継ぎ用。Authorization: Bearer 合言葉）
 //     PUT    /api/me/log     {entries, deleted} 端末の記録をサーバーの記録と合わせて保存し、合わせた結果を返す
 //     GET    /api/me         本人の設定（ニックネーム・日付を公開するか・公開しているか・プロフィール）
-//     PATCH  /api/me         {name, show_dates, public, profile} ニックネームや設定を変える（public: 公開する・しない）
+//     PATCH  /api/me         {name, handle, show_dates, public, profile} ニックネームや設定を変える（public: 公開する・しない）
+//                            handle は公開していない間だけ変えられる（自動で預けた人が、公開するときに ID を決めるため）
 //                            profile: {icon, fav: [店 id を1つ], bio, x}（ひとことは80字まで、使えない言葉・URL は不可）
 //     PUT    /api/me/avatar  写真のアイコン（本文は画像そのもの。JPEG・PNG・WebP、120KB まで。端末で正方形に縮めてから送る）
 //                            置く前に Workers AI で不適切な写真でないか確かめる（だめなら photo-ng、確かめられなければ photo-check で断る）
@@ -452,15 +453,23 @@ async function updateMe(req, me, env, json) {
   if (body.show_dates !== undefined) showDates = body.show_dates === true ? 1 : 0;
   let hidden = Number(me.hidden) || 0;
   if (typeof body.public === "boolean" && hidden !== 1) hidden = body.public ? 0 : 2; // 運営が隠した人（1）はそのまま
+  // ID は公開していない間だけ変えられる（公開ページの URL になるため、公開したあとは変えない）
+  let handle = me.handle;
+  if (body.handle !== undefined && String(body.handle).trim().toLowerCase() !== me.handle) {
+    handle = String(body.handle).trim().toLowerCase();
+    if (Number(me.hidden) !== 2) return json({ error: "handle-fixed" }, 400);
+    if (!validHandle(handle)) return json({ error: "handle" }, 400);
+    if (await env.DB.prepare("SELECT 1 FROM users WHERE handle = ?1").bind(handle).first()) return json({ error: "taken" }, 409);
+  }
   let profile = parseProfile(me.profile);
   if (body.profile !== undefined) {
     const c = cleanProfile(body.profile, await storeIds(env));
     if (c.error) return json({ error: c.error }, 400);
     profile = { ...c.profile, av: profile.av }; // 写真はそのまま
   }
-  await env.DB.prepare("UPDATE users SET name = ?1, show_dates = ?2, profile = ?3, updated = ?4, hidden = ?6 WHERE id = ?5")
-    .bind(name, showDates, JSON.stringify(profile), nowIso(), me.id, hidden).run();
-  return json({ ok: true, name, show_dates: !!showDates, public: hidden !== 2, profile });
+  await env.DB.prepare("UPDATE users SET name = ?1, show_dates = ?2, profile = ?3, updated = ?4, hidden = ?6, handle = ?7 WHERE id = ?5")
+    .bind(name, showDates, JSON.stringify(profile), nowIso(), me.id, hidden, handle).run();
+  return json({ ok: true, handle, name, show_dates: !!showDates, public: hidden !== 2, profile });
 }
 
 async function removeMe(me, env, json) {

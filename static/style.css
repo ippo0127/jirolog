@@ -449,7 +449,6 @@ label.check { display: flex; flex-direction: row; align-items: center; gap: 8px;
 .vis-choice { border: 0; padding: 0; margin: 0; display: grid; gap: 4px; }
 .vis-choice legend { padding: 0; margin-bottom: 4px; font-weight: 700; }
 label.check.public-switch { margin: 0 0 8px; font-weight: 700; }
-.token-box.save-nudge { border-width: 1px; border-color: var(--line); background: var(--yellow-soft); }
 .pk-list { list-style: none; padding: 0; margin: .3em 0 .6em; }
 .pk-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .restore summary, .profile-settings summary { cursor: pointer; font-weight: 700; }
@@ -543,6 +542,11 @@ p .c-sp, p .c-norm, p .c-off, p .c-unk { padding: 0 4px; border-radius: 4px; }
 .btn-post { padding: 9px 22px; font-size: .95rem; }
 .btn-post[aria-expanded="true"] { background: #b0000e; border-color: #b0000e; }
 .u-sync { margin: 0 0 .6rem; }
+.u-keep { margin: 0 0 .3rem; }
+.settings-panel.is-auto { display: flex; flex-direction: column; }
+.settings-panel.is-auto > [data-profile-off] { order: 2; }
+.settings-panel.is-auto > :last-child { order: 3; }
+.publish-box { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 4px; }
 .u-sync:has(span:empty) { display: none; }
 .add-box .block-head { align-items: center; }
 /* マイログの上の入口（ランキング・みんなの最近の一杯）。大きく押しやすく、中身の一部も見せる */

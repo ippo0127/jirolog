@@ -15,6 +15,13 @@
   let account = load();
   // 公開しているか（「公開しない」で登録した人は false。前からの登録には public がないので公開とみなす）
   const isPub = () => !!account && account.public !== false;
+  // 自動で預けた人（記録したときに、何も押さずに「公開しない」で登録した人。名前と ID はまだ決めていない）
+  const AUTO_NAME = "(名前なし)";
+  const isAuto = () => !!account && account.name === AUTO_NAME;
+  // 「預けない」を選んだ（またはログアウトした・登録を消した）端末では、自動で預けない
+  const OFF_KEY = "jirolog.keep.off", KEEP_AT = "jirolog.keep.at";
+  const keepOff = () => { try { return localStorage.getItem(OFF_KEY) === "1"; } catch (_) { return true; } };
+  const setOff = (off) => { try { if (off) localStorage.setItem(OFF_KEY, "1"); else localStorage.removeItem(OFF_KEY); } catch (_) { /* 保存できない環境 */ } };
 
   async function call(path, { method = "GET", body, token } = {}) {
     const headers = {};
@@ -60,7 +67,7 @@
     if (data.deleted) { delete data.deleted; log.save(data); }
   }
   function forget(note) {
-    account = null; passkeys = null; store(null); dropDeleted(); render(); drawPasskeys();
+    account = null; passkeys = null; store(null); dropDeleted(); keepForget(true); setStatus(""); render(); drawPasskeys();
     $("[data-register-msg]").textContent = note || "";
     openSettings(!!note); // 知らせがあるときは、登録・ログインの欄を開いて見せる
   }
@@ -136,7 +143,7 @@
   function drawMe() {
     const nameEl = document.querySelector("[data-me-name]");
     if (!nameEl) return;
-    const on = !!account;
+    const on = !!account && !isAuto(); // 自動で預けた人は、まだ名前がないので「マイ二郎ログ」のまま
     const q = (sel) => document.querySelector(sel);
     nameEl.textContent = on ? account.name : t("マイ二郎ログ", "My Jiro log");
     q("[data-me-photo-link]").hidden = !isPub();
@@ -178,22 +185,34 @@
   const settings = document.querySelector("[data-settings]"), settingsBtn = document.querySelector("[data-settings-btn]");
   function drawSettings() {
     if (!settings || !settingsBtn) return;
-    settingsBtn.textContent = account ? (isPub() ? t("プロフィールを編集", "Edit profile") : t("設定", "Settings")) : t("登録・ログイン", "Sign up / Log in");
+    settingsBtn.textContent = !account ? t("登録・ログイン", "Sign up / Log in") : isAuto() ? t("設定・ログイン", "Settings / Log in")
+      : isPub() ? t("プロフィールを編集", "Edit profile") : t("設定", "Settings");
     const prof = settings.querySelector("[data-settings-profile]");
     if (prof) prof.hidden = !account;
     // 公開していない人には、公開の切り替え・パスキー・合言葉だけを出す
     const pub = isPub();
     settings.querySelectorAll("[data-public-only]").forEach((el) => { el.hidden = !pub; });
+    const auto = isAuto();
     const sw = settings.querySelector("[data-public]");
-    if (sw) sw.checked = pub;
+    if (sw) { sw.checked = pub; sw.closest("label").hidden = auto; } // 自動で預けた人は、下の「公開する（任意）」で名前と ID を決めて公開する
     const note = settings.querySelector("[data-private-note]");
-    if (note) note.hidden = !account || pub;
+    if (note) note.hidden = !account || pub || auto;
+    // 自動で預けた人には、ログイン（ほかの端末で登録していた人向け）を一番下に出す
+    settings.classList.toggle("is-auto", auto);
+    const head = settings.querySelector("[data-login-head]");
+    if (head) head.textContent = auto ? t("前に登録した人（ログインすると、この端末の記録とあわせます）", "Signed up before? (Logging in merges this device’s log)") : t("登録済みの人", "Already signed up");
+    const autoNote = settings.querySelector("[data-auto-note]"), pubBox = settings.querySelector("[data-publish-box]");
+    if (autoNote) autoNote.hidden = !auto;
+    if (pubBox) pubBox.hidden = !auto;
+    const unlink = settings.querySelector("[data-unlink]"), del = settings.querySelector("[data-unpublish]");
+    if (unlink) unlink.hidden = auto;
+    if (del) del.textContent = auto ? t("サーバーの記録を消す（預けない）", "Delete the copy on the server") : t("登録を消す", "Delete account");
   }
   function openSettings(open) {
     if (!settings) return;
     settings.hidden = !open;
     if (settingsBtn) settingsBtn.setAttribute("aria-expanded", String(open));
-    if (open) { if (account) loadProfileForm(); settings.scrollIntoView({ block: "nearest" }); }
+    if (open) { if (account && !isAuto()) loadProfileForm(); settings.scrollIntoView({ block: "nearest" }); }
   }
   if (settingsBtn) settingsBtn.addEventListener("click", () => openSettings(settings.hidden));
   // ほかのページの「自分の記録も公開する」（log.html#profile）から来たときは開いておく
@@ -211,9 +230,12 @@
     if (window.JLLog) window.JLLog.draw(); // 記録の「写真を貼る」は公開している人だけ
     drawSettings();
     tidyBox();
-    $("[data-profile-off]").hidden = on;
+    $("[data-profile-off]").hidden = on && !isAuto();
+    const reg = $("[data-guest-register]");
+    if (reg) reg.hidden = on;
     $("[data-profile-on]").hidden = !on;
     drawMe();
+    drawKeep();
     $("[data-share-box]").hidden = !isPub();
     if (!on) return;
     const url = pageUrl(account.handle);
@@ -289,6 +311,7 @@
     dropDeleted();
     account = { handle: r.data.handle, name: r.data.name, token: r.data.token, show_dates: !!r.data.show_dates, public: r.data.public !== false };
     store(account);
+    keepToken();
     msg.textContent = "";
     openSettings(false);
     render(r.data.token);
@@ -310,9 +333,11 @@
     const me = await call("/api/me", { token });
     if (!me.ok) { msg.textContent = me.status === 401 ? t("合言葉が違います", "Wrong passphrase") : ERR.network; return; }
     form.elements.username.value = me.data.handle;
+    const prevAuto = isAuto() ? account.token : null;
     dropDeleted();
     account = { handle: me.data.handle, name: me.data.name, token, show_dates: !!me.data.show_dates, public: me.data.public !== false };
     store(account);
+    keepToken();
     msg.textContent = "";
     openSettings(false);
     render();
@@ -320,6 +345,7 @@
     setTimeout(() => form.reset(), 3000);
     const added = await sync();
     if (added >= 0) setStatus(t(`ログインしました（${added} 件を同期）`, `Logged in (${added} entries synced)`));
+    dropAuto(prevAuto);
   });
 
   const reveal = $("[data-token-reveal]");
@@ -330,11 +356,13 @@
     const token = fmtToken(raw);
     const me = await call("/api/me", { token });
     if (!me.ok) return false;
+    const prevAuto = isAuto() ? account.token : null;
     dropDeleted();
     account = { handle: me.data.handle, name: me.data.name, token, show_dates: !!me.data.show_dates, public: me.data.public !== false };
     store(account);
+    keepToken();
     render();
-    sync();
+    sync().then(() => dropAuto(prevAuto));
     loadPasskeys();
     return true;
   }
@@ -527,6 +555,122 @@
     avMsg(t("写真を消しました（いつものアイコンに戻ります）", "Photo removed (the default icon is used instead)"));
   });
 
+  // ---- 0タップで預ける（記録したら、何も押さずに「公開しない」で登録して、記録をサーバーにも置く）
+  // ログイン用の鍵は、このサイト自身の Cookie にも預ける（functions/api/keep.js）。Safari は、しばらく開かないサイトの
+  // localStorage を消すことがあるが、サーバーが付けた Cookie は消さないので、次に開いたときにそこから戻せる
+  const KEEP = "/api/keep";
+  async function keepCall(method, body) {
+    try {
+      const r = await fetch(KEEP, { method, credentials: "same-origin", cache: "no-store",
+        headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+      if (method !== "GET") return r.ok;
+      return r.ok ? await r.json() : {};
+    } catch (_) { return method === "GET" ? {} : false; }
+  }
+  function keepToken() {
+    if (!account) return;
+    setOff(false);
+    keepCall("POST", { token: account.token }).then((ok) => { if (ok) try { localStorage.setItem(KEEP_AT, String(Date.now())); } catch (_) { /* 保存できない環境 */ } });
+  }
+  function keepForget(off) {
+    setOff(off);
+    try { localStorage.removeItem(KEEP_AT); } catch (_) { /* 保存できない環境 */ }
+    keepCall("DELETE", { off: !!off });
+  }
+  let keepReady = Promise.resolve();
+  // 開いたとき: この端末に登録がなければ、Cookie に預けた鍵でログインし直して記録を戻す
+  async function restoreKept() {
+    if (account) {
+      let at = 0;
+      try { at = Number(localStorage.getItem(KEEP_AT)) || 0; } catch (_) { /* 読めない環境 */ }
+      if (Date.now() - at > 7 * 864e5) keepToken(); // Cookie の期限を延ばす
+      return;
+    }
+    const k = await keepCall("GET");
+    if (k.off) { setOff(true); drawKeep(); return; }
+    if (!k.token || account) return;
+    const me = await call("/api/me", { token: k.token });
+    if (me.status === 401) { keepCall("DELETE", {}); return; } // 消した登録の鍵
+    if (!me.ok || account) return;
+    dropDeleted();
+    account = { handle: me.data.handle, name: me.data.name, token: k.token, show_dates: !!me.data.show_dates, public: me.data.public !== false };
+    store(account);
+    render();
+    loadPasskeys();
+    const added = await sync();
+    if (added >= 0) setStatus(t(`記録を戻しました（${added} 件）`, `Your log is back (${added} entries)`));
+  }
+  const rand = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => "abcdefghijkmnpqrstuvwxyz23456789"[b & 31]).join("");
+  let autoBusy = false;
+  async function autoKeep() {
+    if (account || autoBusy || keepOff() || !log.load().entries.length) return;
+    autoBusy = true;
+    try {
+      await keepReady;
+      if (account || keepOff() || !log.load().entries.length) return;
+      for (let i = 0; i < 3; i++) {
+        const r = await call("/api/register", { method: "POST", body: { handle: "u" + rand(11), name: AUTO_NAME, show_dates: false, private: true, website: "" } });
+        if (r.ok) {
+          if (account) return; // 待っている間にログインした
+          dropDeleted();
+          account = { handle: r.data.handle, name: r.data.name, token: r.data.token, show_dates: false, public: false };
+          store(account);
+          keepToken();
+          render();
+          sync();
+          loadPasskeys();
+          return;
+        }
+        if (!(r.status === 409 || r.data.error === "handle")) return; // 通信できない・混んでいる: 次に記録したとき・開いたときにもう一度
+      }
+    } finally { autoBusy = false; }
+  }
+  // 自動で預けた人がほかの登録にログインしたら、自動の分は消す（記録はログインした方に合わせてある）
+  function dropAuto(token) {
+    if (token && account && account.token !== token) call("/api/me", { method: "DELETE", token });
+  }
+  function drawKeep() {
+    const line = document.querySelector("[data-keep-line]"), local = document.querySelector("[data-keep-local]");
+    if (line) line.hidden = !isAuto();
+    if (local) local.hidden = !!account || !keepOff() || !API || !log.load().entries.length;
+  }
+  async function stopKeeping() {
+    if (!account) return;
+    if (!confirm(t("サーバーに預けた記録を消して、この端末の中だけにします。ブラウザのデータが消えると、記録も戻せなくなります。よろしいですか？",
+      "Delete the copy on the server and keep your log only on this device? If this browser’s data is cleared, your log cannot be recovered. Continue?"))) return;
+    const r = await call("/api/me", { method: "DELETE", token: account.token });
+    if (!r.ok && r.status !== 401) { alert(ERR.network); return; }
+    forget();
+  }
+  const keepOffBtn = document.querySelector("[data-keep-off]"), keepOnBtn = document.querySelector("[data-keep-on]");
+  if (keepOffBtn) keepOffBtn.addEventListener("click", stopKeeping);
+  if (keepOnBtn) keepOnBtn.addEventListener("click", () => {
+    setOff(false);
+    keepCall("DELETE", {}); // 「預けない」の印を消す
+    drawKeep();
+    autoKeep();
+  });
+  // 自動で預けた人が、名前と ID を決めて公開する
+  const pubForm = $("[data-publish-form]");
+  if (pubForm) pubForm.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (!account) return;
+    const f = pubForm.elements, msg = $("[data-publish-msg]");
+    msg.textContent = t("公開しています…", "Publishing…");
+    const r = await call("/api/me", { method: "PATCH", token: account.token,
+      body: { name: f.name.value, handle: f.handle.value.trim().toLowerCase(), show_dates: f.show_dates.checked, public: true } });
+    if (!r.ok || typeof r.data.public !== "boolean" || !r.data.handle) {
+      msg.textContent = ERR[r.data.error] || (r.ok ? t("この機能はまもなく使えるようになります。もう少しお待ちください", "Coming soon. Please try again a little later") : ERR.network);
+      return;
+    }
+    Object.assign(account, { name: r.data.name, handle: r.data.handle, show_dates: !!r.data.show_dates, public: r.data.public });
+    store(account);
+    msg.textContent = "";
+    pubForm.reset();
+    render();
+    loadProfileForm();
+  });
+
   // ---- 設定
   const pubSw = $("[data-public]");
   if (pubSw) pubSw.addEventListener("change", async () => {
@@ -570,6 +714,7 @@
     forget();
   });
   $("[data-unpublish]").addEventListener("click", async () => {
+    if (isAuto()) { stopKeeping(); return; }
     if (!confirm(t("登録を消します。サーバーに預けた記録・ニックネーム・写真・パスキーを消し、公開ページもなくなります。元に戻せません。このブラウザの記録は残ります。よろしいですか？",
       "Delete your account? This removes the copy of your log on the server, your nickname, photos, passkeys and public page. It cannot be undone. The log in this browser stays. Continue?"))) return;
     const r = await call("/api/me", { method: "DELETE", token: account.token });
@@ -617,7 +762,8 @@
     manage.hidden = !usable;
     let later = false;
     try { later = localStorage.getItem(PK_DISMISS) === (account && account.handle); } catch (_) { /* 読めない環境 */ }
-    offer.hidden = !(usable && pkSupported && passkeys.length === 0 && !later);
+    const enough = !isAuto() || log.load().entries.length >= 5; // 自動で預けた人には、記録が5件たまってから（「あとで」でもう出さない）
+    offer.hidden = !(usable && pkSupported && passkeys.length === 0 && !later && enough);
     document.querySelectorAll("[data-pk-create]").forEach((b) => { b.hidden = !pkSupported; });
     tidyBox();
     if (!usable) return;
@@ -712,15 +858,18 @@
         }
         return;
       }
+      const prevAuto = isAuto() ? account.token : null;
       dropDeleted();
       account = { handle: r.data.handle, name: r.data.name, token: r.data.token, show_dates: !!r.data.show_dates, public: r.data.public !== false };
       store(account);
+      keepToken();
       msg.textContent = "";
       openSettings(false);
       render();
       loadPasskeys();
       const added = await sync();
       if (added >= 0) setStatus(t(`ログインしました（${added} 件を同期）`, `Logged in (${added} entries synced)`));
+      dropAuto(prevAuto);
     });
   }
 
@@ -805,7 +954,7 @@
   window.JLAccount = {
     photo: { set: setPhoto, drop: dropPhoto, url: (key) => `${API}/api/photo?k=${encodeURIComponent(key)}`,
       msg: (err) => (err === "soon" ? t("写真はまもなく貼れるようになります", "Photos are coming soon") : ERR[err] || ERR.network) },
-    changed: () => schedule(),
+    changed: () => { if (account) schedule(); else autoKeep(); drawKeep(); },
     active: () => !!account,
     isPublic: isPub,
     backup: () => (account ? { handle: account.handle, token: account.token } : null),
@@ -814,4 +963,6 @@
   render();
   fromHash();
   if (account) { schedule(800); loadPasskeys(); }
+  keepReady = restoreKept();
+  keepReady.then(autoKeep);
 })();
