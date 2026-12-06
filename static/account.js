@@ -592,6 +592,30 @@
     });
   }
 
+  // ---- マイログの上の入口に、自分の順位といちばん新しい記録を出す
+  async function drawHub() {
+    const rankEl = document.querySelector("[data-hub-rank]"), feedEl = document.querySelector("[data-hub-feed]");
+    if (!rankEl || !feedEl) return;
+    const [rk, fd] = await Promise.all([call("/api/ranking"), call("/api/feed")]);
+    if (rk.ok && Array.isArray(rk.data.users)) {
+      const users = rk.data.users;
+      const total = Number(rk.data.total) || users.length;
+      let pos = 0;
+      if (account) {
+        // 同じ数なら同じ順位（ランキングのページと同じ数え方）
+        let rank = 0, prev = null;
+        users.forEach((u, i) => { const key = `${u.shops}/${u.bowls}`; if (key !== prev) { rank = i + 1; prev = key; } if (u.handle === account.handle) pos = rank; });
+      }
+      rankEl.innerHTML = pos ? t(`あなたは通算 <strong>${pos}位</strong>・${total}人中`, `You are <strong>#${pos}</strong> of ${total}`)
+        : t(`${total}人が参加中`, `${total} taking part`);
+    }
+    if (fd.ok && Array.isArray(fd.data.items)) {
+      const x = fd.data.items.find((it) => window.JL.byId[it.store]);
+      if (x) feedEl.textContent = t(`新着: ${x.name}・${window.JL.sname(window.JL.byId[x.store])}`, `New: ${x.name} at ${window.JL.sname(window.JL.byId[x.store])}`);
+    }
+  }
+  drawHub();
+
   window.JLAccount = {
     changed: () => schedule(),
     active: () => !!account,

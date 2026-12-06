@@ -2309,10 +2309,10 @@ def page_log(site, stores, ctx):
   <div><p class="u-name" data-me-name></p><p class="u-handle"><a data-me-handle href="#"></a></p></div>
 </div>
 
-<div class="actions">
-  <a class="btn" href="{p}ranking.html">{L('ランキングを見る', 'See the ranking')}</a>
-  <a class="btn" href="{p}feed.html">{L('みんなの最近の一杯', 'Recent bowls from everyone')}</a>
-</div>
+<nav class="hub" aria-label="{L('みんなの記録', 'Community')}">
+  <a class="hub-item" href="{p}ranking.html"><span class="hub-label">{L('ランキング', 'Ranking')}</span><span class="hub-sub" data-hub-rank>{L('通算・週間・月間・年間', 'All time, week, month, year')}</span></a>
+  <a class="hub-item" href="{p}feed.html"><span class="hub-label">{L('みんなの最近の一杯', 'Recent bowls')}</span><span class="hub-sub" data-hub-feed>{L('公開している人の新しい記録', 'Latest from everyone')}</span></a>
+</nav>
 
 <section class="block">
   <h2>{L('制覇状況', 'Progress')}</h2>
