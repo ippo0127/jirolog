@@ -2,7 +2,8 @@
 //   POST /                 誤りの報告を、非公開リポジトリの GitHub Issue（ラベル: report）にする
 //   POST /view             来訪数を1つ増やして返す（D1 を使う。個人の情報は保存しない）
 //   /api/...               公開プロフィール（ニックネーム＋合言葉。メールアドレスは預からない）
-//     POST   /api/register   {handle, name, show_dates} → {handle, name, token}（合言葉はこのときだけ返す）
+//     POST   /api/register   {handle, name, show_dates, private} → {handle, name, public, token}（合言葉はこのときだけ返す）
+//                            private: true なら公開しない（記録をサーバーに預けるだけ。hidden = 2。あとから公開できる）
 //     GET    /api/user?h=    公開ページ用（店・メニュー・コールと、年月か日付。メモ・満足度は返さない）
 //     GET    /api/ranking?period=all|week|month|year  ランキング（通算は訪問店数→杯数、週間・月間・年間はその期間の杯数→店数）
 //                            週は月曜はじまり、月・年はカレンダーどおり（日本時間）
@@ -10,8 +11,8 @@
 //     GET    /api/feed?store=  店のページの「みんなの最近の一杯」（その店の公開記録を新しい順に10件まで）
 //     GET    /api/me/log     本人の記録（引き継ぎ用。Authorization: Bearer 合言葉）
 //     PUT    /api/me/log     {entries, deleted} 端末の記録をサーバーの記録と合わせて保存し、合わせた結果を返す
-//     GET    /api/me         本人の設定（ニックネーム・日付を公開するか・プロフィール）
-//     PATCH  /api/me         {name, show_dates, profile} ニックネームや設定を変える
+//     GET    /api/me         本人の設定（ニックネーム・日付を公開するか・公開しているか・プロフィール）
+//     PATCH  /api/me         {name, show_dates, public, profile} ニックネームや設定を変える（public: 公開する・しない）
 //                            profile: {icon, fav: [店 id を1つ], bio, x}（ひとことは80字まで、使えない言葉・URL は不可）
 //     PUT    /api/me/avatar  写真のアイコン（本文は画像そのもの。JPEG・PNG・WebP、120KB まで。端末で正方形に縮めてから送る）
 //                            置く前に Workers AI で不適切な写真でないか確かめる（だめなら photo-ng、確かめられなければ photo-check で断る）
@@ -21,7 +22,7 @@
 //                            アイコンと同じく Workers AI で確かめる。1人1日30枚まで。返す key で読む（記録の id は出さない）
 //     DELETE /api/me/photo?e=  記録の写真を外す（記録を消したときも、同期のときに消える）
 //     GET    /api/photo?k=   記録の写真を返す（<img> から読むので Origin は見ない。隠した人の写真は返さない）
-//     DELETE /api/me         公開をやめる（サーバーから全部消す。パスキー・ログイン鍵・写真も）
+//     DELETE /api/me         登録を消す（サーバーから全部消す。パスキー・ログイン鍵・写真も）
 //   パスキー（指紋・顔・画面ロックでログイン。サーバーに置くのは公開鍵と鍵の番号だけ）
 //     POST   /api/me/passkey/options  作るための問題（challenge）を出す（要ログイン）
 //     POST   /api/me/passkey          {challenge, id, clientDataJSON, authenticatorData, publicKey, alg, label} 登録する
@@ -42,6 +43,7 @@
 // 運営の操作（D1 の Console で実行）
 //   不適切な名前を隠す:   UPDATE users SET hidden = 1 WHERE handle = 'xxx';
 //   元に戻す:             UPDATE users SET hidden = 0 WHERE handle = 'xxx';
+//   （hidden = 2 は本人が「公開しない」を選んだ人。公開ページ・ひろば・ランキング・写真には出さない）
 //   消す:                 DELETE FROM users WHERE handle = 'xxx';
 //   写真だけ消す:         DELETE FROM avatars WHERE user_id = (SELECT id FROM users WHERE handle = 'xxx');
 //                         UPDATE users SET profile = json_set(profile, '$.av', 0) WHERE handle = 'xxx';
@@ -224,7 +226,7 @@ async function api(req, env, url, json) {
     if (!me) return json({ error: "auth" }, 401);
     if (path === "/api/me/log" && method === "GET") return getLog(me, env, json);
     if (path === "/api/me/log" && method === "PUT") return putLog(req, me, env, json);
-    if (path === "/api/me" && method === "GET") return json({ handle: me.handle, name: me.name, show_dates: !!me.show_dates, profile: parseProfile(me.profile),
+    if (path === "/api/me" && method === "GET") return json({ handle: me.handle, name: me.name, show_dates: !!me.show_dates, public: me.hidden !== 2, profile: parseProfile(me.profile),
       passkeys: await listPasskeys(env, me.id) });
     if (path === "/api/me/passkey/options" && method === "POST") return passkeyCreateOptions(req, me, env, json);
     if (path === "/api/me/passkey" && method === "POST") return addPasskey(req, me, env, json);
@@ -312,9 +314,9 @@ async function auth(req, env) {
   const token = normToken(m[1]);
   if (token.length !== TOKEN_LEN) return null;
   const h = await sha256(token);
-  const u = await env.DB.prepare("SELECT id, handle, name, last_sync, show_dates, profile FROM users WHERE token_hash = ?1").bind(h).first();
+  const u = await env.DB.prepare("SELECT id, handle, name, last_sync, show_dates, profile, hidden FROM users WHERE token_hash = ?1").bind(h).first();
   if (u) return u;
-  return env.DB.prepare("SELECT u.id, u.handle, u.name, u.last_sync, u.show_dates, u.profile FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?1")
+  return env.DB.prepare("SELECT u.id, u.handle, u.name, u.last_sync, u.show_dates, u.profile, u.hidden FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?1")
     .bind(h).first();
 }
 
@@ -333,14 +335,15 @@ async function register(req, env, json) {
   const token = newToken();
   const now = nowIso();
   const showDates = body.show_dates === true ? 1 : 0;
+  const hidden = body.private === true ? 2 : 0; // 2: 公開しない（記録を預けるだけ）
   try {
-    await env.DB.prepare("INSERT INTO users (handle, name, token_hash, created, updated, show_dates) VALUES (?1, ?2, ?3, ?4, ?4, ?5)")
-      .bind(handle, name, await sha256(token), now, showDates).run();
+    await env.DB.prepare("INSERT INTO users (handle, name, token_hash, created, updated, show_dates, hidden) VALUES (?1, ?2, ?3, ?4, ?4, ?5, ?6)")
+      .bind(handle, name, await sha256(token), now, showDates, hidden).run();
   } catch (err) {
     if (String(err && err.message || err).includes("UNIQUE")) return json({ error: "taken" }, 409);
     throw err;
   }
-  return json({ handle, name, show_dates: !!showDates, token: formatToken(token) });
+  return json({ handle, name, show_dates: !!showDates, public: !hidden, token: formatToken(token) });
 }
 
 function cleanEntry(e) {
@@ -447,15 +450,17 @@ async function updateMe(req, me, env, json) {
     if (!validName(name)) return json({ error: "name" }, 400);
   }
   if (body.show_dates !== undefined) showDates = body.show_dates === true ? 1 : 0;
+  let hidden = Number(me.hidden) || 0;
+  if (typeof body.public === "boolean" && hidden !== 1) hidden = body.public ? 0 : 2; // 運営が隠した人（1）はそのまま
   let profile = parseProfile(me.profile);
   if (body.profile !== undefined) {
     const c = cleanProfile(body.profile, await storeIds(env));
     if (c.error) return json({ error: c.error }, 400);
     profile = { ...c.profile, av: profile.av }; // 写真はそのまま
   }
-  await env.DB.prepare("UPDATE users SET name = ?1, show_dates = ?2, profile = ?3, updated = ?4 WHERE id = ?5")
-    .bind(name, showDates, JSON.stringify(profile), nowIso(), me.id).run();
-  return json({ ok: true, name, show_dates: !!showDates, profile });
+  await env.DB.prepare("UPDATE users SET name = ?1, show_dates = ?2, profile = ?3, updated = ?4, hidden = ?6 WHERE id = ?5")
+    .bind(name, showDates, JSON.stringify(profile), nowIso(), me.id, hidden).run();
+  return json({ ok: true, name, show_dates: !!showDates, public: hidden !== 2, profile });
 }
 
 async function removeMe(me, env, json) {
@@ -748,7 +753,7 @@ async function passkeyLogin(req, env, json) {
   if (!clientOk(cd, "webauthn.get", body.challenge, req.headers.get("Origin"))) return fail();
   if (!(await authDataOk(ad, rpIdOf(req)))) return fail();
   const pk = await env.DB.prepare(
-    "SELECT p.cred_id, p.user_id, p.pubkey, p.alg, u.handle, u.name, u.show_dates FROM passkeys p JOIN users u ON u.id = p.user_id WHERE p.cred_id = ?1")
+    "SELECT p.cred_id, p.user_id, p.pubkey, p.alg, u.handle, u.name, u.show_dates, u.hidden FROM passkeys p JOIN users u ON u.id = p.user_id WHERE p.cred_id = ?1")
     .bind(body.id).first();
   if (!pk) return json({ error: "passkey-unknown" }, 404);
   const alg = Number(pk.alg);
@@ -771,7 +776,7 @@ async function passkeyLogin(req, env, json) {
     env.DB.prepare(`DELETE FROM sessions WHERE user_id = ?1 AND token_hash NOT IN
       (SELECT token_hash FROM sessions WHERE user_id = ?1 ORDER BY created DESC LIMIT ${SESSIONS_MAX})`).bind(pk.user_id),
   ]);
-  return json({ handle: pk.handle, name: pk.name, show_dates: !!pk.show_dates, token: formatToken(token) });
+  return json({ handle: pk.handle, name: pk.name, show_dates: !!pk.show_dates, public: pk.hidden !== 2, token: formatToken(token) });
 }
 
 // ---------------------------------------------------------------- 写真のアイコン
@@ -785,6 +790,7 @@ function imageType(b) {
 }
 
 async function putAvatar(req, me, env, json) {
+  if (me.hidden === 2) return json({ error: "private" }, 403); // 写真は公開している人だけ
   const old = parseProfile(me.profile);
   if (old.av && Date.now() - old.av < 5000) return json({ error: "slow-down" }, 429);
   const buf = new Uint8Array(await req.arrayBuffer());
@@ -851,6 +857,7 @@ async function photoKeys(env, userIds) {
 }
 
 async function putPhoto(req, url, me, env, json) {
+  if (me.hidden === 2) return json({ error: "private" }, 403);
   const entry = String(url.searchParams.get("e") || "");
   if (!validId(entry)) return json({ error: "format" }, 400);
   const row = await env.DB.prepare("SELECT log FROM users WHERE id = ?1").bind(me.id).first();

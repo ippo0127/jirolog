@@ -13,6 +13,8 @@
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch (_) { return null; } };
   const store = (a) => { try { if (a) localStorage.setItem(KEY, JSON.stringify(a)); else localStorage.removeItem(KEY); } catch (_) { /* 保存できない環境 */ } };
   let account = load();
+  // 公開しているか（「公開しない」で登録した人は false。前からの登録には public がないので公開とみなす）
+  const isPub = () => !!account && account.public !== false;
 
   async function call(path, { method = "GET", body, token } = {}) {
     const headers = {};
@@ -44,6 +46,7 @@
     "photo-day": t("写真は1日30枚までです。明日また貼ってください", "Up to 30 photos a day. Please try again tomorrow"),
     "photo-full": t("いまは写真の置き場がいっぱいで貼れません", "Photo storage is full right now"),
     "no-entry": t("記録をまだ送れていません。少し待ってからもう一度試してください", "The entry has not been synced yet. Please try again shortly"),
+    private: t("写真は記録を公開すると貼れます", "Publish your log to add photos"),
     network: t("通信できませんでした。電波のよいところで試してください", "Could not connect. Please try again with a better connection"),
   };
   const pageUrl = (h) => new URL(`${root}u/?h=${encodeURIComponent(h)}`, location.href).href;
@@ -111,8 +114,8 @@
       }
       if (r.status === 429 || r.status === 503) { again = true; return -1; } // 少し待ってもう一度
       if (r.status === 401) {
-        forget(t("公開プロフィールが見つかりませんでした（ほかの端末で公開をやめた可能性があります）。このブラウザの記録は残っています。",
-          "Your public profile was not found (it may have been removed on another device). The log in this browser is kept."));
+        forget(t("登録が見つかりませんでした（ほかの端末で登録を消した可能性があります）。このブラウザの記録は残っています。",
+          "Your account was not found (it may have been deleted on another device). The log in this browser is kept."));
         return -1;
       }
       setStatus(t("同期できませんでした。つながったらもう一度送ります", "Could not sync; will retry when you are back online"));
@@ -136,9 +139,9 @@
     const on = !!account;
     const q = (sel) => document.querySelector(sel);
     nameEl.textContent = on ? account.name : t("マイ二郎ログ", "My Jiro log");
-    q("[data-me-photo-link]").hidden = !on;
+    q("[data-me-photo-link]").hidden = !isPub();
     q("[data-me-handle-line]").hidden = !on;
-    const pr = (on && account.profile) || {};
+    const pr = (isPub() && account.profile) || {};
     const bio = q("[data-me-bio]");
     bio.textContent = pr.bio || "";
     bio.hidden = !pr.bio;
@@ -150,9 +153,14 @@
     fl.innerHTML = facts.join("");
     fl.hidden = !facts.length;
     if (!on) return;
+    const hl = q("[data-me-handle]");
+    if (!isPub()) { // 公開していない人には公開ページがない
+      hl.textContent = "@" + account.handle + t("（非公開）", " (private)");
+      hl.removeAttribute("href");
+      return;
+    }
     const url = pageUrl(account.handle);
     q("[data-me-photo]").src = myAv ? `${API}/api/avatar?h=${encodeURIComponent(account.handle)}&v=${myAv}` : window.JL.DEFAULT_AVATAR;
-    const hl = q("[data-me-handle]");
     hl.textContent = "@" + account.handle;
     hl.href = url;
     q("[data-me-photo-link]").href = url;
@@ -170,9 +178,16 @@
   const settings = document.querySelector("[data-settings]"), settingsBtn = document.querySelector("[data-settings-btn]");
   function drawSettings() {
     if (!settings || !settingsBtn) return;
-    settingsBtn.textContent = account ? t("プロフィールを編集", "Edit profile") : t("登録・ログイン", "Sign up / Log in");
+    settingsBtn.textContent = account ? (isPub() ? t("プロフィールを編集", "Edit profile") : t("設定", "Settings")) : t("登録・ログイン", "Sign up / Log in");
     const prof = settings.querySelector("[data-settings-profile]");
     if (prof) prof.hidden = !account;
+    // 公開していない人には、公開の切り替え・パスキー・合言葉だけを出す
+    const pub = isPub();
+    settings.querySelectorAll("[data-public-only]").forEach((el) => { el.hidden = !pub; });
+    const sw = settings.querySelector("[data-public]");
+    if (sw) sw.checked = pub;
+    const note = settings.querySelector("[data-private-note]");
+    if (note) note.hidden = !account || pub;
   }
   function openSettings(open) {
     if (!settings) return;
@@ -199,7 +214,7 @@
     $("[data-profile-off]").hidden = on;
     $("[data-profile-on]").hidden = !on;
     drawMe();
-    $("[data-share-box]").hidden = !on;
+    $("[data-share-box]").hidden = !isPub();
     if (!on) return;
     const url = pageUrl(account.handle);
     const link = $("[data-profile-link]");
@@ -212,7 +227,7 @@
     const text = t(`二郎ログでラーメン二郎の記録を公開中！ 直系 ${done}/${act.length} 店・通算 ${bowls} 杯`,
       `My Ramen Jiro log on Jiro Log: ${done}/${act.length} shops, ${bowls} bowls`);
     $("[data-profile-x]").href = "https://x.com/intent/post?" + new URLSearchParams({ text, url, hashtags: t("ラーメン二郎", "RamenJiro") });
-    $("[data-share-box]").hidden = false;
+    $("[data-share-box]").hidden = !isPub();
     $("[data-show-dates]").checked = !!account.show_dates;
     $("[data-token]").textContent = account.token;
     if (newToken) {
@@ -257,17 +272,22 @@
     catch (_) { prompt(t("コピーしてください", "Copy this"), text); }
   }
 
-  // ---- 公開する
-  $("[data-register]").addEventListener("submit", async (ev) => {
+  // ---- 登録する（公開する・しないを選ぶ。公開しないときは「日付まで公開する」を出さない）
+  const regForm = $("[data-register]");
+  regForm.addEventListener("change", (ev) => {
+    if (ev.target.name === "vis") regForm.querySelector("[data-vis-public]").hidden = ev.target.value === "private";
+  });
+  regForm.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const f = ev.currentTarget.elements;
     const msg = $("[data-register-msg]");
+    const priv = !!f.vis && f.vis.value === "private";
     msg.textContent = t("登録しています…", "Signing up…");
     const r = await call("/api/register", { method: "POST", body: {
-      handle: f.handle.value.trim().toLowerCase(), name: f.name.value, show_dates: f.show_dates.checked, website: f.website.value } });
+      handle: f.handle.value.trim().toLowerCase(), name: f.name.value, show_dates: !priv && f.show_dates.checked, private: priv, website: f.website.value } });
     if (!r.ok) { msg.textContent = ERR[r.data.error] || (r.status === 0 ? ERR.network : t("登録できませんでした", "Could not sign up")); return; }
     dropDeleted();
-    account = { handle: r.data.handle, name: r.data.name, token: r.data.token, show_dates: !!r.data.show_dates };
+    account = { handle: r.data.handle, name: r.data.name, token: r.data.token, show_dates: !!r.data.show_dates, public: r.data.public !== false };
     store(account);
     msg.textContent = "";
     openSettings(false);
@@ -291,7 +311,7 @@
     if (!me.ok) { msg.textContent = me.status === 401 ? t("合言葉が違います", "Wrong passphrase") : ERR.network; return; }
     form.elements.username.value = me.data.handle;
     dropDeleted();
-    account = { handle: me.data.handle, name: me.data.name, token, show_dates: !!me.data.show_dates };
+    account = { handle: me.data.handle, name: me.data.name, token, show_dates: !!me.data.show_dates, public: me.data.public !== false };
     store(account);
     msg.textContent = "";
     openSettings(false);
@@ -311,7 +331,7 @@
     const me = await call("/api/me", { token });
     if (!me.ok) return false;
     dropDeleted();
-    account = { handle: me.data.handle, name: me.data.name, token, show_dates: !!me.data.show_dates };
+    account = { handle: me.data.handle, name: me.data.name, token, show_dates: !!me.data.show_dates, public: me.data.public !== false };
     store(account);
     render();
     sync();
@@ -508,6 +528,32 @@
   });
 
   // ---- 設定
+  const pubSw = $("[data-public]");
+  if (pubSw) pubSw.addEventListener("change", async () => {
+    if (!account) return;
+    const want = pubSw.checked;
+    if (!want && !confirm(t("公開をやめます。公開ページ・ひろば・ランキングから消えます（記録はサーバーに預けたままで、あとからまた公開できます）。よろしいですか？",
+      "Make your log private? It disappears from your page, recent bowls and the ranking (it stays on the server, and you can publish again later)."))) { pubSw.checked = true; return; }
+    pubSw.disabled = true;
+    const r = await call("/api/me", { method: "PATCH", body: { public: want }, token: account.token });
+    pubSw.disabled = false;
+    if (!r.ok || typeof r.data.public !== "boolean") {
+      pubSw.checked = !want;
+      alert(r.ok ? t("この機能はまもなく使えるようになります。もう少しお待ちください", "Coming soon. Please try again a little later") : ERR[r.data.error] || ERR.network);
+      return;
+    }
+    account.public = r.data.public;
+    store(account);
+    render();
+    if (account.public) loadProfileForm();
+  });
+  // 同じページの「登録」へのリンク（#profile がもう付いていても開く）
+  document.addEventListener("click", (ev) => {
+    const a = ev.target.closest && ev.target.closest('a[href="#profile"]');
+    if (!a) return;
+    ev.preventDefault();
+    openSettings(true);
+  });
   $("[data-show-dates]").addEventListener("change", async (ev) => {
     const cb = ev.target;
     const r = await call("/api/me", { method: "PATCH", body: { show_dates: cb.checked }, token: account.token });
@@ -519,13 +565,13 @@
   $("[data-token-done]").addEventListener("click", () => { $("[data-token-new]").hidden = true; tidyBox(); });
   $("[data-profile-copy]").addEventListener("click", (ev) => copy(pageUrl(account.handle), ev.currentTarget));
   $("[data-unlink]").addEventListener("click", () => {
-    if (!confirm(t("この端末からログアウトします。公開ページとサーバーの記録はそのまま残り、パスキーか合言葉でまたログインできます。このブラウザの記録も残ります。よろしいですか？",
-      "Log out on this device? Your public page and the copy on the server stay, and you can log in again with a passkey or your passphrase. The log in this browser stays too."))) return;
+    if (!confirm(t("この端末からログアウトします。サーバーに預けた記録はそのまま残り、パスキーか合言葉でまたログインできます。このブラウザの記録も残ります。よろしいですか？",
+      "Log out on this device? The copy on the server stays, and you can log in again with a passkey or your passphrase. The log in this browser stays too."))) return;
     forget();
   });
   $("[data-unpublish]").addEventListener("click", async () => {
-    if (!confirm(t("公開をやめて、サーバーの記録とニックネームを消します。このブラウザの記録は残ります。よろしいですか？",
-      "This removes your public page, nickname and the copy on the server. The log in this browser stays. Continue?"))) return;
+    if (!confirm(t("登録を消します。サーバーに預けた記録・ニックネーム・写真・パスキーを消し、公開ページもなくなります。元に戻せません。このブラウザの記録は残ります。よろしいですか？",
+      "Delete your account? This removes the copy of your log on the server, your nickname, photos, passkeys and public page. It cannot be undone. The log in this browser stays. Continue?"))) return;
     const r = await call("/api/me", { method: "DELETE", token: account.token });
     if (!r.ok && r.status !== 401) { alert(ERR.network); return; }
     forget();
@@ -539,8 +585,8 @@
   const PK_ERR = {
     expired: t("時間切れになりました。もう一度押してください", "That took too long. Please try again"),
     passkey: t("パスキーを確かめられませんでした。もう一度試してください", "Could not verify the passkey. Please try again"),
-    "passkey-unknown": t("このパスキーは登録されていません（消したパスキーか、公開をやめたアカウントのものです）。合言葉でログインしてください",
-      "This passkey is not registered (it was removed, or the profile was unpublished). Use your passphrase instead"),
+    "passkey-unknown": t("このパスキーは登録されていません（消したパスキーか、登録を消したアカウントのものです）。合言葉でログインしてください",
+      "This passkey is not registered (it was removed, or the account was deleted). Use your passphrase instead"),
     "passkey-max": t("パスキーは10個までです。使っていないものを消してください", "You can have up to 10 passkeys. Remove one you no longer use"),
     "passkey-taken": t("このパスキーはもう登録されています", "This passkey is already registered"),
     unsupported: t("このブラウザではパスキーを作れません。新しい Safari・Chrome・Edge・Firefox で試してください",
@@ -584,6 +630,7 @@
     if (!account) return;
     const r = await call("/api/me", { token: account.token });
     passkeys = r.ok && Array.isArray(r.data.passkeys) ? r.data.passkeys : null;
+    if (r.ok && typeof r.data.public === "boolean" && r.data.public !== isPub()) { account.public = r.data.public; store(account); render(); }
     if (r.ok && r.data.profile) keepProfile(r.data.profile);
     drawPasskeys();
   }
@@ -666,7 +713,7 @@
         return;
       }
       dropDeleted();
-      account = { handle: r.data.handle, name: r.data.name, token: r.data.token, show_dates: !!r.data.show_dates };
+      account = { handle: r.data.handle, name: r.data.name, token: r.data.token, show_dates: !!r.data.show_dates, public: r.data.public !== false };
       store(account);
       msg.textContent = "";
       openSettings(false);
@@ -760,6 +807,7 @@
       msg: (err) => (err === "soon" ? t("写真はまもなく貼れるようになります", "Photos are coming soon") : ERR[err] || ERR.network) },
     changed: () => schedule(),
     active: () => !!account,
+    isPublic: isPub,
     backup: () => (account ? { handle: account.handle, token: account.token } : null),
     restore: restoreWith,
   };

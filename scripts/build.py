@@ -2186,11 +2186,15 @@ def hub_nav(p):
 def profile_guest(p, a):
     """マイログ右上の「登録・ログイン」で開く欄（ニックネーム＋合言葉。メールアドレスは使わない）。"""
     return f"""  <div class="profile-guest" data-profile-off hidden>
-    <p>{L('ニックネームを決めると、公開ページとランキングに載ります。メールアドレスは要りません。登録のあと、指紋・顔でログインできるようにします（パスキー）。', 'Pick a nickname to get your own page and join the ranking. No email needed. After signing up, you can log in with your fingerprint or face (passkey).')}</p>
+    <p>{L('登録すると、記録がサーバーにも保存され、機種変更やブラウザの中身が消えたときも戻せます。公開すると、公開ページ・ひろば・ランキングに載ります。メールアドレスは要りません。登録のあと、指紋・顔でログインできるようにします（パスキー）。', 'Sign up and your log is also saved on our server, so you can get it back on a new phone or after your browser data is cleared. If you publish it, you get your own page and appear in the ranking. No email needed. After signing up, you can log in with your fingerprint or face (passkey).')}</p>
     <form class="log-form" data-register>
       <label>{L('ニックネーム', 'Nickname')}<input name="name" maxlength="20" required placeholder="{L('例: 野猿の民', 'e.g. Jiro Fan')}"></label>
       <label>{L('ID（ページの URL になる。英数字と _）', 'ID for your page URL (a–z, 0–9, _)')}<input name="handle" maxlength="20" required pattern="[A-Za-z0-9_]{{3,20}}" title="{L('英字・数字・_ で3〜20文字', '3–20 letters, digits or _')}" placeholder="{L('例: yaen_tami', 'e.g. jirofan')}" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
-      <label class="full check"><input type="checkbox" name="show_dates"> {L('日付まで公開する', 'Show exact dates')}</label>
+      <fieldset class="full vis-choice"><legend>{L('公開', 'Visibility')}</legend>
+        <label class="check"><input type="radio" name="vis" value="public" checked> {L('公開する（公開ページ・ひろば・ランキングに載る）', 'Public (your page, recent bowls and the ranking)')}</label>
+        <label class="check"><input type="radio" name="vis" value="private"> {L('公開しない（記録をサーバーに預けるだけ。あとから公開できる）', 'Private (just keep my log safe on the server; you can publish later)')}</label>
+      </fieldset>
+      <label class="full check" data-vis-public><input type="checkbox" name="show_dates"> {L('日付まで公開する', 'Show exact dates')}</label>
       <label class="hp" aria-hidden="true">website<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
       <p class="full small muted">{L('メモと満足度は公開されません。', 'Notes and ratings stay private.')} <a href="{a}privacy.html">{L('プライバシーポリシー', 'Privacy policy (in Japanese)')}</a></p>
       <div class="full actions"><button class="btn btn-primary" type="submit">{L('登録する', 'Sign up')}</button><span class="small muted" data-register-msg></span></div>
@@ -2327,10 +2331,17 @@ def page_log(site, stores, ctx):
 <p class="small muted u-sync"><span data-sync-status></span></p>
 
 {profile_notices()}
+<div class="token-box save-nudge" data-save-nudge hidden>
+  <p><strong>{L('記録はまだこの端末の中だけです', 'Your log is only on this device')}</strong></p>
+  <p class="small">{L('ブラウザのデータを消したり、iPhone の Safari でしばらく開かなかったりすると、記録が消えることがあります。登録すると記録がサーバーにも保存され、機種変更しても戻せます。公開しない登録もできます。', 'Clearing browser data, or (on iPhone Safari) not opening the site for a while, can erase it. Sign up and your log is also kept on our server, so you can get it back on a new phone. You can keep it private.')}</p>
+  <div class="actions"><a class="btn btn-primary" href="#profile" data-save-nudge-go>{L('登録して記録を守る', 'Sign up to keep it safe')}</a><button class="btn btn-small" type="button" data-save-nudge-later>{L('あとで', 'Later')}</button></div>
+</div>
 <section class="settings-panel" id="profile" data-settings hidden>
 {profile_guest(p, a)}  <div data-settings-profile hidden>
     <div class="profile-edit" data-profile-edit>
-      <div class="avatar-edit" data-avatar>
+      <label class="check public-switch"><input type="checkbox" data-public> {L('記録を公開する（公開ページ・ひろば・ランキングに載る）', 'Publish my log (your page, recent bowls and the ranking)')}</label>
+      <p class="small muted" data-private-note hidden>{L('いまは公開していません。記録はサーバーに預けてあり、ほかの端末でログインすると戻せます。', 'Your log is private. It is kept on the server, so you can get it back by logging in on another device.')}</p>
+      <div class="avatar-edit" data-avatar data-public-only>
         <img class="u-photo u-photo-lg" data-avatar-img src="{a}{asset('assets/avatar.svg')}" alt="" width="64" height="64">
         <div>
           <div class="actions"><label class="btn btn-small">{L('写真を選ぶ', 'Choose a photo')}<input type="file" accept="image/*" data-avatar-file hidden></label><button class="btn btn-small" type="button" data-avatar-remove hidden>{L('写真を消す', 'Delete photo')}</button><span class="small muted" data-avatar-msg></span></div>
@@ -2342,14 +2353,14 @@ def page_log(site, stores, ctx):
           </div>
         </div>
       </div>
-      <form class="log-form" data-profile-form>
+      <form class="log-form" data-profile-form data-public-only>
         <label>{L('ニックネーム', 'Nickname')}<input name="name" maxlength="20" required></label>
         <label>{L('ホーム二郎', 'Home Jiro')}<select name="fav0" data-fav></select></label>
         <label>{L('X の ID', 'X handle')}<input name="x" maxlength="16" placeholder="@jirolog_fan" autocapitalize="off" spellcheck="false"></label>
         <label class="full">{L('ひとこと', 'Bio')}<textarea name="bio" rows="2" maxlength="80" placeholder="{L('例: 週3で三田。目標は全店制覇', 'e.g. Mita three times a week; aiming for every shop')}"></textarea></label>
         <div class="full actions"><button class="btn btn-primary" type="submit">{L('保存する', 'Save')}</button><span class="small muted" data-profile-msg></span></div>
       </form>
-      <label class="check"><input type="checkbox" data-show-dates> {L('日付まで公開する', 'Show exact dates')}</label>
+      <label class="check" data-public-only><input type="checkbox" data-show-dates> {L('日付まで公開する', 'Show exact dates')}</label>
       <div class="profile-settings">
       <div data-pk-manage hidden>
         <h3>{L('パスキー', 'Passkeys')}</h3>
@@ -2359,7 +2370,7 @@ def page_log(site, stores, ctx):
       <h3>{L('合言葉', 'Passphrase')}</h3>
       <p class="small"><code data-token hidden></code> <button class="btn btn-small" type="button" data-token-show>{L('表示', 'Show')}</button> <button class="btn btn-small" type="button" data-token-copy2>{L('コピー', 'Copy')}</button></p>
       <div class="actions"><button class="btn btn-small" type="button" data-unlink>{L('ログアウト', 'Log out')}</button>
-        <button class="btn btn-small btn-danger" type="button" data-unpublish>{L('公開をやめる', 'Unpublish')}</button></div>
+        <button class="btn btn-small btn-danger" type="button" data-unpublish>{L('登録を消す', 'Delete account')}</button></div>
       </div>
     </div>
   </div>
@@ -2386,6 +2397,7 @@ def page_log(site, stores, ctx):
         <p class="small muted">{L('写真は公開ページと「みんなの最近の一杯」に出ます。', 'Photos appear on your public page and in recent bowls.')}</p>
       </div>
       <p class="small muted" data-photo-off>{L('写真は<a href="#profile">登録</a>すると貼れます。', 'Sign up to add photos (<a href="#profile">Sign up / Log in</a>).')}</p>
+      <p class="small muted" data-photo-private hidden>{L('写真は<a href="#profile">記録を公開</a>すると貼れます。', 'Publish your log to add photos (<a href="#profile">settings</a>).')}</p>
     </div>
     <div class="full actions"><button class="btn btn-primary" type="submit" data-add-submit>{L('記録する', 'Save')}</button><span class="small muted" data-log-msg></span></div>
   </form>

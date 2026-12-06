@@ -8,6 +8,12 @@
   const msg = document.querySelector("[data-log-msg]");
   const API = document.body.dataset.api;
   const acct = () => (window.JLAccount && window.JLAccount.active() ? window.JLAccount : null);
+  const NUDGE_LATER = "jirolog.savenudge.later";
+  const nudgeLater = document.querySelector("[data-save-nudge-later]");
+  if (nudgeLater) nudgeLater.addEventListener("click", () => {
+    try { localStorage.setItem(NUDGE_LATER, String(Date.now())); } catch (_) { /* 保存できない環境 */ }
+    document.querySelector("[data-save-nudge]").hidden = true;
+  });
 
   // 記録のフォームの写真（公開している人だけ。記録してから送る）。
   // 編集のときは今の写真（oldPhoto）を出し、「消す」で消す・新しく選ぶと差しかえる
@@ -235,6 +241,8 @@
     }
     const saved = t(`${sname(byId[F.store.value])} を記録しました`, `Saved: ${sname(byId[F.store.value])}`);
     msg.textContent = saved;
+    // ブラウザに記録を消さずに残してもらう（対応しているブラウザだけ。断られても何もしない）
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => p || navigator.storage.persist()).catch(() => {});
     clearFields();
     syncMenu();
     monthSel.value = "recent";
@@ -301,14 +309,24 @@
         `<div class="actions">${s ? `<a class="btn btn-small" href="${root}stores/${esc(s.id)}">${t("店のページ", "Shop page")}</a>` : ""}${editBtn}` +
         `<button class="btn btn-small btn-danger" type="button" data-del="${id}">${t("消す", "Delete")}</button><span class="small muted" data-photo-msg="${id}"></span></div></details></li>`;
     }).join("") || `<li class="muted">${entries.length ? t("この期間の記録はありません。", "Nothing in this period.")
-      : t("まだ記録がありません。上のフォームから記録しましょう。", "Nothing logged yet. Use the form above to add your first bowl.")}</li>`;
+      : t("まだ記録がありません。上のフォームから記録しましょう。", "Nothing logged yet. Use the form above to add your first bowl.") +
+        (API && !acct() ? " " + t('前に登録していた人は、<a href="#profile">ログイン</a>すると記録が戻ります。', 'Signed up before? <a href="#profile">Log in</a> to get your log back.') : "")}</li>`;
     for (const d of listEl.querySelectorAll("details[data-id]")) if (openIds.has(d.dataset.id)) d.open = true;
     // フォームの写真の欄: 公開している人は「写真を貼る」、そうでなければ案内
-    const on = !!acct();
-    document.querySelector("[data-photo-on]").hidden = !on;
-    document.querySelector("[data-comment-on]").hidden = !on;
+    // コメントと写真は公開している人だけ（公開しない登録の人には「公開すると貼れます」）
+    const a = acct(), on = !!a, pub = on && (!a.isPublic || a.isPublic());
+    document.querySelector("[data-photo-on]").hidden = !pub;
+    document.querySelector("[data-comment-on]").hidden = !pub;
     document.querySelector("[data-photo-off]").hidden = on;
-    if (!on && (pendingPhoto || oldPhoto)) resetPhoto();
+    document.querySelector("[data-photo-private]").hidden = !on || pub;
+    if (!pub && (pendingPhoto || oldPhoto)) resetPhoto();
+    // 登録していない人で記録があれば「この端末の中だけ」と知らせる（「あとで」で14日出さない）
+    const nudge = document.querySelector("[data-save-nudge]");
+    if (nudge) {
+      let later = 0;
+      try { later = Number(localStorage.getItem(NUDGE_LATER)) || 0; } catch (_) { /* 読めない環境 */ }
+      nudge.hidden = on || !API || !entries.length || Date.now() - later < 14 * 864e5;
+    }
   }
 
   const listBox = document.querySelector("[data-log-list]");
@@ -376,8 +394,8 @@
       const acc = incoming.account;
       if (acc && acc.token && window.JLAccount && !window.JLAccount.active()) {
         note = (await window.JLAccount.restore(acc.token))
-          ? t(`。公開プロフィール（@${acc.handle}）にもつなぎました`, `; connected to your public profile (@${acc.handle})`)
-          : t("。公開プロフィールにはつなげませんでした（合言葉が変わったか、公開をやめた可能性があります）", "; could not connect to the public profile");
+          ? t(`。登録（@${acc.handle}）にもつなぎました`, `; connected to your account (@${acc.handle})`)
+          : t("。登録にはつなげませんでした（登録を消した可能性があります）", "; could not connect to your account");
       }
       msg.textContent = t(`${fresh.length} 件を読み込みました`, `Imported ${fresh.length} entries`) + note;
     } catch (_) {
@@ -387,10 +405,13 @@
   });
 
   document.querySelector("[data-clear]").addEventListener("click", () => {
-    const on = linked();
+    const on = linked(), a = acct();
     if (!confirm(on
-      ? t("すべての記録を消します。公開ページと、つないでいるほかの端末からも消えます。元に戻せません。先に書き出しておくことをおすすめします。消しますか？",
-        "This deletes your whole log, including your public page and your other connected devices. It cannot be undone. Export it first if you want a copy. Delete everything?")
+      ? (a && a.isPublic && !a.isPublic()
+        ? t("すべての記録を消します。サーバーに預けた記録と、つないでいるほかの端末からも消えます。元に戻せません。先に書き出しておくことをおすすめします。消しますか？",
+          "This deletes your whole log, including the copy on the server and your other connected devices. It cannot be undone. Export it first if you want a copy. Delete everything?")
+        : t("すべての記録を消します。公開ページと、つないでいるほかの端末からも消えます。元に戻せません。先に書き出しておくことをおすすめします。消しますか？",
+        "This deletes your whole log, including your public page and your other connected devices. It cannot be undone. Export it first if you want a copy. Delete everything?"))
       : t("すべての記録を消します。元に戻せません。先に書き出しておくことをおすすめします。消しますか？",
         "This deletes your whole log and cannot be undone. Export it first if you want a copy. Delete everything?"))) return;
     const data = log.load();

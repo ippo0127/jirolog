@@ -315,7 +315,9 @@
   }
 
   try {
-    if (localStorage.getItem("jirolog.account.v1")) document.querySelectorAll("[data-guest-only]").forEach((el) => { el.hidden = true; });
+    // 公開している人には「自分の記録も公開する」を出さない（公開しない登録の人には出す）
+    const acc = JSON.parse(localStorage.getItem("jirolog.account.v1") || "null");
+    if (acc && acc.public !== false) document.querySelectorAll("[data-guest-only]").forEach((el) => { el.hidden = true; });
   } catch (_) { /* 読めない環境 */ }
 
   const page = document.querySelector("[data-user-page]");
