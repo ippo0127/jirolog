@@ -2226,7 +2226,7 @@ def page_profile(site, stores, ctx):
       <a class="btn btn-primary btn-post" href="{p}log.html#add" data-self-only hidden>{L('記録する', 'Add a visit')}</a>
     </div>
     <p class="small muted" data-user-since></p>
-    <div class="stats stats-period" data-user-periods></div>
+    <p class="u-counts" data-user-periods></p>
     {hub_nav(p)}
     <details class="block fold">
       <summary class="block-head"><h2>{L('制覇状況', 'Progress')}</h2></summary>
@@ -2366,7 +2366,7 @@ def page_log(site, stores, ctx):
   </form>
 </section>
 
-<div class="stats stats-period" data-periods></div>
+<p class="u-counts" data-periods></p>
 
 {hub_nav(p)}
 

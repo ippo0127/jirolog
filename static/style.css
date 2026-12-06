@@ -260,9 +260,9 @@ html[lang="en"] table.week tr.is-today th::after { content: "Today"; }
 .stat b { display: block; font-weight: 900; font-size: 1.6rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .stat b small { font-size: .55em; color: var(--muted); }
 .stat span { font-size: .8rem; color: var(--muted); }
-.stats-period { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0 24px; }
-.stats-period .stat { padding: 2px 8px; }
-@media (max-width: 560px) { .stats-period .stat b { font-size: 1.35rem; } }
+/* 今週・今月・今年・通算の杯数（1行） */
+.u-counts { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 4px 0 18px; font-size: .9rem; color: var(--muted); }
+.u-counts b { color: var(--ink); font-weight: 900; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
 .stamp-box { margin-top: 12px; font-size: .9rem; }
 .stamp-row { display: grid; grid-template-columns: 6.5em 1fr; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
 .stamp-area { font-weight: 700; font-size: .85rem; line-height: 1.4; }

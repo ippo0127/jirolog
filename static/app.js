@@ -149,11 +149,12 @@
     return out;
   }
   // 今週・今月・今年・通算を4つ並べる（分からない期間は「—」）
+  // 今週・今月・今年・通算の杯数を1行に（X の「フォロー中・フォロワー」のような並び）
   function periodsHTML(pc, total) {
     const n = (v) => (v === undefined || v === null ? "—" : Number(v) || 0);
-    return [[n(pc.week), t("今週 杯", "this week")], [n(pc.month), t("今月 杯", "this month")],
-      [n(pc.year), t("今年 杯", "this year")], [Number(total) || 0, t("通算 杯", "all time")]]
-      .map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
+    return [[n(pc.week), t("今週", "this week")], [n(pc.month), t("今月", "this month")],
+      [n(pc.year), t("今年", "this year")], [Number(total) || 0, t("通算", "all time")]]
+      .map(([v, l]) => (EN ? `<span><b>${v}</b> ${l}</span>` : `<span>${l} <b>${v}</b>杯</span>`)).join("");
   }
 
   // 制覇状況の店ごとの一覧（counts は {店id: 杯数}）。1店だけの地方は「そのほか」にまとめ、閉店した店は行ったところだけ出す
