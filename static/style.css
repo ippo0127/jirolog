@@ -446,6 +446,13 @@ p .c-sp, p .c-norm, p .c-off, p .c-unk { padding: 0 4px; border-radius: 4px; }
 .u-icon { font-size: 1.1em; }
 .u-photo { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; vertical-align: middle; background: var(--line); }
 .u-photo-lg { width: 64px; height: 64px; }
+/* ページの題と、右の小さなボタン（マイログの「プロフィールを編集」「バックアップ」） */
+.page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.page-head .page-title { margin-bottom: .2em; }
+.page-head .btn { flex: none; }
+.settings-panel { border: 1px solid var(--line-strong); border-radius: 4px; padding: 4px 16px 8px; margin: 6px 0 20px; background: var(--surface); }
+.settings-panel h2 { font-size: 1rem; border-bottom: 2px solid var(--ink); padding-bottom: 4px; margin: 14px 0 10px; }
+.settings-panel .profile-settings { margin-top: 12px; }
 .u-head { display: flex; align-items: center; gap: 14px; margin: 4px 0 10px; }
 /* マイログの上の入口（ランキング・みんなの最近の一杯）。大きく押しやすく、中身の一部も見せる */
 .hub { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 24px; }

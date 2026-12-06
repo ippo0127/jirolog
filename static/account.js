@@ -7,7 +7,7 @@
   if (!box || !API) return;
   const { t, log, activeStores, root } = window.JL;
   const KEY = "jirolog.account.v1";
-  const $ = (sel) => box.querySelector(sel);
+  const $ = (sel) => box.querySelector(sel) || document.querySelector(sel); // 設定の欄はページの上（この欄の外）にある
   box.hidden = false;
 
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch (_) { return null; } };
@@ -131,8 +131,27 @@
     h.querySelector("[data-me-photo-link]").href = url;
   }
 
+  let loadProfileForm = async () => {};
+  const settings = document.querySelector("[data-settings]"), settingsBtn = document.querySelector("[data-settings-btn]");
+  function drawSettings() {
+    if (!settings || !settingsBtn) return;
+    settingsBtn.textContent = account ? t("プロフィールを編集", "Edit profile") : t("バックアップ", "Backup");
+    const prof = settings.querySelector("[data-settings-profile]");
+    if (prof) prof.hidden = !account;
+  }
+  function openSettings(open) {
+    if (!settings) return;
+    settings.hidden = !open;
+    if (settingsBtn) settingsBtn.setAttribute("aria-expanded", String(open));
+    if (open) { if (account) loadProfileForm(); settings.scrollIntoView({ block: "nearest" }); }
+  }
+  if (settingsBtn) settingsBtn.addEventListener("click", () => openSettings(settings.hidden));
+  const settingsClose = document.querySelector("[data-settings-close]");
+  if (settingsClose) settingsClose.addEventListener("click", () => openSettings(false));
+
   function render(newToken) {
     const on = !!account;
+    drawSettings();
     $("[data-profile-off]").hidden = on;
     $("[data-profile-on]").hidden = !on;
     drawMe();
@@ -158,15 +177,15 @@
 
   // ---- 合言葉を控える（ブラウザのパスワード管理・自分に送る）。サーバーには合言葉そのものを置かない
   const canStorePw = "PasswordCredential" in window && navigator.credentials && navigator.credentials.store;
-  box.querySelectorAll("[data-token-pw]").forEach((b) => { b.hidden = !canStorePw; });
-  box.querySelectorAll("[data-token-pw]").forEach((b) => b.addEventListener("click", async () => {
+  document.querySelectorAll("[data-token-pw]").forEach((b) => { b.hidden = !canStorePw; });
+  document.querySelectorAll("[data-token-pw]").forEach((b) => b.addEventListener("click", async () => {
     if (!account) return;
     try {
       await navigator.credentials.store(new window.PasswordCredential({ id: account.handle, password: account.token, name: `二郎ログ ${account.name}` }));
       b.textContent = t("保存を確かめてください", "Confirm in your browser");
     } catch (_) { b.textContent = t("保存できませんでした", "Could not save"); }
   }));
-  box.querySelectorAll("[data-token-send]").forEach((b) => b.addEventListener("click", async () => {
+  document.querySelectorAll("[data-token-send]").forEach((b) => b.addEventListener("click", async () => {
     if (!account) return;
     const title = t("二郎ログの合言葉", "Jiro Log passphrase");
     const text = t(`二郎ログ（@${account.handle}）の合言葉: ${account.token}\n別の端末では、マイログの「別の端末で公開した記録を引き継ぐ」に入れてください。`,
@@ -246,8 +265,8 @@
       activeStores().map((s) => `<option value="${window.JL.esc(s.id)}">${window.JL.esc(window.JL.sname(s))}</option>`).join("");
     pform.querySelectorAll("[data-fav]").forEach((sel) => { sel.innerHTML = opts; });
     let loaded = false;
-    $("[data-profile-edit]").addEventListener("toggle", async (ev) => {
-      if (!ev.target.open || loaded || !account) return;
+    loadProfileForm = async () => {
+      if (loaded || !account) return;
       const msg = $("[data-profile-msg]");
       msg.textContent = t("読み込んでいます…", "Loading…");
       const r = await call("/api/me", { token: account.token });
@@ -259,7 +278,7 @@
       showAvatar(pr.av || 0);
       loaded = true;
       msg.textContent = "";
-    });
+    };
     pform.addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const f = pform.elements;
@@ -490,7 +509,7 @@
     let later = false;
     try { later = localStorage.getItem(PK_DISMISS) === (account && account.handle); } catch (_) { /* 読めない環境 */ }
     offer.hidden = !(usable && pkSupported && passkeys.length === 0 && !later);
-    box.querySelectorAll("[data-pk-create]").forEach((b) => { b.hidden = !pkSupported; });
+    document.querySelectorAll("[data-pk-create]").forEach((b) => { b.hidden = !pkSupported; });
     if (!usable) return;
     const list = $("[data-pk-list]");
     list.innerHTML = passkeys.length
@@ -537,7 +556,7 @@
     }
     say(t("パスキーを作りました。次からは別の端末でも「パスキーでログイン」で入れます", "Passkey created. Next time, use “Sign in with a passkey” on any device"));
   }
-  box.querySelectorAll("[data-pk-create]").forEach((b) => b.addEventListener("click", () => createPasskey(b)));
+  document.querySelectorAll("[data-pk-create]").forEach((b) => b.addEventListener("click", () => createPasskey(b)));
   const later = $("[data-pk-later]");
   if (later) later.addEventListener("click", () => {
     try { localStorage.setItem(PK_DISMISS, account ? account.handle : ""); } catch (_) { /* 保存できない環境 */ }
