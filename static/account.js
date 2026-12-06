@@ -463,8 +463,8 @@
   $("[data-token-done]").addEventListener("click", () => { $("[data-token-new]").hidden = true; tidyBox(); });
   $("[data-profile-copy]").addEventListener("click", (ev) => copy(pageUrl(account.handle), ev.currentTarget));
   $("[data-unlink]").addEventListener("click", () => {
-    if (!confirm(t("この端末とのつながりを外します。公開ページとサーバーの記録はそのまま残り、合言葉でまたつなげます。このブラウザの記録も残ります。よろしいですか？",
-      "Disconnect this device? Your public page and the copy on the server stay, and you can reconnect with your passphrase. The log in this browser stays too."))) return;
+    if (!confirm(t("この端末からログアウトします。公開ページとサーバーの記録はそのまま残り、パスキーか合言葉でまたログインできます。このブラウザの記録も残ります。よろしいですか？",
+      "Log out on this device? Your public page and the copy on the server stay, and you can log in again with a passkey or your passphrase. The log in this browser stays too."))) return;
     forget();
   });
   $("[data-unpublish]").addEventListener("click", async () => {

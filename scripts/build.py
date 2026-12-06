@@ -2203,6 +2203,7 @@ def page_profile(site, stores, ctx):
     <p class="u-bio" data-user-bio hidden></p>
     <ul class="u-facts small" data-user-facts hidden></ul>
     <p class="small muted" data-user-since></p>
+    <div class="stats stats-period" data-user-periods></div>
     <section class="block">
       <h2>{L('制覇状況', 'Progress')}</h2>
       <div class="stats" data-user-stats></div>
@@ -2271,7 +2272,6 @@ def page_log(site, stores, ctx):
 <section class="settings-panel" id="settings" data-settings hidden>
   <div data-settings-profile hidden>
     <div class="profile-edit" data-profile-edit>
-      <h2>{L('プロフィールを編集', 'Edit profile')}</h2>
       <div class="avatar-edit" data-avatar>
         <img class="u-photo u-photo-lg" data-avatar-img src="{a}{asset('assets/avatar.svg')}" alt="" width="64" height="64">
         <div>
@@ -2282,16 +2282,16 @@ def page_log(site, stores, ctx):
             <p class="small muted">{L('ドラッグで移動・2本指で拡大', 'Drag to move, pinch to zoom')}</p>
             <div class="actions"><button class="btn btn-small btn-primary" type="button" data-avatar-ok>{L('この写真にする', 'Use this photo')}</button><button class="btn btn-small" type="button" data-avatar-cancel>{L('やめる', 'Cancel')}</button></div>
           </div>
-          <p class="small muted">{L('ほかの人が写った写真や、人の作品は使わないでください。', 'Do not use photos of other people or other people’s work.')}</p>
         </div>
       </div>
       <form class="log-form" data-profile-form>
         <label>{L('ニックネーム', 'Nickname')}<input name="name" maxlength="20" required></label>
         <label>{L('ホーム二郎', 'Home Jiro')}<select name="fav0" data-fav></select></label>
-        <label>{L('X の ID（任意）', 'X handle (optional)')}<input name="x" maxlength="16" placeholder="@jirolog_fan" autocapitalize="off" spellcheck="false"></label>
-        <label class="full">{L('ひとこと（80文字まで。URL は書けません）', 'Bio (up to 80 characters, no links)')}<textarea name="bio" rows="2" maxlength="80" placeholder="{L('例: 週3で三田。目標は全店制覇', 'e.g. Mita three times a week; aiming for every shop')}"></textarea></label>
+        <label>{L('X の ID', 'X handle')}<input name="x" maxlength="16" placeholder="@jirolog_fan" autocapitalize="off" spellcheck="false"></label>
+        <label class="full">{L('ひとこと', 'Bio')}<textarea name="bio" rows="2" maxlength="80" placeholder="{L('例: 週3で三田。目標は全店制覇', 'e.g. Mita three times a week; aiming for every shop')}"></textarea></label>
         <div class="full actions"><button class="btn btn-primary" type="submit">{L('保存する', 'Save')}</button><span class="small muted" data-profile-msg></span></div>
       </form>
+      <label class="check"><input type="checkbox" data-show-dates> {L('日付まで公開する', 'Show exact dates')}</label>
       <div class="profile-settings">
       <div data-pk-manage hidden>
         <h3>{L('パスキー', 'Passkeys')}</h3>
@@ -2299,13 +2299,10 @@ def page_log(site, stores, ctx):
         <div class="actions"><button class="btn btn-small" type="button" data-pk-create>{L('この端末でパスキーを作る', 'Create a passkey on this device')}</button><span class="small muted" data-pk-msg></span></div>
       </div>
       <h3>{L('合言葉', 'Passphrase')}</h3>
-      <p class="small"><code data-token hidden></code> <button class="btn btn-small" type="button" data-token-show>{L('表示', 'Show')}</button> <button class="btn btn-small" type="button" data-token-copy2>{L('コピー', 'Copy')}</button><button class="btn btn-small" type="button" data-token-pw hidden>{L('パスワードとして保存', 'Save as password')}</button><button class="btn btn-small" type="button" data-token-send>{L('自分に送る', 'Send to myself')}</button></p>
-      <h3>{L('この端末・公開', 'This device & publishing')}</h3>
-      <div class="actions"><button class="btn btn-small" type="button" data-unlink>{L('この端末とのつながりを外す', 'Disconnect this device')}</button>
-        <button class="btn btn-small btn-danger" type="button" data-unpublish>{L('公開をやめる（サーバーから削除）', 'Unpublish (delete from server)')}</button></div>
-      <p class="small muted">{L('どちらを選んでも、このブラウザの記録は残ります。', 'Either way, the log in this browser stays.')}</p>
+      <p class="small"><code data-token hidden></code> <button class="btn btn-small" type="button" data-token-show>{L('表示', 'Show')}</button> <button class="btn btn-small" type="button" data-token-copy2>{L('コピー', 'Copy')}</button></p>
+      <div class="actions"><button class="btn btn-small" type="button" data-unlink>{L('ログアウト', 'Log out')}</button>
+        <button class="btn btn-small btn-danger" type="button" data-unpublish>{L('公開をやめる', 'Unpublish')}</button></div>
       </div>
-    <label class="check"><input type="checkbox" data-show-dates> {L('日付まで公開する（オフのときは年月だけ）', 'Show exact dates (otherwise only the month)')}</label>
     </div>
   </div>
   <div class="settings-backup">
@@ -2352,11 +2349,6 @@ def page_log(site, stores, ctx):
 <section class="block">
   <div class="block-head"><h2>{L('記録一覧', 'Your visits')}</h2><span class="small muted" data-log-count></span></div>
   <ol class="log-list" data-log-list></ol>
-</section>
-
-<section class="block">
-  <h2>{L('未訪問の店', 'Not visited yet')}</h2>
-  <ul class="chips" data-unvisited></ul>
 </section>
 
 {profile_section(p, pg.a)}
