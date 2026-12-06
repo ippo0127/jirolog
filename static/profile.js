@@ -117,6 +117,12 @@
     const fl = page.querySelector("[data-user-facts]");
     if (facts.length) { fl.innerHTML = facts.join(""); fl.hidden = false; }
     page.querySelector("[data-user-handle]").textContent = `@${u.handle}`;
+    // 自分のページなら「プロフィールを編集」と「記録する」（マイログへ）を出し、「報告」は出さない
+    let mine = "";
+    try { mine = (JSON.parse(localStorage.getItem("jirolog.account.v1")) || {}).handle || ""; } catch (_) { /* 読めない環境 */ }
+    const self = mine === u.handle;
+    page.querySelectorAll("[data-self-only]").forEach((el) => { el.hidden = !self; });
+    page.querySelectorAll("[data-other-only]").forEach((el) => { el.hidden = self; });
     page.querySelector("[data-user-since]").textContent = [
       t(`${whenText(u.since)}から公開`, `Public since ${whenText(u.since)}`),
     ].filter(Boolean).join(" · ");

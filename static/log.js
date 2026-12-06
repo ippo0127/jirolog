@@ -80,8 +80,21 @@
   if (params.get("store") && groups && byId[params.get("store")] && byId[params.get("store")].status !== "closed") F.store.value = params.get("store");
   fillMenu();
   F.date.value = window.JL.iso(new Date(Date.now() + 9 * 3600e3));
-  const addBox = document.querySelector("[data-add-box]");
-  if (addBox && (params.get("store") || !log.load().entries.length)) addBox.open = true;
+  // 「記録する」の欄は頭の赤いボタンで開く。店のページから来たとき（?store=）・#add・記録がまだないときは開いておく
+  const addBox = document.querySelector("[data-add-box]"), addBtn = document.querySelector("[data-add-btn]");
+  function openAdd(open, scroll) {
+    if (!addBox) return;
+    addBox.hidden = !open;
+    if (addBtn) addBtn.setAttribute("aria-expanded", String(open));
+    if (open && scroll) { addBox.scrollIntoView({ block: "start", behavior: "smooth" }); F.store.focus({ preventScroll: true }); }
+  }
+  if (addBtn) addBtn.addEventListener("click", () => openAdd(addBox.hidden, true));
+  const addClose = document.querySelector("[data-add-close]");
+  if (addClose) addClose.addEventListener("click", () => { openAdd(false); if (addBtn) addBtn.focus(); });
+  const fromAddHash = () => { if (location.hash === "#add") openAdd(true, true); };
+  window.addEventListener("hashchange", fromAddHash);
+  if (params.get("store") || !log.load().entries.length) openAdd(true);
+  fromAddHash();
 
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   // 公開プロフィール（account.js）とつないでいるときは、変えたらサーバーにも送る
@@ -124,7 +137,7 @@
     if (file && a) {
       msg.textContent = saved + t("。写真を確かめています…", ". Checking the photo…");
       const r = await a.photo.set(id, file);
-      msg.textContent = r.ok ? saved + t("（写真つき）", " (with photo)") : saved + t("。写真は付けられませんでした: ", ". The photo was not added: ") + a.photo.msg(r.error);
+      msg.textContent = r.ok ? saved + t("（写真つき）", " (with photo)") : saved + t("。写真は貼れませんでした: ", ". The photo was not added: ") + a.photo.msg(r.error);
     }
   });
 
@@ -172,8 +185,8 @@
       const id = esc(e.id), a = acct();
       // 写真は開いたときに読む（data-src）
       const pic = e.photo ? `<img class="li-photo" data-src="${API}/api/photo?k=${esc(e.photo)}" alt="${t("写真", "Photo")}">` : "";
-      const picBtn = !a ? "" : e.photo ? `<button class="btn btn-small" type="button" data-photo-rm="${id}">${t("写真を外す", "Remove photo")}</button>`
-        : `<label class="btn btn-small">${t("写真を付ける", "Add photo")}<input type="file" accept="image/*" data-photo-add="${id}" hidden></label>`;
+      const picBtn = !a ? "" : e.photo ? `<button class="btn btn-small" type="button" data-photo-rm="${id}">${t("写真を消す", "Delete photo")}</button>`
+        : `<label class="btn btn-small">${t("写真を貼る", "Add photo")}<input type="file" accept="image/*" data-photo-add="${id}" hidden></label>`;
       return `<li class="log-item log-fold"><details data-id="${id}"><summary><span class="date">${dateLabel(e.date)}</span>` +
         `<span class="li-store">${name}${e.photo ? `<span class="li-tag">${t("写真", "Photo")}</span>` : ""}</span></summary>` + pic +
         (rows.length ? `<dl class="li-more">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : "") +
@@ -182,7 +195,7 @@
     }).join("") || `<li class="muted">${entries.length ? t("この期間の記録はありません。", "Nothing in this period.")
       : t("まだ記録がありません。上のフォームから記録しましょう。", "Nothing logged yet. Use the form above to add your first bowl.")}</li>`;
     for (const d of listEl.querySelectorAll("details[data-id]")) if (openIds.has(d.dataset.id)) d.open = true;
-    // フォームの写真の欄: 公開している人は「写真を付ける」、そうでなければ案内
+    // フォームの写真の欄: 公開している人は「写真を貼る」、そうでなければ案内
     const on = !!acct();
     document.querySelector("[data-photo-on]").hidden = !on;
     document.querySelector("[data-photo-off]").hidden = on;
@@ -205,7 +218,7 @@
   listBox.addEventListener("click", async (ev) => {
     const b = ev.target.closest("[data-photo-rm]");
     const a = acct();
-    if (!b || !a || !confirm(t("この記録の写真を外しますか？", "Remove the photo from this entry?"))) return;
+    if (!b || !a || !confirm(t("この記録の写真を消しますか？", "Delete the photo from this entry?"))) return;
     const r = await a.photo.drop(b.dataset.photoRm);
     if (!r.ok) photoNote(b.dataset.photoRm, a.photo.msg(r.error));
   });

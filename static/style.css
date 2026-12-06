@@ -198,6 +198,7 @@ main { padding-top: 16px; padding-bottom: 48px; }
 .store-tabs a:hover, .tabs a:hover { color: var(--ink); }
 .store-tabs a.on, .tabs a.on { color: var(--ink); border-bottom-color: var(--red); }
 .store section[id] { scroll-margin-top: calc(var(--head-h, 58px) + 50px); }
+.add-box { scroll-margin-top: 96px; } /* 「記録する」で開いたとき、見出しがヘッダーに隠れないように */
 .prose [id] { scroll-margin-top: 96px; } /* はじめての二郎の「用語集」などへ飛んだとき、見出しがヘッダーに隠れないように */
 .store-head { margin-bottom: 20px; }
 .store-head { padding-bottom: 6px; }
@@ -495,6 +496,24 @@ p .c-sp, p .c-norm, p .c-off, p .c-unk { padding: 0 4px; border-radius: 4px; }
 .fold .share-label { display: none; }
 .log-filter select { font: inherit; font-size: .9rem; padding: 4px 8px; border: 1px solid var(--line-strong); border-radius: 3px; background: var(--surface); }
 .u-head { display: flex; align-items: center; gap: 14px; margin: 4px 0 10px; }
+.u-head .u-id { flex: 1; min-width: 0; }
+.u-head .u-name { overflow-wrap: anywhere; }
+.u-head > .btn { flex: none; align-self: flex-start; margin-top: 4px; }
+/* 写真と「プロフィールを編集」が並ぶとき、狭い画面では名前を下の行に（X のプロフィールと同じ並び） */
+@media (max-width: 560px) {
+  .u-head:has(> :not([hidden]) .u-photo):has(> .btn:not([hidden])) { flex-wrap: wrap; row-gap: 6px; }
+  .u-head:has(> :not([hidden]) .u-photo):has(> .btn:not([hidden])) .u-id { order: 3; flex-basis: 100%; }
+  .u-head:has(> :not([hidden]) .u-photo):has(> .btn:not([hidden])) > .btn { margin-left: auto; align-self: flex-end; }
+}
+/* ホーム二郎・X の横に「記録する」（自分のページだけ） */
+.u-row { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin: 0 0 .4rem; }
+.u-row .u-facts { margin: 0; }
+.u-row .btn-post { margin-left: auto; }
+.btn-post { padding: 9px 22px; font-size: .95rem; }
+.btn-post[aria-expanded="true"] { background: #b0000e; border-color: #b0000e; }
+.u-sync { margin: 0 0 .6rem; }
+.u-sync:has(span:empty) { display: none; }
+.add-box .block-head { align-items: center; }
 /* マイログの上の入口（ランキング・みんなの最近の一杯）。大きく押しやすく、中身の一部も見せる */
 .hub { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 24px; }
 .hub-item { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 76px; padding: 12px 34px 12px 14px;

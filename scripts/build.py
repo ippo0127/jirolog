@@ -268,10 +268,9 @@ def ext(url, text, cls=""):
 NAV = [
     ("index", "index.html", ("ホーム", "Home")),
     ("stores", "stores/index.html", ("店舗", "Shops")),
-    ("map", "map.html", ("地図", "Map")),
     ("log", "log.html", ("マイログ", "My log")),
+    ("ranking", "ranking.html", ("ランキング", "Ranking")),
     ("guide", "guide.html", ("はじめて", "How to order")),
-    ("news", "news.html", ("ニュース", "News")),
 ]
 
 LEAFLET_CSS = ('<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" '
@@ -2084,8 +2083,9 @@ def page_closed(site, stores, ctx):
 
 
 def stores_tabs(p, current):
-    """「店舗」の中の切り替え（一覧・系譜・閉店・移転した店）。"""
-    items = [("list", f"{p}stores/index.html", L("一覧", "All shops")), ("lineage", f"{p}lineage.html", L("系譜", "Lineage")),
+    """「店舗」の中の切り替え（一覧・地図・系譜・閉店・移転した店）。地図と系譜は上のメニューに出さず、ここから開く。"""
+    items = [("list", f"{p}stores/index.html", L("一覧", "All shops")), ("map", f"{p}map.html", L("地図", "Map")),
+             ("lineage", f"{p}lineage.html", L("系譜", "Lineage")),
              ("closed", f"{p}stores/closed.html", L("閉店・移転した店", "Closed shops"))]
     return ('<nav class="tabs" aria-label="' + L("店舗", "Shops") + '">' +
             "".join(f'<a href="{href}"{" class=on aria-current=page" if k == current else ""}>{label}</a>' for k, href, label in items) + "</nav>")
@@ -2136,6 +2136,7 @@ def page_map(site, stores, ctx):
     pg = Page("map.html")
     body = f"""
 <h1 class="page-title">{L('地図で探す', 'Map')}</h1>
+{stores_tabs(pg.p, "map")}
 <div class="map-tools small">
   <label><input type="checkbox" data-map-open> {L('いま営業中だけ', 'Open now only')}</label>
   <button class="btn btn-small" data-locate>{L('現在地から近い順', 'Sort by distance from me')}</button>
@@ -2146,9 +2147,17 @@ def page_map(site, stores, ctx):
   <ol class="map-list" data-map-list></ol>
 </div>
 <p class="muted small">{L('地図: 国土地理院（地理院タイル）。現在地は端末内で距離の計算にだけ使い、どこにも送りません。', 'Map tiles: Geospatial Information Authority of Japan. Your location is used only on your device to sort by distance and is never sent anywhere.')}</p>"""
-    return pg, layout(site, pg, title=L("地図", "Map"), body=body, page="map", head_extra=LEAFLET_CSS,
+    return pg, layout(site, pg, title=L("地図", "Map"), body=body, page="stores", head_extra=LEAFLET_CSS,
                       description=L("直系ラーメン二郎の地図。営業中の店や現在地から近い店を探せます。", "Map of Ramen Jiro shops — find what is open and what is near you."),
                       scripts=[LEAFLET_JS, "assets/map.js"], ad=True)
+
+
+def hub_nav(p):
+    """マイログと公開プロフィールの上に出す、ランキングとみんなの最近の一杯への入口。"""
+    return f'''<nav class="hub" aria-label="{L('みんなの記録', 'Community')}">
+  <a class="hub-item" href="{p}ranking.html#week"><span class="hub-label">{L('ランキング', 'Ranking')}</span><span class="hub-sub" data-hub-rank>{L('週間・月間・年間・通算', 'Week, month, year, all time')}</span></a>
+  <a class="hub-item" href="{p}feed.html"><span class="hub-label">{L('みんなの最近の一杯', 'Recent bowls')}</span><span class="hub-sub" data-hub-feed>{L('公開している人の新しい記録', 'Latest from everyone')}</span></a>
+</nav>'''
 
 
 def profile_guest(p, a):
@@ -2208,12 +2217,17 @@ def page_profile(site, stores, ctx):
   <div data-user-body hidden>
     <header class="u-head">
       <span data-user-icon></span>
-      <div><h1 class="u-name" data-user-name></h1><p class="u-handle" data-user-handle></p></div>
+      <div class="u-id"><h1 class="u-name" data-user-name></h1><p class="u-handle" data-user-handle></p></div>
+      <a class="btn btn-small" href="{p}log.html#profile" data-self-only hidden>{L('プロフィールを編集', 'Edit profile')}</a>
     </header>
     <p class="u-bio" data-user-bio hidden></p>
-    <ul class="u-facts small" data-user-facts hidden></ul>
+    <div class="u-row">
+      <ul class="u-facts small" data-user-facts hidden></ul>
+      <a class="btn btn-primary btn-post" href="{p}log.html#add" data-self-only hidden>{L('記録する', 'Add a visit')}</a>
+    </div>
     <p class="small muted" data-user-since></p>
     <div class="stats stats-period" data-user-periods></div>
+    {hub_nav(p)}
     <details class="block fold">
       <summary class="block-head"><h2>{L('制覇状況', 'Progress')}</h2></summary>
       <div class="stats" data-user-stats></div>
@@ -2229,9 +2243,9 @@ def page_profile(site, stores, ctx):
       <summary class="block-head"><h2>{L('その他', 'More')}</h2></summary>
       <h3>{L('シェア', 'Share')}</h3>
       {share_bar(site, pg, L(f"公開プロフィール｜{site['name']}", f"Public profile | {site['name']}"))}
-      <p class="small"><a data-user-report href="{p}report.html">{L('このページを報告', 'Report this page')}</a></p>
+      <p class="small" data-other-only><a data-user-report href="{p}report.html">{L('このページを報告', 'Report this page')}</a></p>
     </details>
-    <p class="small"><a href="{p}log.html#profile" data-guest-only>{L('自分の記録も公開する', 'Publish your own log')} · </a><a href="{p}ranking.html">{L('ランキング', 'Ranking')}</a> · <a href="{p}feed.html">{L('みんなの最近の一杯', 'Recent bowls from everyone')}</a></p>
+    <p class="small" data-guest-only><a href="{p}log.html#profile">{L('自分の記録も公開する', 'Publish your own log')}</a></p>
   </div>
 </div>"""
     return pg, layout(site, pg, title=L("公開プロフィール", "Public profile"), body=body, page="log", scripts=["assets/profile.js"], noindex=True, ad=True, share=False)
@@ -2253,7 +2267,7 @@ def page_ranking(site, stores, ctx):
   <p class="small muted" data-ranking-total></p>
 </section>
 <div class="actions"><a class="btn btn-primary" href="{p}log.html#profile" data-guest-only>{L('自分の記録を公開してランキングに参加する', 'Publish your log and join')}</a><a class="btn" href="{p}feed.html">{L('みんなの最近の一杯', 'Recent bowls from everyone')}</a></div>"""
-    return pg, layout(site, pg, title=L("ランキング", "Ranking"), body=body, page="log", scripts=["assets/profile.js"], noindex=True, ad=True,
+    return pg, layout(site, pg, title=L("ランキング", "Ranking"), body=body, page="ranking", scripts=["assets/profile.js"], noindex=True, ad=True,
                       og_image=L("assets/og/pages/ranking.png", None))
 
 
@@ -2266,7 +2280,7 @@ def page_feed(site, stores, ctx):
   <ol class="log-list feed-list" data-feed><li class="muted">{L('読み込み中…', 'Loading…')}</li></ol>
 </section>
 <div class="actions"><a class="btn btn-primary" href="{p}log.html#profile" data-guest-only>{L('自分の記録も公開する', 'Publish your own log')}</a><a class="btn" href="{p}ranking.html">{L('ランキング', 'Ranking')}</a></div>"""
-    return pg, layout(site, pg, title=L("みんなの最近の一杯", "Recent bowls from everyone"), body=body, page="log", scripts=["assets/profile.js"], noindex=True, ad=True,
+    return pg, layout(site, pg, title=L("みんなの最近の一杯", "Recent bowls from everyone"), body=body, page="ranking", scripts=["assets/profile.js"], noindex=True, ad=True,
                       og_image=L("assets/og/pages/feed.png", None))
 
 
@@ -2276,15 +2290,17 @@ def page_log(site, stores, ctx):
                 ["Small ramen", "Small ramen + extra pork", "Large ramen", "Large ramen + extra pork", "Small ramen, less noodles", "Shiru-nashi", "Tsukemen"])
     p, a = pg.p, pg.a  # a: 設定の欄の画像（assets）
     body = f"""
-<div class="page-head">
-  <h1 class="page-title">{L('マイ二郎ログ', 'My Jiro log')}</h1>
+<header class="u-head">
+  <a data-me-photo-link href="#" hidden><img class="u-photo u-photo-lg" data-me-photo src="{pg.a}{asset('assets/avatar.svg')}" alt="" width="64" height="64"></a>
+  <div class="u-id"><h1 class="u-name" data-me-name>{L('マイ二郎ログ', 'My Jiro log')}</h1><p class="u-handle" data-me-handle-line hidden><a data-me-handle href="#"></a></p></div>
   <button class="btn btn-small" type="button" data-settings-btn aria-expanded="false" aria-controls="profile">{L('登録・ログイン', 'Sign up / Log in')}</button>
+</header>
+<p class="u-bio" data-me-bio hidden></p>
+<div class="u-row">
+  <ul class="u-facts small" data-me-facts hidden></ul>
+  <button class="btn btn-primary btn-post" type="button" data-add-btn aria-expanded="false" aria-controls="add">{L('記録する', 'Add a visit')}</button>
 </div>
-<div class="u-head" data-me-head hidden>
-  <a data-me-photo-link href="#"><img class="u-photo u-photo-lg" data-me-photo src="{pg.a}{asset('assets/avatar.svg')}" alt="" width="64" height="64"></a>
-  <div><p class="u-name" data-me-name></p><p class="u-handle"><a data-me-handle href="#"></a></p>
-    <p class="u-meta small"><span data-sync-status></span></p></div>
-</div>
+<p class="small muted u-sync"><span data-sync-status></span></p>
 
 {profile_notices()}
 <section class="settings-panel" id="profile" data-settings hidden>
@@ -2293,7 +2309,7 @@ def page_log(site, stores, ctx):
       <div class="avatar-edit" data-avatar>
         <img class="u-photo u-photo-lg" data-avatar-img src="{a}{asset('assets/avatar.svg')}" alt="" width="64" height="64">
         <div>
-          <div class="actions"><label class="btn btn-small">{L('写真を選ぶ', 'Choose a photo')}<input type="file" accept="image/*" data-avatar-file hidden></label><button class="btn btn-small" type="button" data-avatar-remove hidden>{L('写真を外す', 'Remove photo')}</button><span class="small muted" data-avatar-msg></span></div>
+          <div class="actions"><label class="btn btn-small">{L('写真を選ぶ', 'Choose a photo')}<input type="file" accept="image/*" data-avatar-file hidden></label><button class="btn btn-small" type="button" data-avatar-remove hidden>{L('写真を消す', 'Delete photo')}</button><span class="small muted" data-avatar-msg></span></div>
           <div class="avatar-crop" data-avatar-crop hidden>
             <canvas width="480" height="480" data-avatar-canvas aria-label="{L('写真の切り抜き', 'Photo crop')}"></canvas>
             <label class="small avatar-zoom">{L('拡大', 'Zoom')}<input type="range" min="1" max="4" step="0.01" value="1" data-avatar-zoom></label>
@@ -2326,22 +2342,8 @@ def page_log(site, stores, ctx):
   <div class="actions"><button class="btn btn-small" type="button" data-settings-close>{L('閉じる', 'Close')}</button></div>
 </section>
 
-<div class="stats stats-period" data-periods></div>
-
-<nav class="hub" aria-label="{L('みんなの記録', 'Community')}">
-  <a class="hub-item" href="{p}ranking.html#week"><span class="hub-label">{L('ランキング', 'Ranking')}</span><span class="hub-sub" data-hub-rank>{L('週間・月間・年間・通算', 'Week, month, year, all time')}</span></a>
-  <a class="hub-item" href="{p}feed.html"><span class="hub-label">{L('みんなの最近の一杯', 'Recent bowls')}</span><span class="hub-sub" data-hub-feed>{L('公開している人の新しい記録', 'Latest from everyone')}</span></a>
-</nav>
-
-<details class="block fold">
-  <summary class="block-head"><h2>{L('制覇状況', 'Progress')}</h2></summary>
-  <div class="stats" data-stats></div>
-  <div class="progress"><div class="bar"><span data-bar style="width:0%"></span></div></div>
-  <div class="stamp-box" data-stamps></div>
-</details>
-
-<details class="block fold" data-add-box>
-  <summary class="block-head"><h2>{L('記録する', 'Add a visit')}</h2></summary>
+<section class="block add-box" id="add" data-add-box hidden>
+  <div class="block-head"><h2>{L('記録する', 'Add a visit')}</h2><button class="text-btn" type="button" data-add-close>{L('閉じる', 'Close')}</button></div>
   <form class="log-form" data-log-form>
     <label>{L('店', 'Shop')}<select name="store" required></select></label>
     <label>{L('日付', 'Date')}<input type="date" name="date" required></label>
@@ -2355,14 +2357,27 @@ def page_log(site, stores, ctx):
     <label class="full">{L('メモ', 'Notes')}<textarea name="memo" rows="2" placeholder="{L('乳化具合、豚、並び時間など', 'Soup, pork, how long you queued…')}"></textarea></label>
     <div class="full photo-field">
       <div data-photo-on hidden>
-        <div class="actions"><label class="btn btn-small">{L('写真を付ける', 'Add a photo')}<input type="file" accept="image/*" data-photo-file hidden></label><img class="photo-preview" data-photo-preview alt="" hidden><button class="text-btn" type="button" data-photo-clear hidden>{L('外す', 'Remove')}</button></div>
+        <div class="actions"><label class="btn btn-small">{L('写真を貼る', 'Add a photo')}<input type="file" accept="image/*" data-photo-file hidden></label><img class="photo-preview" data-photo-preview alt="" hidden><button class="text-btn" type="button" data-photo-clear hidden>{L('消す', 'Remove')}</button></div>
         <p class="small muted">{L('写真は公開ページと「みんなの最近の一杯」に出ます。', 'Photos appear on your public page and in recent bowls.')}</p>
       </div>
-      <p class="small muted" data-photo-off>{L('写真は<a href="#profile">登録</a>すると付けられます。', 'Sign up to add photos (<a href="#profile">Sign up / Log in</a>).')}</p>
+      <p class="small muted" data-photo-off>{L('写真は<a href="#profile">登録</a>すると貼れます。', 'Sign up to add photos (<a href="#profile">Sign up / Log in</a>).')}</p>
     </div>
     <div class="full actions"><button class="btn btn-primary" type="submit">{L('記録する', 'Save')}</button><span class="small muted" data-log-msg></span></div>
   </form>
+</section>
+
+<div class="stats stats-period" data-periods></div>
+
+{hub_nav(p)}
+
+<details class="block fold">
+  <summary class="block-head"><h2>{L('制覇状況', 'Progress')}</h2></summary>
+  <div class="stats" data-stats></div>
+  <div class="progress"><div class="bar"><span data-bar style="width:0%"></span></div></div>
+  <div class="stamp-box" data-stamps></div>
 </details>
+
+
 
 <details class="block fold">
   <summary class="block-head"><h2>{L('記録一覧', 'Your visits')}</h2><span class="small muted" data-log-count></span></summary>
@@ -2408,20 +2423,29 @@ def content_file(name):
     return (CONTENT / name).read_text(encoding="utf-8")
 
 
+def guide_tabs(p, current):
+    """「はじめて」の中の切り替え（流れ・用語集）。別々のページにして、押した方だけを出す。"""
+    items = [("flow", f"{p}guide.html", L("流れ", "Step by step")), ("glossary", f"{p}glossary.html", L("用語集", "Glossary"))]
+    return ('<nav class="tabs" aria-label="' + L("はじめて", "How to order") + '">' +
+            "".join(f'<a href="{href}"{" class=on aria-current=page" if k == current else ""}>{label}</a>' for k, href, label in items) + "</nav>")
+
+
 def page_guide(site, stores, ctx):
-    """はじめての二郎。下に用語集をまとめる（前は別のページだった）。"""
+    """はじめての二郎（流れ）。用語集は glossary.html に分けている。"""
     pg = Page("guide.html")
-    guide = markdown(content_file("guide.md"))
-    gl = content_file("glossary.md").splitlines()
-    gl = [x for x in gl if not x.startswith("# ")]  # 用語集の大見出しは下で付ける
-    gl_md = f"## {L('用語集', 'Glossary')}\n" + "\n".join(("#" + x) if x.startswith("## ") else x for x in gl)
-    tabs = (f'<nav class="tabs" aria-label="{L("このページの項目", "On this page")}"><a href="#flow">{L("流れ", "Step by step")}</a>'
-            f'<a href="#glossary">{L("用語集", "Glossary")}</a></nav>')
-    guide = guide.replace("</h1>", "</h1>" + tabs + '<div id="flow"></div>', 1)
-    body = f'<article class="prose">{guide}<section id="glossary">{markdown(gl_md)}</section></article>'
-    return pg, layout(site, pg, title=L("はじめての二郎・用語集", "How to order at Ramen Jiro & glossary"), body=body, page="guide",
-                      description=L("初めて直系ラーメン二郎に行く人向けの、食券からコール、食べ終わりまでの流れと、ニンニク・ヤサイ・アブラ・カラメ・ロットなど二郎の用語。",
-                                    "A step-by-step guide to your first Ramen Jiro (tickets, the topping call, etiquette) and what Jiro words like ninniku, yasai, abura and lot mean."),
+    guide = markdown(content_file("guide.md")).replace("</h1>", "</h1>" + guide_tabs(pg.p, "flow"), 1)
+    return pg, layout(site, pg, title=L("はじめての二郎", "How to order at Ramen Jiro"), body=f'<article class="prose">{guide}</article>', page="guide",
+                      description=L("初めて直系ラーメン二郎に行く人向けの、食券からコール、食べ終わりまでの流れ。",
+                                    "A step-by-step guide to your first Ramen Jiro: tickets, the topping call and etiquette."),
+                      ad=True)
+
+
+def page_glossary(site, stores, ctx):
+    pg = Page("glossary.html")
+    gl = markdown(content_file("glossary.md")).replace("</h1>", "</h1>" + guide_tabs(pg.p, "glossary"), 1)
+    return pg, layout(site, pg, title=L("二郎用語集", "Jiro glossary"), body=f'<article class="prose">{gl}</article>', page="guide",
+                      description=L("ニンニク・ヤサイ・アブラ・カラメ・ロット・天地返しなど、ラーメン二郎でよく使われる言葉の意味。",
+                                    "What Jiro words like ninniku, yasai, abura, karame and lot mean."),
                       ad=True)
 
 
@@ -2728,7 +2752,7 @@ def main():
         merge_feeds(base, feeds)
         jobs = [(page_index,), (page_stores,), (page_closed,), (page_lineage,), (page_map,), (page_log,), (page_news,), (page_about,), (page_report,),
                 (page_profile,), (page_ranking,), (page_feed,),
-                (page_guide,)]
+                (page_guide,), (page_glossary,)]
         for kind in season_kinds_built():
             jobs.append((page_season, kind))
         if lang == "ja":   # プライバシーポリシーは日本語版だけ
@@ -2759,7 +2783,7 @@ def main():
     (DIST / "store-ids.json").write_text(json.dumps({"ids": [s["id"] for s in stores]}, separators=(",", ":")), encoding="utf-8")
     # オフライン対応: Service Worker はサイトの一番上に置く（/sw.js）。初めて入ったときに保存するページの一覧も書く
     shutil.copy(STATIC / "sw.js", DIST / "sw.js")
-    core = ["/", "/stores/", "/log", "/map", "/guide", "/ranking", "/feed", "/news", "/lineage", "/stores/closed"] + [f"/lists/{k}" for k in LISTS]
+    core = ["/", "/stores/", "/log", "/map", "/guide", "/glossary", "/ranking", "/feed", "/news", "/lineage", "/stores/closed"] + [f"/lists/{k}" for k in LISTS]
     shop_pages = [f"/stores/{s['id']}" for s in stores if s.get("status") in ("open", "temporarily_closed", "upcoming")]
     (DIST / "offline.json").write_text(json.dumps({"core": core, "pages": shop_pages}, separators=(",", ":")), encoding="utf-8")
 

@@ -8,6 +8,11 @@
   const WD = EN ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["日", "月", "火", "水", "木", "金", "土"];
   const LOG_KEY = "jirolog.v1";
   const root = document.body ? document.body.dataset.root || "" : "";
+  // 用語集は 12/5〜12/6 だけ「はじめて」の下にあった。そのころのリンク（guide#glossary）は用語集のページへ。
+  // そのころ /glossary を開いた端末は /guide#glossary への 301 を覚えていることがあるので、行き来しないよう1回だけ
+  if (location.hash === "#glossary" && /\/guide(\.html)?$/.test(location.pathname)) {
+    try { if (!sessionStorage.getItem("jirolog.gl")) { sessionStorage.setItem("jirolog.gl", "1"); location.replace(root + "glossary"); } } catch (_) { /* 保存できない端末はそのまま */ }
+  }
 
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const toMin = (s) => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };

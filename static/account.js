@@ -41,8 +41,8 @@
     "photo-check": t("いまは写真を確かめられません。時間をおいてもう一度試してください", "We cannot check photos right now. Please try again later"),
     x: t("X の ID は英数字と _ の15文字までです", "The X handle can be up to 15 letters, digits or _"),
     busy: t("混み合っています。時間をおいて試してください", "Too busy right now. Please try again later"),
-    "photo-day": t("写真は1日30枚までです。明日また付けてください", "Up to 30 photos a day. Please try again tomorrow"),
-    "photo-full": t("いまは写真の置き場がいっぱいで付けられません", "Photo storage is full right now"),
+    "photo-day": t("写真は1日30枚までです。明日また貼ってください", "Up to 30 photos a day. Please try again tomorrow"),
+    "photo-full": t("いまは写真の置き場がいっぱいで貼れません", "Photo storage is full right now"),
     "no-entry": t("記録をまだ送れていません。少し待ってからもう一度試してください", "The entry has not been synced yet. Please try again shortly"),
     network: t("通信できませんでした。電波のよいところで試してください", "Could not connect. Please try again with a better connection"),
   };
@@ -119,20 +119,42 @@
     if (document.visibilityState === "visible" && account && Date.now() - lastSync > 60000) schedule(500);
   });
 
-  // マイログの上の顔（アイコン・名前・@ID）。公開しているときだけ出す
+  // マイログの頭（公開プロフィールと同じ形: アイコン・名前・@ID・ひとこと・ホーム二郎・X）。登録していないときは題名だけ
   let myAv = 0;
   function drawMe() {
-    const h = document.querySelector("[data-me-head]");
-    if (!h) return;
-    h.hidden = !account;
-    if (!account) return;
+    const nameEl = document.querySelector("[data-me-name]");
+    if (!nameEl) return;
+    const on = !!account;
+    const q = (sel) => document.querySelector(sel);
+    nameEl.textContent = on ? account.name : t("マイ二郎ログ", "My Jiro log");
+    q("[data-me-photo-link]").hidden = !on;
+    q("[data-me-handle-line]").hidden = !on;
+    const pr = (on && account.profile) || {};
+    const bio = q("[data-me-bio]");
+    bio.textContent = pr.bio || "";
+    bio.hidden = !pr.bio;
+    const J = window.JL, facts = [];
+    const home = (pr.fav || []).find((id) => J.byId[id]);
+    if (home) facts.push(`<li><strong>${t("ホーム二郎", "Home Jiro")}</strong> <a href="${J.root}stores/${J.esc(home)}">${J.esc(J.sname(J.byId[home]))}</a></li>`);
+    if (/^[A-Za-z0-9_]{1,15}$/.test(pr.x || "")) facts.push(`<li><strong>X</strong> <a href="https://x.com/${J.esc(pr.x)}" rel="noopener" target="_blank">@${J.esc(pr.x)}</a></li>`);
+    const fl = q("[data-me-facts]");
+    fl.innerHTML = facts.join("");
+    fl.hidden = !facts.length;
+    if (!on) return;
     const url = pageUrl(account.handle);
-    h.querySelector("[data-me-photo]").src = myAv ? `${API}/api/avatar?h=${encodeURIComponent(account.handle)}&v=${myAv}` : window.JL.DEFAULT_AVATAR;
-    h.querySelector("[data-me-name]").textContent = account.name;
-    const hl = h.querySelector("[data-me-handle]");
+    q("[data-me-photo]").src = myAv ? `${API}/api/avatar?h=${encodeURIComponent(account.handle)}&v=${myAv}` : window.JL.DEFAULT_AVATAR;
+    const hl = q("[data-me-handle]");
     hl.textContent = "@" + account.handle;
     hl.href = url;
-    h.querySelector("[data-me-photo-link]").href = url;
+    q("[data-me-photo-link]").href = url;
+  }
+  // サーバーのプロフィール（ひとこと・ホーム二郎・X・写真）を覚えて頭に出す。次に開いたときもすぐ出るよう端末にも残す
+  function keepProfile(pr) {
+    if (!account || !pr) return;
+    myAv = pr.av || 0;
+    const keep = { bio: pr.bio || "", x: pr.x || "", fav: Array.isArray(pr.fav) ? pr.fav : [] };
+    if (JSON.stringify(keep) !== JSON.stringify(account.profile || {})) { account.profile = keep; store(account); }
+    drawMe();
   }
 
   let loadProfileForm = async () => {};
@@ -162,7 +184,7 @@
 
   function render(newToken) {
     const on = !!account;
-    if (window.JLLog) window.JLLog.draw(); // 記録の「写真を付ける」は公開している人だけ
+    if (window.JLLog) window.JLLog.draw(); // 記録の「写真を貼る」は公開している人だけ
     drawSettings();
     tidyBox();
     $("[data-profile-off]").hidden = on;
@@ -291,6 +313,7 @@
       const r = await call("/api/me", { token: account.token });
       if (!r.ok) { msg.textContent = ERR.network; return; }
       const pr = r.data.profile || {};
+      keepProfile(r.data.profile);
       const f = pform.elements;
       f.name.value = r.data.name || account.name; f.bio.value = pr.bio || ""; f.x.value = pr.x ? "@" + pr.x : "";
       f.fav0.value = (pr.fav || [])[0] || "";
@@ -308,6 +331,7 @@
       if (!r.ok) { msg.textContent = ERR[r.data.error] || ERR.network; return; }
       if (r.data.name) { account.name = r.data.name; store(account); render(); }
       if (!r.data.profile) { msg.textContent = t("この機能はまもなく使えるようになります。もう少しお待ちください", "Coming soon. Please try again a little later"); return; }
+      keepProfile(r.data.profile);
       msg.innerHTML = `${t("保存しました。", "Saved.")} <a href="${pageUrl(account.handle)}">${t("公開ページで見る", "View my page")}</a>`;
     });
   }
@@ -460,7 +484,7 @@
     const r = await call("/api/me/avatar", { method: "DELETE", token: account.token });
     if (!r.ok) { avMsg(ERR[r.data.error] || ERR.network); return; }
     showAvatar(0);
-    avMsg(t("写真を外しました（いつものアイコンに戻ります）", "Photo removed (the default icon is used instead)"));
+    avMsg(t("写真を消しました（いつものアイコンに戻ります）", "Photo removed (the default icon is used instead)"));
   });
 
   // ---- 設定
@@ -540,7 +564,7 @@
     if (!account) return;
     const r = await call("/api/me", { token: account.token });
     passkeys = r.ok && Array.isArray(r.data.passkeys) ? r.data.passkeys : null;
-    if (r.ok && r.data.profile) { myAv = r.data.profile.av || 0; drawMe(); }
+    if (r.ok && r.data.profile) keepProfile(r.data.profile);
     drawPasskeys();
   }
 
@@ -713,7 +737,7 @@
 
   window.JLAccount = {
     photo: { set: setPhoto, drop: dropPhoto, url: (key) => `${API}/api/photo?k=${encodeURIComponent(key)}`,
-      msg: (err) => (err === "soon" ? t("写真はまもなく付けられるようになります", "Photos are coming soon") : ERR[err] || ERR.network) },
+      msg: (err) => (err === "soon" ? t("写真はまもなく貼れるようになります", "Photos are coming soon") : ERR[err] || ERR.network) },
     changed: () => schedule(),
     active: () => !!account,
     backup: () => (account ? { handle: account.handle, token: account.token } : null),
