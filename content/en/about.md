@@ -24,3 +24,8 @@ Both are in Japanese. Links marked **JA** go to Japanese pages.
 - Hours are a guide. Shops close early when the noodles run out, and they sometimes close for the day. Check the official account before you go.
 - Prices show when they were last checked.
 - The Japanese pages are the main version. Where an English translation is missing, you will see the Japanese text.
+
+## Who runs this site · Contact
+
+- Jirolog is run by one fan of Ramen Jiro (an individual), as a hobby.
+- To contact us or report a mistake, use the [report form](../report.html) (**JA**; choose 「その他」 for anything else). English is fine.
