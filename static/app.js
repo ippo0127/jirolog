@@ -173,11 +173,34 @@
       `${all ? "" : `<span>${list.filter((s) => counts[s.id]).length}/${list.length}</span>`}</div><ul class="stamps">${list.map(chip).join("")}</ul></div>`).join("");
   }
 
+  // 地図アプリで店を開く（build.py の map_urls と同じ形）。一覧の「マップ」はふだん Google マップで、
+  // Apple の端末で前に「Apple マップで開く」を選んだ人は Apple マップ（選んだほうを覚える。data-maps-pick）
+  const APPLE = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent); // iPad は Macintosh を名乗る
+  const MAPS_KEY = "jirolog.maps";
+  function mapsPref() {
+    try { return APPLE && localStorage.getItem(MAPS_KEY) === "apple" ? "apple" : "google"; } catch (_) { return "google"; }
+  }
+  function mapsURL(s, kind) {
+    const name = s.fn || s.name;
+    if ((kind || mapsPref()) === "apple") {
+      const q = new URLSearchParams({ q: name });
+      if (s.lat) q.set("ll", `${s.lat},${s.lng}`); else q.set("address", s.ad || "");
+      return "https://maps.apple.com/?" + q;
+    }
+    return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(name + " " + (s.ad || ""));
+  }
+  const mapLink = (s) => s.status === "closed" ? "" :
+    `<a class="sc-map" href="${esc(mapsURL(s))}" rel="noopener" target="_blank" data-maps="${esc(s.id)}">${t("マップ", "Map")}</a>`;
+  document.addEventListener("click", (ev) => {
+    const a = ev.target.closest && ev.target.closest("[data-maps-pick]");
+    if (a) try { localStorage.setItem(MAPS_KEY, a.dataset.mapsPick); } catch (_) { /* 覚えられない端末はいつも Google マップ */ }
+  });
+
   function cardHTML(s, st) {
     return `<li class="store-card" data-id="${esc(s.id)}"><a href="${root}stores/${esc(s.id)}">
       <span class="sc-line1"><span class="sc-name">${esc(sname(s))}</span><span class="sc-nick">${esc(EN ? "" : snick(s))}</span></span>
       <span class="sc-line2"><span class="sc-area">${esc(sarea(s))}</span><span class="live-badge ${st.state}">${esc(st.short)}</span><span class="sc-today">${esc(st.label)}</span></span></a>
-      <span class="sc-visited" data-visited="${esc(s.id)}" hidden>${t("行った", "Visited")}</span></li>`;
+      <span class="sc-visited" data-visited="${esc(s.id)}" hidden>${t("行った", "Visited")}</span>${mapLink(s)}</li>`;
   }
 
   function render() {
@@ -217,6 +240,7 @@
     });
 
     document.querySelectorAll("[data-visited]").forEach((el) => { el.hidden = !counts[el.dataset.visited]; });
+    if (mapsPref() === "apple") document.querySelectorAll("a[data-maps]").forEach((a) => { const s = byId[a.dataset.maps]; if (s) a.href = mapsURL(s, "apple"); });
     document.querySelectorAll("[data-visited-pill]").forEach((el) => {
       const c = counts[el.dataset.visitedPill] || 0; el.hidden = !c; el.textContent = t(`記録 ${c} 杯`, `${c} visit${c === 1 ? "" : "s"} logged`);
     });
@@ -254,7 +278,7 @@
 
   // 公開プロフィールの顔: 写真があれば写真、なければ既定のアイコン（ヤサイを盛った丼）
   const DEFAULT_AVATAR = root + "assets/avatar.svg";
-  window.JL = { J, EN, t, esc, now, status, rangesOn, rangesText, toMin, fmt, iso, log, byId, activeStores, stampHTML, nowPeriods, periodsHTML, cardHTML, render, root, WD, DAYS, sname, snick, sarea, saccess, DEFAULT_AVATAR };
+  window.JL = { J, EN, t, esc, now, status, rangesOn, rangesText, toMin, fmt, iso, log, byId, activeStores, stampHTML, nowPeriods, periodsHTML, cardHTML, render, root, APPLE, mapsURL, WD, DAYS, sname, snick, sarea, saccess, DEFAULT_AVATAR };
 
   // 広告を止めた端末（?noads=1 を開いた端末。layout の noads_js）では、下にそう出して戻すリンクを見せる
   if (document.documentElement.classList.contains("noads")) { const n = document.querySelector("[data-noads-line]"); if (n) n.hidden = false; }

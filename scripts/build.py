@@ -466,6 +466,26 @@ def week_table(store):
     return f'<table class="week" data-week="{e(store["id"])}"{static}><tbody>{"".join(rows)}</tbody></table>'
 
 
+def map_urls(store, geo=None):
+    """地図アプリで店を開く URL（Google マップ, Apple マップ）。app.js の mapsURL と同じ形。
+    Apple マップは位置が分かればその点に店の名前でピンを立てる。"""
+    google = "https://www.google.com/maps/search/?api=1&query=" + urllib.parse.quote(store["name"] + " " + (store.get("address") or ""))
+    q = {"q": store["name"]}
+    if geo and geo.get("lat"):
+        q["ll"] = f'{geo["lat"]},{geo["lng"]}'
+    else:
+        q["address"] = store.get("address") or ""
+    return google, "https://maps.apple.com/?" + urllib.parse.urlencode(q)
+
+
+def map_link(store):
+    """一覧の行の右下の「マップ」。ふだんは Google マップ。Apple の端末で前に Apple マップを選んだ人は app.js が Apple マップに替える"""
+    if store.get("status") == "closed":
+        return ""
+    return (f'<a class="sc-map" href="{e(map_urls(store)[0])}" rel="noopener" target="_blank" data-maps="{e(store["id"])}">'
+            f'{L("マップ", "Map")}</a>')
+
+
 def store_card(store, p):
     st = store.get("status", "open")
     badge = "" if st == "open" else f'<span class="badge b-{st}">{label(STATUS_LABEL.get(st, (st, st)))}</span>'
@@ -476,6 +496,7 @@ def store_card(store, p):
     <span class="sc-line2"><span class="sc-area">{e(area_label(area_of(store)))}</span>{badge}<span class="live-badge" data-live="{e(store['id'])}"></span><span class="sc-today" data-today="{e(store['id'])}">{e(store.get('hours_text') or '') if LANG == 'ja' else ''}</span><span class="sc-closed">{L('定休', 'Closed')}: {e(closed_days(store))}</span></span>
   </a>
   <span class="sc-visited" data-visited="{e(store['id'])}" hidden>{L('行った', 'Visited')}</span>
+  {map_link(store)}
 </li>"""
 
 
@@ -952,14 +973,7 @@ def page_store(site, store, ctx):
     geo = ctx["geo"].get(sid) or {}
     if st == "closed" and not re.search(r"[0-9０-９]", store.get("address") or ""):
         geo = {}  # 番地まで分からない旧店舗は地図を出さない（市役所などに立ってしまうため）
-    maps = "https://www.google.com/maps/search/?api=1&query=" + urllib.parse.quote(store["name"] + " " + (store.get("address") or ""))
-    # Apple マップ（iPhone・iPad・Mac だけに出す。store.js）。位置が分かればその点に店の名前でピンを立てる
-    apple_q = {"q": store["name"]}
-    if geo.get("lat"):
-        apple_q["ll"] = f'{geo["lat"]},{geo["lng"]}'
-    else:
-        apple_q["address"] = store.get("address") or ""
-    apple = "https://maps.apple.com/?" + urllib.parse.urlencode(apple_q)
+    maps, apple = map_urls(store, geo)  # Apple マップは iPhone・iPad・Mac だけに出す（store.js）
 
     access = "".join(f"<li>{e(x)}</li>" for x in sv(store, "access") or [])
     notes = "".join(f"<li>{e(x)}</li>" for x in live_list(store, "hours_notes"))
@@ -1108,7 +1122,7 @@ def page_store(site, store, ctx):
       {addr_html}
       {f'<ul class="access small">{access}</ul>' if access else ''}
       {f'<div class="mini-map" data-lat="{geo["lat"]}" data-lng="{geo["lng"]}" data-name="{e(name)}"></div>' if geo.get('lat') else ''}
-      <p class="actions map-open">{ext(maps, L('Google マップで開く', 'Open in Google Maps'), 'btn btn-small')}<a class="btn btn-small" href="{e(apple)}" rel="noopener" target="_blank" data-apple-maps hidden>{L('Apple マップで開く', 'Open in Apple Maps')}</a></p>
+      <p class="actions map-open"><a class="btn btn-small" href="{e(maps)}" rel="noopener" target="_blank" data-maps-pick="google">{L('Google マップで開く', 'Open in Google Maps')}</a><a class="btn btn-small" href="{e(apple)}" rel="noopener" target="_blank" data-apple-maps data-maps-pick="apple" hidden>{L('Apple マップで開く', 'Open in Apple Maps')}</a></p>
     </section>
     <section class="block" id="menu">
       <h2>{L(f'{name}のメニュー・値段', 'Menu & prices')}</h2>
@@ -2692,6 +2706,8 @@ def js_store(s, geo):
     g = geo.get(s["id"]) or {}
     out = {"id": s["id"], "pref": s.get("prefecture"), "area": area_of(s), "status": s.get("status", "open"),
            "hours": s.get("hours") or {}, "lat": g.get("lat"), "lng": g.get("lng")}
+    if s.get("status") != "closed":
+        out["fn"], out["ad"] = s["name"], s.get("address") or ""
     menu = live_menu(s)
     out["menu"] = [{"n": m["name"], "p": m.get("price") if isinstance(m.get("price"), int) else None,
                     "k": menu_kind(m["name"], m.get("price"))} for m in menu]

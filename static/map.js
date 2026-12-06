@@ -3,7 +3,7 @@
   "use strict";
   const el = document.getElementById("map");
   if (!el || !window.L) return;
-  const { J, esc, root, t, sname, sarea, saccess } = window.JL;
+  const { J, esc, root, t, sname, sarea, saccess, APPLE, mapsURL } = window.JL;
   const COLORS = { open: "#1f9d55", soon: "#e69500", closed: "#9b968a", off: "#9b968a", unk: "#7a80c0" };
   const stores = J.stores.filter((s) => s.lat && s.status !== "closed");
 
@@ -29,7 +29,11 @@
   }
 
   function popup(s, st) {
-    return `<strong><a href="${root}stores/${esc(s.id)}">${esc(sname(s))}</a></strong><br>${esc(st.label)}<br><span style="color:#6d685c">${esc(saccess(s)[0] || "")}</span>`;
+    // 地図アプリで開く（Apple マップは Apple の端末だけ。選んだほうを一覧の「マップ」が覚える）
+    const open = (kind, label) => `<a href="${esc(mapsURL(s, kind))}" rel="noopener" target="_blank" data-maps-pick="${kind}">${label}</a>`;
+    return `<strong><a href="${root}stores/${esc(s.id)}">${esc(sname(s))}</a></strong><br>${esc(st.label)}<br><span style="color:#6d685c">${esc(saccess(s)[0] || "")}</span>` +
+      `<br><span class="pop-maps">${APPLE ? `${open("google", t("Google マップ", "Google Maps"))} · ${open("apple", t("Apple マップ", "Apple Maps"))}`
+        : open("google", t("Google マップで開く", "Open in Google Maps"))}</span>`;
   }
 
   function draw() {
@@ -54,8 +58,9 @@
   function focus(id) {
     const m = markers[id];
     if (!m) return;
+    // 吹き出しは着いてから開く（飛んでいる途中に開くと、吹き出しが地図の外にはみ出したままになる）
+    map.once("moveend", () => m.openPopup());
     map.flyTo(m.getLatLng(), Math.max(map.getZoom(), 14), { duration: 0.6 });
-    m.openPopup();
     if (window.matchMedia("(max-width: 820px)").matches) el.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   list.addEventListener("click", (ev) => { const li = ev.target.closest("li[data-id]"); if (li) focus(li.dataset.id); });

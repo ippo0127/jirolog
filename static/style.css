@@ -162,6 +162,11 @@ main { padding-top: 16px; padding-bottom: 48px; }
 .area-group .sc-area { display: none; } /* 見出しに地域があるので行には出さない */
 .sc-visited { position: absolute; top: 10px; right: 4px; font-size: .7rem; font-weight: 700; border: 1px solid var(--red-ink); color: var(--red-ink); border-radius: 3px; padding: 0 5px; }
 .store-card.is-off > a { opacity: .65; }
+/* 行の右下の「マップ」（地図アプリで開く）。「行った」は右上 */
+.store-card > .sc-map { position: absolute; right: 2px; bottom: 7px; display: inline-block; height: auto; font-size: .75rem; font-weight: 700; line-height: 1.4; color: var(--ink); text-decoration: none; border: 1px solid var(--line-strong); border-radius: 3px; padding: 2px 6px; background: var(--surface); }
+.store-card > .sc-map:hover { background: var(--surface-2); color: var(--red-ink); }
+.store-card > .sc-map::before { content: ""; position: absolute; inset: -9px -2px -7px -10px; } /* 指で押しやすく、見た目より広く */
+.pop-maps { display: inline-block; margin-top: 4px; }
 .area-group { margin-bottom: 28px; }
 .area-group h2 { border-bottom: 2px solid var(--ink); padding-bottom: 4px; margin-bottom: 0; }
 
