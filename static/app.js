@@ -256,6 +256,9 @@
   const DEFAULT_AVATAR = root + "assets/avatar.svg";
   window.JL = { J, EN, t, esc, now, status, rangesOn, rangesText, toMin, fmt, iso, log, byId, activeStores, stampHTML, nowPeriods, periodsHTML, cardHTML, render, root, WD, DAYS, sname, snick, sarea, saccess, DEFAULT_AVATAR };
 
+  // 広告を止めた端末（?noads=1 を開いた端末。layout の noads_js）では、下にそう出して戻すリンクを見せる
+  if (document.documentElement.classList.contains("noads")) { const n = document.querySelector("[data-noads-line]"); if (n) n.hidden = false; }
+
   // 「あなたは◯人目の閲覧者です」: 1回の来訪（タブを閉じるまで）につき1回だけ数える。送るのは「来た」ことだけ
   async function visits() {
     const url = document.body.dataset.views;

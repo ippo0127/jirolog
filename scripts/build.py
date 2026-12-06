@@ -369,18 +369,24 @@ def layout(site, pg, *, title, body, page="", description="", scripts=(), head_e
     # 広告は日本語・英語の両方のページに載せる（広告の枠の見出しも言語に合わせる）
     client = site.get("adsense_client") or ""
     # ads_ok=False: 広告を読み込まないページ（いまはない。写真は AI で確かめ、ひとことは使えない言葉を断ってから載せている）
-    ad_script = (f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={e(client)}" crossorigin="anonymous"></script>'
+    # 運営者の端末では広告を出さない（自分の広告を押してしまわないため）。https://jirolog.com/?noads=1 を開いた端末に印を付け（?noads=0 で外す）、
+    # 印のある端末では AdSense の広告の読み込みを止める（pauseAdRequests。自動広告も止まる）。決まった位置の枠も出さない（html.noads）
+    noads_js = ('<script>(function(){var k="jirolog.noads",u=new URL(location.href),q=u.searchParams.get("noads"),s=null;'
+                'try{if(q==="1")localStorage.setItem(k,"1");if(q==="0")localStorage.removeItem(k);s=localStorage.getItem(k)}catch(e){}'
+                'if(q!==null){u.searchParams.delete("noads");history.replaceState(history.state,"",u.pathname+u.search+u.hash)}'
+                'if(s){document.documentElement.classList.add("noads");(window.adsbygoogle=window.adsbygoogle||[]).pauseAdRequests=1}})();</script>')
+    ad_script = (noads_js + f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={e(client)}" crossorigin="anonymous"></script>'
                  if client and ads_ok else "")
     ad_unit = (f'<aside class="ad-slot" aria-label="{L("広告", "Advertisement")}"><p class="ad-label">{L("広告", "Ad")}</p>'
                f'<ins class="adsbygoogle" style="display:block" data-ad-client="{e(client)}" data-ad-slot="{e(site["adsense_slot"])}" '
                f'data-ad-format="auto" data-full-width-responsive="true"></ins>'
-               f'<script>(adsbygoogle = window.adsbygoogle || []).push({{}});</script></aside>'
+               f'<script>if(!document.documentElement.classList.contains("noads"))(adsbygoogle = window.adsbygoogle || []).push({{}});</script></aside>'
                if client and ad and site.get("adsense_slot") else "")
     # 本文の途中の広告（<!--ad--> の所）。読む流れの切れ目にだけ置き、ページあたり多くても2つ（本文の途中1つ＋下1つ）
     mid_unit = (f'<aside class="ad-slot ad-mid" aria-label="{L("広告", "Advertisement")}"><p class="ad-label">{L("広告", "Ad")}</p>'
                 f'<ins class="adsbygoogle" style="display:block" data-ad-client="{e(client)}" data-ad-slot="{e(site["adsense_slot"])}" '
                 f'data-ad-format="auto" data-full-width-responsive="true"></ins>'
-                f'<script>(adsbygoogle = window.adsbygoogle || []).push({{}});</script></aside>'
+                f'<script>if(!document.documentElement.classList.contains("noads"))(adsbygoogle = window.adsbygoogle || []).push({{}});</script></aside>'
                 if client and ads_ok and site.get("adsense_slot") else "")
     body = body.replace("<!--ad-->", mid_unit, 1).replace("<!--ad-->", "")
     return f"""<!doctype html>
@@ -433,6 +439,7 @@ def layout(site, pg, *, title, body, page="", description="", scripts=(), head_e
     <p>{L(f'<strong>{e(name)}</strong> は直系ラーメン二郎の非公式ファンサイトです。ラーメン二郎各店とは関係ありません。',
            f'<strong>{e(name)}</strong> is an unofficial fan site about the Ramen Jiro shops. It is not affiliated with Ramen Jiro.')}</p>
     <p>{L('営業時間・価格は変わります。お出かけ前に各店の公式アカウントを確認してください。', 'Hours and prices change often. Check each shop’s official account before you go.')} {L('データ更新', 'Data updated')}: {e(site['_updated'])}</p>
+    {f'<p data-noads-line hidden>{L("この端末では広告を出していません（", "Ads are turned off on this device (")}<a href="?noads=0">{L("元に戻す", "turn back on")}</a>{L("）", ")")}</p>' if ad_script else ""}
     <p class="views" data-views-line hidden>{L('あなたは <b data-visits>–</b> 人目の閲覧者です', 'You are visitor No. <b data-visits>–</b>')}</p>
     <p><a href="{p}report.html?page={e(urllib.parse.quote(pg.out))}">{L('誤りを報告', 'Report a mistake')}</a> · <a href="{p}about.html">{L('このサイトについて・情報源', 'About & sources')}</a> · <a href="{p}stores/closed.html">{L('閉店・移転した店', 'Closed shops')}</a> · <a href="{p}news.html">{L('ニュース', 'News')}</a>{L(f' · <a href="{p}privacy.html">プライバシーポリシー</a>', '')} · <a href="{e(other)}">{L('English', '日本語')}</a></p>
   </div>

@@ -403,6 +403,7 @@ dl.terms > div:target { background: var(--yellow-soft); }
 /* 広告の枠: 広告が実際に入るまで（審査中・在庫なし）は「広告」の文字も余白も出さない。
    AdSense は入ったときに ins へ data-ad-status="filled" を付ける。枠そのものは消さない（幅がないと広告が来ないため） */
 .ad-slot { margin: 0; padding: 0; border: 0; }
+html.noads .ad-slot { display: none; }
 .ad-label { display: none; margin: 0 0 6px; font-size: .75rem; color: var(--muted); }
 .ad-slot:has(ins[data-ad-status="filled"]) { margin: 28px 0 8px; padding-top: 12px; border-top: 1px dashed var(--line); }
 .ad-slot:has(ins[data-ad-status="filled"]) .ad-label { display: block; }
