@@ -226,6 +226,7 @@ html[lang="en"] table.week tr.is-today th::after { content: "Today"; }
 .access, .notes, .rules { padding-left: 1.2em; margin: .4em 0; }
 .bowls-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .mini-map { height: 220px; border-radius: 4px; border: 1px solid var(--line); margin-top: 10px; z-index: 0; }
+.map-open { margin: 8px 0 0; }
 .conflicts { margin-top: 12px; font-size: .85rem; }
 .conflicts summary { cursor: pointer; color: var(--muted); }
 

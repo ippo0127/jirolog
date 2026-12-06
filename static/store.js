@@ -120,4 +120,7 @@
   }
 
   lazyMiniMap();
+  // 地図の下の「Apple マップで開く」は Apple の端末だけ（iPad は Macintosh を名乗る）
+  const appleMaps = document.querySelector("[data-apple-maps]");
+  if (appleMaps && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)) appleMaps.hidden = false;
 })();

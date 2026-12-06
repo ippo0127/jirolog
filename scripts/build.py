@@ -953,6 +953,13 @@ def page_store(site, store, ctx):
     if st == "closed" and not re.search(r"[0-9０-９]", store.get("address") or ""):
         geo = {}  # 番地まで分からない旧店舗は地図を出さない（市役所などに立ってしまうため）
     maps = "https://www.google.com/maps/search/?api=1&query=" + urllib.parse.quote(store["name"] + " " + (store.get("address") or ""))
+    # Apple マップ（iPhone・iPad・Mac だけに出す。store.js）。位置が分かればその点に店の名前でピンを立てる
+    apple_q = {"q": store["name"]}
+    if geo.get("lat"):
+        apple_q["ll"] = f'{geo["lat"]},{geo["lng"]}'
+    else:
+        apple_q["address"] = store.get("address") or ""
+    apple = "https://maps.apple.com/?" + urllib.parse.urlencode(apple_q)
 
     access = "".join(f"<li>{e(x)}</li>" for x in sv(store, "access") or [])
     notes = "".join(f"<li>{e(x)}</li>" for x in live_list(store, "hours_notes"))
@@ -1101,6 +1108,7 @@ def page_store(site, store, ctx):
       {addr_html}
       {f'<ul class="access small">{access}</ul>' if access else ''}
       {f'<div class="mini-map" data-lat="{geo["lat"]}" data-lng="{geo["lng"]}" data-name="{e(name)}"></div>' if geo.get('lat') else ''}
+      <p class="actions map-open">{ext(maps, L('Google マップで開く', 'Open in Google Maps'), 'btn btn-small')}<a class="btn btn-small" href="{e(apple)}" rel="noopener" target="_blank" data-apple-maps hidden>{L('Apple マップで開く', 'Open in Apple Maps')}</a></p>
     </section>
     <section class="block" id="menu">
       <h2>{L(f'{name}のメニュー・値段', 'Menu & prices')}</h2>
