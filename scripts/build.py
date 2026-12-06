@@ -1938,7 +1938,12 @@ def page_index(site, stores, ctx):
         up_html = f'<p class="small">{L("開店予定", "Coming soon")}: ' + ", ".join(f'<a href="{p}stores/{e(s["id"])}.html">{e(short_name(s))}</a>' for s in upcoming) + "</p>"
     rs = ctx["ramenscene"].get("site", {})
     dml = (ctx["daisukiman"].get("profile") or {}).get("links") or {}
-    rs_about = rs.get("about") if LANG == "ja" else TR.get("ramenscene_about")
+    dm_links = " · ".join(ext(dml[k], n) for k, n in (("youtube", "YouTube"), ("x", "X")) if dml.get(k))
+    credits = " · ".join([
+        ext(rs.get("url", "https://ramen-scene.com"), L("ラーメンシーン", "Ramen Scene")) + ja_mark(),
+        L("直系二郎大好きマン", "Chokkei Jiro Daisuki Man") + (f"（{dm_links}）" if LANG == "ja" else f" ({dm_links})") * bool(dm_links) + ja_mark(),
+        ext(ctx["susuru_channel"], "SUSURU TV.") + ja_mark(),
+    ])
     shown = shown_season()
     sk = SEASON_KINDS[season_kind(shown)] if shown else None
     season_btn = (f'<a class="btn btn-season" href="{p}lists/{sk["slug"]}.html">{e(label(sk["short"]))}</a>' if sk else "")
@@ -1993,18 +1998,7 @@ def page_index(site, stores, ctx):
 </section>
 
 <section class="block credits">
-  <h2>{L('参考にしている発信', 'Sources we follow')}</h2>
-  <div class="grid-2">
-    <div>
-      <h3>{ext(rs.get('url', 'https://ramen-scene.com'), L('ラーメンシーン', 'Ramen Scene'))}{ja_mark()}</h3>
-      <p class="small">{e(rs_about or L('二郎を中心にしたラーメン情報サイト。', 'A Japanese blog covering every Ramen Jiro shop.'))} {L('各店ページから記事にリンクしています。', 'Each shop page links to its articles.')}</p>
-    </div>
-    <div>
-      <h3>{L('直系二郎大好きマン', 'Chokkei Jiro Daisuki Man')}{ja_mark()}</h3>
-      <p class="small">{L('直系二郎を食べ続けている発信者。各店ページから動画・投稿にリンクしています。', 'A Japanese creator who has eaten at Ramen Jiro thousands of times. Shop pages link to their videos and posts.')}</p>
-      <p class="small">{' · '.join(ext(u, e(host_label(u))) for u in dml.values() if u)}</p>
-    </div>
-  </div>
+  <p class="small"><strong>{L('参考・出典', 'Sources')}</strong>: {credits}</p>
 </section>"""
     site_ld = ""
     if site.get("base_url") and LANG == "ja":
