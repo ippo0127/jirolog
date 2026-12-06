@@ -2229,7 +2229,7 @@ def page_ranking(site, stores, ctx):
     body = f"""
 <h1 class="page-title">{L('ランキング', 'Ranking')}</h1>
 <nav class="tabs" aria-label="{L('期間', 'Period')}" data-rank-tabs>
-  <a href="#month" data-period="month" class="on">{L('月間', 'Month')}</a><a href="#week" data-period="week">{L('週間', 'Week')}</a><a href="#year" data-period="year">{L('年間', 'Year')}</a><a href="#all" data-period="all">{L('通算', 'All time')}</a>
+  <a href="#week" data-period="week" class="on">{L('週間', 'Week')}</a><a href="#month" data-period="month">{L('月間', 'Month')}</a><a href="#year" data-period="year">{L('年間', 'Year')}</a><a href="#all" data-period="all">{L('通算', 'All time')}</a>
 </nav>
 <section class="block">
   <div class="table-scroll"><table class="area-table rank-table">
@@ -2324,7 +2324,7 @@ def page_log(site, stores, ctx):
 </section>
 
 <nav class="hub" aria-label="{L('みんなの記録', 'Community')}">
-  <a class="hub-item" href="{p}ranking.html#month"><span class="hub-label">{L('ランキング', 'Ranking')}</span><span class="hub-sub" data-hub-rank>{L('月間・週間・年間・通算', 'Month, week, year, all time')}</span></a>
+  <a class="hub-item" href="{p}ranking.html#week"><span class="hub-label">{L('ランキング', 'Ranking')}</span><span class="hub-sub" data-hub-rank>{L('週間・月間・年間・通算', 'Week, month, year, all time')}</span></a>
   <a class="hub-item" href="{p}feed.html"><span class="hub-label">{L('みんなの最近の一杯', 'Recent bowls')}</span><span class="hub-sub" data-hub-feed>{L('公開している人の新しい記録', 'Latest from everyone')}</span></a>
 </nav>
 

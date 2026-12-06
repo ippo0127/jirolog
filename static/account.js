@@ -615,18 +615,18 @@
   async function drawHub() {
     const rankEl = document.querySelector("[data-hub-rank]"), feedEl = document.querySelector("[data-hub-feed]");
     if (!rankEl || !feedEl) return;
-    const [rk, fd] = await Promise.all([call("/api/ranking?period=month"), call("/api/feed")]);
+    const [rk, fd] = await Promise.all([call("/api/ranking?period=week"), call("/api/feed")]);
     if (rk.ok && Array.isArray(rk.data.users)) {
       const users = rk.data.users;
       const total = Number(rk.data.total) || users.length;
       let pos = 0;
       if (account) {
-        // 同じ数なら同じ順位（ランキングのページと同じ数え方。月間は杯数→店数）
+        // 同じ数なら同じ順位（ランキングのページと同じ数え方。週間は杯数→店数）
         let rank = 0, prev = null;
         users.forEach((u, i) => { const key = `${u.bowls}/${u.shops}`; if (key !== prev) { rank = i + 1; prev = key; } if (u.handle === account.handle) pos = rank; });
       }
-      rankEl.innerHTML = pos ? t(`あなたは今月 <strong>${pos}位</strong>・${total}人中`, `You are <strong>#${pos}</strong> this month (of ${total})`)
-        : total ? t(`今月 ${total}人が記録中`, `${total} logging this month`) : t("今月の記録はまだありません", "No bowls this month yet");
+      rankEl.innerHTML = pos ? t(`あなたは今週 <strong>${pos}位</strong>・${total}人中`, `You are <strong>#${pos}</strong> this week (of ${total})`)
+        : total ? t(`今週 ${total}人が記録中`, `${total} logging this week`) : t("今週の記録はまだありません", "No bowls this week yet");
     }
     if (fd.ok && Array.isArray(fd.data.items)) {
       const x = fd.data.items.find((it) => window.JL.byId[it.store]);
