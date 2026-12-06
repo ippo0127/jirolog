@@ -471,6 +471,9 @@ p .c-sp, p .c-norm, p .c-off, p .c-unk { padding: 0 4px; border-radius: 4px; }
 .fold > summary::-webkit-details-marker { display: none; }
 .fold > summary h2::before { content: "▶"; display: inline-block; width: 1.3em; font-size: .7em; vertical-align: .15em; }
 .fold[open] > summary h2::before { content: "▼"; }
+.fold h3 { font-size: .95rem; margin: 16px 0 8px; }
+.log-filter { margin: 0 0 8px; }
+.log-filter select { font: inherit; font-size: .9rem; padding: 4px 8px; border: 1px solid var(--line-strong); border-radius: 3px; background: var(--surface); }
 .u-head { display: flex; align-items: center; gap: 14px; margin: 4px 0 10px; }
 /* マイログの上の入口（ランキング・みんなの最近の一杯）。大きく押しやすく、中身の一部も見せる */
 .hub { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 24px; }

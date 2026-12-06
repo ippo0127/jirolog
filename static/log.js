@@ -92,10 +92,16 @@
     F.menu.value = F.call.value = F.memo.value = ""; F.rating.value = "";
     addonList.querySelectorAll("input").forEach((c) => { c.checked = false; });
     syncMenu();
+    monthSel.value = "recent";
     draw();
     window.JL.render();
     changed();
   });
+
+  // 記録一覧: 最初は直近1か月。それより前は年月を選ぶ（その月の分だけ出す）
+  const monthSel = document.querySelector("[data-log-month]");
+  monthSel.addEventListener("change", () => draw());
+  const monthLabel = (m) => t(`${m.slice(0, 4)}年${Number(m.slice(5))}月`, m);
 
   function draw() {
     const entries = log.load().entries.slice().sort((a, b) => (b.date + b.created).localeCompare(a.date + a.created));
@@ -112,14 +118,26 @@
     document.querySelector("[data-stamps]").innerHTML = stampHTML(counts);
 
     document.querySelector("[data-log-count]").textContent = entries.length ? t(`${entries.length} 件`, `${entries.length} entries`) : "";
-    document.querySelector("[data-log-list]").innerHTML = entries.map((e) => {
+    const since = window.JL.iso(new Date(Date.now() + 9 * 3600e3 - 30 * 864e5)); // 日本時間で30日前
+    const recent = entries.filter((e) => e.date >= since);
+    const months = {};
+    for (const e of entries) months[e.date.slice(0, 7)] = (months[e.date.slice(0, 7)] || 0) + 1;
+    const keep = monthSel.value;
+    monthSel.innerHTML = `<option value="recent">${t(`直近1か月（${recent.length}）`, `Last 30 days (${recent.length})`)}</option>` +
+      Object.entries(months).map(([m, n]) => `<option value="${m}">${esc(monthLabel(m))}（${n}）</option>`).join("");
+    // 前に選んでいた月を残す。初めは直近1か月（その間の記録がなければ、いちばん新しい月）
+    monthSel.value = keep && (keep === "recent" || months[keep]) ? keep : (recent.length || !entries.length ? "recent" : Object.keys(months)[0]);
+    monthSel.hidden = !entries.length;
+    const shown = monthSel.value === "recent" ? recent : entries.filter((e) => e.date.startsWith(monthSel.value));
+    document.querySelector("[data-log-list]").innerHTML = shown.map((e) => {
       const s = byId[e.store];
       const name = s ? `<a href="${root}stores/${esc(s.id)}">${esc(sname(s))}</a>${s.status === "closed" ? `<span class="small muted">${t("（閉店）", " (closed)")}</span>` : ""}` : esc(e.store);
       const detail = [e.menu && (typeof e.price === "number" ? t(`${e.menu}（${yen(e.price)}）`, `${e.menu} (${yen(e.price)})`) : e.menu), e.call && `${t("コール", "Call")}: ${e.call}`,
         e.rating && "★".repeat(e.rating), e.memo].filter(Boolean).map(esc).join(" · ");
       return `<li class="log-item"><span class="date">${dateLabel(e.date)}</span><span class="li-store">${name}</span>` +
         `<button data-del="${esc(e.id)}" aria-label="${t("この記録を消す", "Delete this entry")}">${t("消す", "Delete")}</button>${detail ? `<span class="li-detail">${detail}</span>` : ""}</li>`;
-    }).join("") || `<li class="muted">${t("まだ記録がありません。上のフォームから記録しましょう。", "Nothing logged yet. Use the form above to add your first bowl.")}</li>`;
+    }).join("") || `<li class="muted">${entries.length ? t("この期間の記録はありません。", "Nothing in this period.")
+      : t("まだ記録がありません。上のフォームから記録しましょう。", "Nothing logged yet. Use the form above to add your first bowl.")}</li>`;
   }
 
   document.querySelector("[data-log-list]").addEventListener("click", (ev) => {

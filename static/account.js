@@ -164,6 +164,7 @@
     $("[data-profile-off]").hidden = on;
     $("[data-profile-on]").hidden = !on;
     drawMe();
+    $("[data-share-box]").hidden = !on;
     if (!on) return;
     const url = pageUrl(account.handle);
     const link = $("[data-profile-link]");
@@ -176,6 +177,7 @@
     const text = t(`二郎ログでラーメン二郎の記録を公開中！ 直系 ${done}/${act.length} 店・通算 ${bowls} 杯`,
       `My Ramen Jiro log on Jiro Log: ${done}/${act.length} shops, ${bowls} bowls`);
     $("[data-profile-x]").href = "https://x.com/intent/post?" + new URLSearchParams({ text, url, hashtags: t("ラーメン二郎", "RamenJiro") });
+    $("[data-share-box]").hidden = false;
     $("[data-show-dates]").checked = !!account.show_dates;
     $("[data-token]").textContent = account.token;
     if (newToken) {

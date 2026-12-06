@@ -2270,7 +2270,7 @@ def page_log(site, stores, ctx):
 <div class="u-head" data-me-head hidden>
   <a data-me-photo-link href="#"><img class="u-photo u-photo-lg" data-me-photo src="{pg.a}{asset('assets/avatar.svg')}" alt="" width="64" height="64"></a>
   <div><p class="u-name" data-me-name></p><p class="u-handle"><a data-me-handle href="#"></a></p>
-    <p class="u-meta small"><span data-sync-status></span><button class="text-btn" type="button" data-profile-copy>{L('リンクをコピー', 'Copy link')}</button><a data-profile-x href="#" target="_blank" rel="noopener">{L('X でシェア', 'Share on X')}</a></p></div>
+    <p class="u-meta small"><span data-sync-status></span></p></div>
 </div>
 
 {profile_notices()}
@@ -2346,18 +2346,24 @@ def page_log(site, stores, ctx):
 
 <details class="block fold">
   <summary class="block-head"><h2>{L('記録一覧', 'Your visits')}</h2><span class="small muted" data-log-count></span></summary>
+  <p class="log-filter"><select data-log-month aria-label="{L('表示する期間', 'Period to show')}" hidden></select></p>
   <ol class="log-list" data-log-list></ol>
 </details>
 
-<section class="block" id="backup">
-  <h2>{L('バックアップ', 'Backup')}</h2>
+<details class="block fold" id="more">
+  <summary class="block-head"><h2>{L('その他', 'More')}</h2></summary>
+  <div data-share-box hidden>
+    <h3>{L('シェア', 'Share')}</h3>
+    <div class="actions"><button class="btn btn-small" type="button" data-profile-copy>{L('公開ページのリンクをコピー', 'Copy your page link')}</button><a class="btn btn-small" data-profile-x href="#" target="_blank" rel="noopener">{L('X でシェア', 'Share on X')}</a></div>
+  </div>
+  <h3>{L('バックアップ', 'Backup')}</h3>
   <div class="actions">
     <button class="btn btn-small" data-export>{L('JSON で書き出す', 'Export JSON')}</button>
     <label class="btn btn-small">{L('JSON を読み込む', 'Import JSON')}<input type="file" accept="application/json" data-import hidden></label>
     <button class="btn btn-small btn-danger" data-clear>{L('すべて消す', 'Delete all')}</button>
   </div>
   <p class="muted small">{L('書き出した JSON には合言葉も入るので、人に渡さないでください。', 'The exported JSON contains your passphrase. Do not share it.')}</p>
-</section>
+</details>
 """
     return pg, layout(site, pg, title=L("マイ二郎ログ", "My Jiro log"), body=body, page="log", scripts=["assets/log.js", "assets/account.js"],
                       description=L("食べた直系ラーメン二郎を記録して全店制覇を目指すログ。", "Log your Ramen Jiro visits and work toward visiting every shop."), ad=True)
