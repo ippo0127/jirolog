@@ -149,8 +149,8 @@
   }
 
   // ---------------------------------------------------------------- ランキング
-  // 通算（訪問した店 → 杯数）と、週間・月間・年間（その期間の杯数 → 店数）
-  const PERIODS = ["all", "week", "month", "year"];
+  // 月間・週間・年間（その期間の杯数 → 店数）と、通算（訪問した店 → 杯数）。最初は月間
+  const PERIODS = ["month", "week", "year", "all"];
   async function rankingPage(tbody) {
     const tabs = document.querySelector("[data-rank-tabs]");
     const thA = document.querySelector("[data-col-a]"), thB = document.querySelector("[data-col-b]");
@@ -190,7 +190,7 @@
       history.replaceState(null, "", "#" + a.dataset.period);
       show(a.dataset.period);
     });
-    const fromHash = () => { const h = location.hash.slice(1); return PERIODS.includes(h) ? h : "all"; };
+    const fromHash = () => { const h = location.hash.slice(1); return PERIODS.includes(h) ? h : "month"; }; // 最初は月間（毎月だれでも上を狙える）
     addEventListener("hashchange", () => show(fromHash()));
     show(fromHash());
   }
