@@ -261,9 +261,17 @@ html[lang="en"] table.week tr.is-today th::after { content: "Today"; }
 .stats-period { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0 24px; }
 .stats-period .stat { padding: 2px 8px; }
 @media (max-width: 560px) { .stats-period .stat b { font-size: 1.35rem; } }
-.pref-progress { margin-top: 12px; font-size: .9rem; }
-.pref-row { display: grid; grid-template-columns: 7em 1fr 4em; gap: 8px; align-items: center; margin: 4px 0; }
-.pref-row .bar { height: 8px; border-width: 1px; }
+.stamp-box { margin-top: 12px; font-size: .9rem; }
+.stamp-box > summary { cursor: pointer; margin-bottom: 4px; }
+.stamp-row { display: grid; grid-template-columns: 6.5em 1fr; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.stamp-area { font-weight: 700; font-size: .85rem; line-height: 1.4; }
+.stamp-area span { display: block; font-weight: 400; color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.stamps { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; list-style: none; }
+.stamp { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 3px; font-size: .82rem; color: var(--muted); text-decoration: none; background: var(--surface); }
+.stamp:hover { border-color: var(--ink); }
+.stamp.on { background: var(--yellow); border-color: var(--on-yellow); color: var(--on-yellow); font-weight: 700; }
+.stamp.on b { color: var(--red); font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .stamp-row { grid-template-columns: 1fr; gap: 6px; } .stamp-area span { display: inline; margin-left: 6px; } }
 
 /* log */
 .log-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px 14px; }

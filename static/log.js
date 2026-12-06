@@ -3,7 +3,7 @@
   "use strict";
   const form = document.querySelector("[data-log-form]");
   if (!form) return;
-  const { J, EN, t, esc, log, byId, activeStores, root, WD, sname, sarea } = window.JL;
+  const { J, EN, t, esc, log, byId, activeStores, stampHTML, root, WD, sname, sarea } = window.JL;
   const F = form.elements;
   const msg = document.querySelector("[data-log-msg]");
 
@@ -107,11 +107,7 @@
     ].map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
     document.querySelector("[data-bar]").style.width = (act.length ? (100 * done.length) / act.length : 0) + "%";
 
-    const areas = {};
-    for (const s of act) { const a = (areas[sarea(s)] = areas[sarea(s)] || [0, 0]); a[1]++; if (counts[s.id]) a[0]++; }
-    document.querySelector("[data-area-progress]").innerHTML = Object.entries(areas).map(([name, [d, n]]) =>
-      `<div class="pref-row"><span>${esc(name)}</span><div class="progress"><div class="bar"><span style="width:${(100 * d) / n}%"></span></div></div><span class="small">${d}/${n}</span></div>`
-    ).join("");
+    document.querySelector("[data-stamps]").innerHTML = stampHTML(counts);
 
     document.querySelector("[data-log-count]").textContent = entries.length ? t(`${entries.length} 件`, `${entries.length} entries`) : "";
     document.querySelector("[data-log-list]").innerHTML = entries.map((e) => {

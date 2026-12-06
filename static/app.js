@@ -126,6 +126,22 @@
   const activeStores = () => J.stores.filter((s) => s.status === "open" || s.status === "temporarily_closed");
   const byId = Object.fromEntries(J.stores.map((s) => [s.id, s]));
 
+  // 制覇状況の店ごとの一覧（counts は {店id: 杯数}）。1店だけの地方は「そのほか」にまとめ、閉店した店は行ったところだけ出す
+  function stampHTML(counts) {
+    const groups = {}, rows = [], single = [];
+    for (const s of activeStores()) (groups[sarea(s)] = groups[sarea(s)] || []).push(s);
+    for (const [name, list] of Object.entries(groups)) { if (list.length > 1) rows.push([name, list]); else single.push(...list); }
+    if (single.length) rows.push([t("そのほか", "Others"), single]);
+    const closed = J.stores.filter((s) => s.status === "closed" && counts[s.id]);
+    if (closed.length) rows.push([t("閉店", "Closed"), closed, true]);
+    const chip = (s) => {
+      const n = counts[s.id] || 0;
+      return `<li><a class="stamp${n ? " on" : ""}" href="${root}stores/${esc(s.id)}">${esc(sname(s))}${n ? `<b>${t(`${n}杯`, `×${n}`)}</b>` : ""}</a></li>`;
+    };
+    return rows.map(([name, list, all]) => `<div class="stamp-row"><div class="stamp-area">${esc(name)}` +
+      `${all ? "" : `<span>${list.filter((s) => counts[s.id]).length}/${list.length}</span>`}</div><ul class="stamps">${list.map(chip).join("")}</ul></div>`).join("");
+  }
+
   function cardHTML(s, st) {
     return `<li class="store-card" data-id="${esc(s.id)}"><a href="${root}stores/${esc(s.id)}">
       <span class="sc-line1"><span class="sc-name">${esc(sname(s))}</span><span class="sc-nick">${esc(EN ? "" : snick(s))}</span></span>
@@ -207,7 +223,7 @@
 
   // 公開プロフィールの顔: 写真があれば写真、なければ既定のアイコン（ヤサイを盛った丼）
   const DEFAULT_AVATAR = root + "assets/avatar.svg";
-  window.JL = { J, EN, t, esc, now, status, rangesOn, rangesText, toMin, fmt, iso, log, byId, activeStores, cardHTML, render, root, WD, DAYS, sname, snick, sarea, saccess, DEFAULT_AVATAR };
+  window.JL = { J, EN, t, esc, now, status, rangesOn, rangesText, toMin, fmt, iso, log, byId, activeStores, stampHTML, cardHTML, render, root, WD, DAYS, sname, snick, sarea, saccess, DEFAULT_AVATAR };
 
   // 「あなたは◯人目の閲覧者です」: 1回の来訪（タブを閉じるまで）につき1回だけ数える。送るのは「来た」ことだけ
   async function visits() {

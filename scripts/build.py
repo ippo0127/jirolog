@@ -2208,7 +2208,7 @@ def page_profile(site, stores, ctx):
       <h2>{L('制覇状況', 'Progress')}</h2>
       <div class="stats" data-user-stats></div>
       <div class="progress"><div class="bar"><span data-user-bar style="width:0%"></span></div></div>
-      <details class="pref-progress"><summary>{L('エリア別', 'By area')}</summary><div data-user-areas></div></details>
+      <details class="stamp-box" open><summary>{L('店ごと', 'By shop')}</summary><div data-user-stamps></div></details>
     </section>
     <section class="block">
       <h2>{L('最近の記録', 'Recent bowls')}</h2>
@@ -2326,7 +2326,7 @@ def page_log(site, stores, ctx):
   <h2>{L('制覇状況', 'Progress')}</h2>
   <div class="stats" data-stats></div>
   <div class="progress"><div class="bar"><span data-bar style="width:0%"></span></div></div>
-  <details class="pref-progress"><summary>{L('エリア別', 'By area')}</summary><div data-area-progress></div></details>
+  <details class="stamp-box"><summary>{L('店ごと', 'By shop')}</summary><div data-stamps></div></details>
 </section>
 
 <section class="block">

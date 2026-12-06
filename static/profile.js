@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   const API = document.body.dataset.api;
-  const { EN, t, esc, byId, activeStores, root, WD, sname, sarea, DEFAULT_AVATAR } = window.JL;
+  const { EN, t, esc, byId, activeStores, stampHTML, root, WD, sname, DEFAULT_AVATAR } = window.JL;
   // 顔: 写真があれば写真、なければ既定のアイコン
   const avatarUrl = (h, av) => `${API}/api/avatar?h=${encodeURIComponent(h)}&v=${Number(av) || 0}`;
   function face(handle, _icon, av, big) {
@@ -139,11 +139,7 @@
     ].map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
     page.querySelector("[data-user-bar]").style.width = (act.length ? (100 * done) / act.length : 0) + "%";
 
-    const areas = {};
-    for (const s of act) { const a = (areas[sarea(s)] = areas[sarea(s)] || [0, 0]); a[1]++; if (counts[s.id]) a[0]++; }
-    page.querySelector("[data-user-areas]").innerHTML = Object.entries(areas).map(([name, [d, n]]) =>
-      `<div class="pref-row"><span>${esc(name)}</span><div class="progress"><div class="bar"><span style="width:${(100 * d) / n}%"></span></div></div><span class="small">${d}/${n}</span></div>`
-    ).join("");
+    page.querySelector("[data-user-stamps]").innerHTML = stampHTML(counts);
 
 
     page.querySelector("[data-user-recent]").innerHTML = (u.recent || []).filter((x) => byId[x.store]).map((x) => {
