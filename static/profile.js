@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   const API = document.body.dataset.api;
-  const { EN, t, esc, byId, activeStores, stampHTML, root, WD, sname, DEFAULT_AVATAR } = window.JL;
+  const { EN, t, esc, byId, activeStores, stampHTML, periodsHTML, root, WD, sname, DEFAULT_AVATAR } = window.JL;
   // 顔: 写真があれば写真、なければ既定のアイコン
   const avatarUrl = (h, av) => `${API}/api/avatar?h=${encodeURIComponent(h)}&v=${Number(av) || 0}`;
   function face(handle, _icon, av, big) {
@@ -120,13 +120,7 @@
     ].filter(Boolean).join(" · ");
 
     // 今週（月曜から）・今月・今年・通算の杯数。数え方はランキングと同じ
-    const drawPeriods = (pc) => {
-      const n = (v) => (v === undefined || v === null ? "—" : Number(v) || 0);
-      page.querySelector("[data-user-periods]").innerHTML = [
-        [n(pc.week), t("今週 杯", "this week")], [n(pc.month), t("今月 杯", "this month")],
-        [n(pc.year), t("今年 杯", "this year")], [Number(u.bowls) || 0, t("通算 杯", "all time")],
-      ].map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
-    };
+    const drawPeriods = (pc) => { page.querySelector("[data-user-periods]").innerHTML = periodsHTML(pc, u.bowls); };
     drawPeriods(u.periods || {});
     if (!u.periods) periodsFromRanking(u.handle).then(drawPeriods);
 

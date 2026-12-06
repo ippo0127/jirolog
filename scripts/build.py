@@ -2145,48 +2145,52 @@ def page_map(site, stores, ctx):
                       scripts=[LEAFLET_JS, "assets/map.js"], ad=True)
 
 
-def profile_section(p, a):
-    """マイログの「公開プロフィール」（ニックネーム＋合言葉。メールアドレスは使わない）。"""
-    return f"""<section class="block" id="profile" data-profile hidden>
-  <h2>{L('公開プロフィール', 'Public profile')}</h2>
-  <div data-profile-off>
+def profile_guest(p, a):
+    """マイログ右上の「登録・ログイン」で開く欄（ニックネーム＋合言葉。メールアドレスは使わない）。"""
+    return f"""  <div class="profile-guest" data-profile-off hidden>
     <p>{L('ニックネームを決めると、公開ページとランキングに載ります。メールアドレスは要りません。', 'Pick a nickname to get your own page and join the ranking. No email needed.')}</p>
-    <div class="pk-login" data-pk-login hidden>
-      <div class="actions"><span class="small">{L('公開済みの人は', 'Already published?')}</span><button class="btn btn-primary" type="button" data-pk-login-btn>{L('パスキーでログイン', 'Sign in with a passkey')}</button><span class="small muted" data-pk-login-msg></span></div>
-    </div>
     <form class="log-form" data-register>
-      <label>{L('ニックネーム（20文字まで）', 'Nickname (up to 20 characters)')}<input name="name" maxlength="20" required placeholder="{L('例: 野猿の民', 'e.g. Jiro Fan')}"></label>
-      <label>{L('ID（URL に使う。英小文字・数字・_ で3〜20文字）', 'ID for your page URL (3–20 of a–z, 0–9, _)')}<input name="handle" maxlength="20" required pattern="[A-Za-z0-9_]{{3,20}}" title="{L('英字・数字・_ で3〜20文字', '3–20 letters, digits or _')}" placeholder="{L('例: yaen_tami', 'e.g. jirofan')}" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
-      <label class="full check"><input type="checkbox" name="show_dates"> {L('日付まで公開する（オフのときは年月だけ）', 'Show exact dates (otherwise only the month is shown)')}</label>
+      <label>{L('ニックネーム', 'Nickname')}<input name="name" maxlength="20" required placeholder="{L('例: 野猿の民', 'e.g. Jiro Fan')}"></label>
+      <label>{L('ID（ページの URL になる。英数字と _）', 'ID for your page URL (a–z, 0–9, _)')}<input name="handle" maxlength="20" required pattern="[A-Za-z0-9_]{{3,20}}" title="{L('英字・数字・_ で3〜20文字', '3–20 letters, digits or _')}" placeholder="{L('例: yaen_tami', 'e.g. jirofan')}" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
+      <label class="full check"><input type="checkbox" name="show_dates"> {L('日付まで公開する', 'Show exact dates')}</label>
       <label class="hp" aria-hidden="true">website<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
       <p class="full small muted">{L('メモと満足度は公開されません。', 'Notes and ratings stay private.')} <a href="{a}privacy.html">{L('プライバシーポリシー', 'Privacy policy (in Japanese)')}</a></p>
-      <div class="full actions"><button class="btn btn-primary" type="submit">{L('公開する', 'Publish')}</button><span class="small muted" data-register-msg></span></div>
+      <div class="full actions"><button class="btn btn-primary" type="submit">{L('登録する', 'Sign up')}</button><span class="small muted" data-register-msg></span></div>
     </form>
+    <h3>{L('登録済みの人', 'Already signed up')}</h3>
+    <div class="actions" data-pk-login hidden><button class="btn" type="button" data-pk-login-btn>{L('パスキーでログイン', 'Log in with a passkey')}</button><span class="small muted" data-pk-login-msg></span></div>
     <details class="restore">
-      <summary>{L('別の端末で公開した記録を引き継ぐ', 'Move a published log to this device')}</summary>
+      <summary>{L('合言葉でログイン', 'Log in with your passphrase')}</summary>
       <form class="log-form" data-restore>
         <label>{L('ID（分かれば）', 'ID (if you know it)')}<input name="username" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="{L('例: yaen_tami', 'e.g. jirofan')}"></label>
         <label>{L('合言葉', 'Passphrase')}<input name="token" type="password" required placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="current-password" spellcheck="false"></label>
         <label class="full check"><input type="checkbox" data-token-reveal> {L('合言葉を表示する', 'Show passphrase')}</label>
-        <p class="full small muted">{L('忘れたときは、パスキーでログインするか、つないだままの端末・書き出した JSON で確かめられます。', 'Forgot it? Sign in with a passkey, or check a connected device or your JSON backup.')}</p>
-        <div class="full actions"><button class="btn" type="submit">{L('引き継ぐ', 'Move here')}</button><span class="small muted" data-restore-msg></span></div>
+        <p class="full small muted">{L('忘れたときは、ログインしたままの端末か、書き出した JSON で確かめられます。', 'Forgot it? Check a device that is still logged in, or your JSON backup.')}</p>
+        <div class="full actions"><button class="btn" type="submit">{L('ログイン', 'Log in')}</button><span class="small muted" data-restore-msg></span></div>
       </form>
     </details>
   </div>
+"""
+
+
+def profile_notices():
+    """登録した直後の合言葉と、パスキーのすすめ。マイログの名前の下に出す。"""
+    return f"""<div class="profile-notices" data-profile hidden>
   <div data-profile-on hidden>
     <div class="token-box" data-token-new hidden>
       <p><strong>{L('合言葉', 'Your passphrase')}</strong>: <code data-token-new-value></code></p>
-      <p class="small">{L('別の端末に引き継ぐときに使います。なくすと戻せないので、いま控えてください。', 'Used to move your log to another device. It cannot be recovered, so save it now.')}</p>
+      <p class="small">{L('別の端末でログインするときに使います。なくすと戻せないので、いま控えてください。', 'Used to log in on another device. It cannot be recovered, so save it now.')}</p>
       <div class="actions"><button class="btn btn-small" type="button" data-token-copy>{L('コピー', 'Copy')}</button><button class="btn btn-small" type="button" data-token-pw hidden>{L('パスワードとして保存', 'Save as password')}</button><button class="btn btn-small" type="button" data-token-send>{L('自分に送る', 'Send to myself')}</button><button class="btn btn-small btn-primary" type="button" data-token-done>{L('控えた', 'Saved it')}</button></div>
     </div>
     <div class="token-box" data-pk-offer hidden>
       <p><strong>{L('パスキーを作っておきませんか', 'Make a passkey')}</strong></p>
-      <p class="small">{L('指紋・顔・画面ロックで、ほかの端末からもログインできます。', 'Sign in on other devices with your fingerprint, face or screen lock.')}</p>
+      <p class="small">{L('指紋・顔・画面ロックで、ほかの端末からもログインできます。', 'Log in on other devices with your fingerprint, face or screen lock.')}</p>
       <div class="actions"><button class="btn btn-small btn-primary" type="button" data-pk-create>{L('この端末でパスキーを作る', 'Create a passkey on this device')}</button><button class="btn btn-small" type="button" data-pk-later>{L('あとで', 'Later')}</button><span class="small muted" data-pk-msg></span></div>
     </div>
     <a data-profile-link href="#" hidden></a>
   </div>
-</section>"""
+</div>
+"""
 
 
 def page_profile(site, stores, ctx):
@@ -2204,16 +2208,16 @@ def page_profile(site, stores, ctx):
     <ul class="u-facts small" data-user-facts hidden></ul>
     <p class="small muted" data-user-since></p>
     <div class="stats stats-period" data-user-periods></div>
-    <section class="block">
-      <h2>{L('制覇状況', 'Progress')}</h2>
+    <details class="block fold">
+      <summary class="block-head"><h2>{L('制覇状況', 'Progress')}</h2></summary>
       <div class="stats" data-user-stats></div>
       <div class="progress"><div class="bar"><span data-user-bar style="width:0%"></span></div></div>
-      <details class="stamp-box" open><summary>{L('店ごと', 'By shop')}</summary><div data-user-stamps></div></details>
-    </section>
-    <section class="block">
-      <h2>{L('最近の記録', 'Recent bowls')}</h2>
+      <div class="stamp-box" data-user-stamps></div>
+    </details>
+    <details class="block fold">
+      <summary class="block-head"><h2>{L('最近の記録', 'Recent bowls')}</h2></summary>
       <ol class="log-list" data-user-recent></ol>
-    </section>
+    </details>
     <p class="small"><a href="{p}log.html#profile" data-guest-only>{L('自分の記録も公開する', 'Publish your own log')} · </a><a href="{p}ranking.html">{L('ランキング', 'Ranking')}</a> · <a href="{p}feed.html">{L('みんなの最近の一杯', 'Recent bowls from everyone')}</a> · <a data-user-report href="{p}report.html">{L('このページを報告', 'Report this page')}</a></p>
   </div>
 </div>"""
@@ -2261,7 +2265,7 @@ def page_log(site, stores, ctx):
     body = f"""
 <div class="page-head">
   <h1 class="page-title">{L('マイ二郎ログ', 'My Jiro log')}</h1>
-  <button class="btn btn-small" type="button" data-settings-btn aria-expanded="false" aria-controls="settings">{L('バックアップ', 'Backup')}</button>
+  <button class="btn btn-small" type="button" data-settings-btn aria-expanded="false" aria-controls="profile">{L('登録・ログイン', 'Sign up / Log in')}</button>
 </div>
 <div class="u-head" data-me-head hidden>
   <a data-me-photo-link href="#"><img class="u-photo u-photo-lg" data-me-photo src="{pg.a}{asset('assets/avatar.svg')}" alt="" width="64" height="64"></a>
@@ -2269,8 +2273,9 @@ def page_log(site, stores, ctx):
     <p class="u-meta small"><span data-sync-status></span><button class="text-btn" type="button" data-profile-copy>{L('リンクをコピー', 'Copy link')}</button><a data-profile-x href="#" target="_blank" rel="noopener">{L('X でシェア', 'Share on X')}</a></p></div>
 </div>
 
-<section class="settings-panel" id="settings" data-settings hidden>
-  <div data-settings-profile hidden>
+{profile_notices()}
+<section class="settings-panel" id="profile" data-settings hidden>
+{profile_guest(p, a)}  <div data-settings-profile hidden>
     <div class="profile-edit" data-profile-edit>
       <div class="avatar-edit" data-avatar>
         <img class="u-photo u-photo-lg" data-avatar-img src="{a}{asset('assets/avatar.svg')}" alt="" width="64" height="64">
@@ -2305,32 +2310,25 @@ def page_log(site, stores, ctx):
       </div>
     </div>
   </div>
-  <div class="settings-backup">
-    <h2>{L('バックアップ', 'Backup')}</h2>
-    <div class="actions">
-      <button class="btn btn-small" data-export>{L('JSON で書き出す', 'Export JSON')}</button>
-      <label class="btn btn-small">{L('JSON を読み込む', 'Import JSON')}<input type="file" accept="application/json" data-import hidden></label>
-      <button class="btn btn-small btn-danger" data-clear>{L('すべて消す', 'Delete all')}</button>
-    </div>
-    <p class="muted small">{L('書き出した JSON には合言葉も入るので、人に渡さないでください。', 'The exported JSON contains your passphrase. Do not share it.')}</p>
-  </div>
   <div class="actions"><button class="btn btn-small" type="button" data-settings-close>{L('閉じる', 'Close')}</button></div>
 </section>
+
+<div class="stats stats-period" data-periods></div>
 
 <nav class="hub" aria-label="{L('みんなの記録', 'Community')}">
   <a class="hub-item" href="{p}ranking.html#week"><span class="hub-label">{L('ランキング', 'Ranking')}</span><span class="hub-sub" data-hub-rank>{L('週間・月間・年間・通算', 'Week, month, year, all time')}</span></a>
   <a class="hub-item" href="{p}feed.html"><span class="hub-label">{L('みんなの最近の一杯', 'Recent bowls')}</span><span class="hub-sub" data-hub-feed>{L('公開している人の新しい記録', 'Latest from everyone')}</span></a>
 </nav>
 
-<section class="block">
-  <h2>{L('制覇状況', 'Progress')}</h2>
+<details class="block fold">
+  <summary class="block-head"><h2>{L('制覇状況', 'Progress')}</h2></summary>
   <div class="stats" data-stats></div>
   <div class="progress"><div class="bar"><span data-bar style="width:0%"></span></div></div>
-  <details class="stamp-box"><summary>{L('店ごと', 'By shop')}</summary><div data-stamps></div></details>
-</section>
+  <div class="stamp-box" data-stamps></div>
+</details>
 
-<section class="block">
-  <h2>{L('記録する', 'Add a visit')}</h2>
+<details class="block fold" data-add-box>
+  <summary class="block-head"><h2>{L('記録する', 'Add a visit')}</h2></summary>
   <form class="log-form" data-log-form>
     <label>{L('店', 'Shop')}<select name="store" required></select></label>
     <label>{L('日付', 'Date')}<input type="date" name="date" required></label>
@@ -2344,14 +2342,22 @@ def page_log(site, stores, ctx):
     <label class="full">{L('メモ', 'Notes')}<textarea name="memo" rows="2" placeholder="{L('乳化具合、豚、並び時間など', 'Soup, pork, how long you queued…')}"></textarea></label>
     <div class="full actions"><button class="btn btn-primary" type="submit">{L('記録する', 'Save')}</button><span class="small muted" data-log-msg></span></div>
   </form>
-</section>
+</details>
 
-<section class="block">
-  <div class="block-head"><h2>{L('記録一覧', 'Your visits')}</h2><span class="small muted" data-log-count></span></div>
+<details class="block fold">
+  <summary class="block-head"><h2>{L('記録一覧', 'Your visits')}</h2><span class="small muted" data-log-count></span></summary>
   <ol class="log-list" data-log-list></ol>
-</section>
+</details>
 
-{profile_section(p, pg.a)}
+<section class="block" id="backup">
+  <h2>{L('バックアップ', 'Backup')}</h2>
+  <div class="actions">
+    <button class="btn btn-small" data-export>{L('JSON で書き出す', 'Export JSON')}</button>
+    <label class="btn btn-small">{L('JSON を読み込む', 'Import JSON')}<input type="file" accept="application/json" data-import hidden></label>
+    <button class="btn btn-small btn-danger" data-clear>{L('すべて消す', 'Delete all')}</button>
+  </div>
+  <p class="muted small">{L('書き出した JSON には合言葉も入るので、人に渡さないでください。', 'The exported JSON contains your passphrase. Do not share it.')}</p>
+</section>
 """
     return pg, layout(site, pg, title=L("マイ二郎ログ", "My Jiro log"), body=body, page="log", scripts=["assets/log.js", "assets/account.js"],
                       description=L("食べた直系ラーメン二郎を記録して全店制覇を目指すログ。", "Log your Ramen Jiro visits and work toward visiting every shop."), ad=True)

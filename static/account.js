@@ -7,7 +7,7 @@
   if (!box || !API) return;
   const { t, log, activeStores, root } = window.JL;
   const KEY = "jirolog.account.v1";
-  const $ = (sel) => box.querySelector(sel) || document.querySelector(sel); // 設定の欄はページの上（この欄の外）にある
+  const $ = (sel) => box.querySelector(sel) || document.querySelector(sel); // 登録・ログイン・編集の欄は、右上のボタンで開く（この枠の外）
   box.hidden = false;
 
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch (_) { return null; } };
@@ -56,6 +56,7 @@
   function forget(note) {
     account = null; passkeys = null; store(null); dropDeleted(); render(); drawPasskeys();
     $("[data-register-msg]").textContent = note || "";
+    openSettings(!!note); // 知らせがあるときは、登録・ログインの欄を開いて見せる
   }
 
   // サーバーで合わせた結果を、この端末の記録に取り込む（送ったあとに足した記録・消した記録も生かす）
@@ -135,7 +136,7 @@
   const settings = document.querySelector("[data-settings]"), settingsBtn = document.querySelector("[data-settings-btn]");
   function drawSettings() {
     if (!settings || !settingsBtn) return;
-    settingsBtn.textContent = account ? t("プロフィールを編集", "Edit profile") : t("バックアップ", "Backup");
+    settingsBtn.textContent = account ? t("プロフィールを編集", "Edit profile") : t("登録・ログイン", "Sign up / Log in");
     const prof = settings.querySelector("[data-settings-profile]");
     if (prof) prof.hidden = !account;
   }
@@ -146,12 +147,14 @@
     if (open) { if (account) loadProfileForm(); settings.scrollIntoView({ block: "nearest" }); }
   }
   if (settingsBtn) settingsBtn.addEventListener("click", () => openSettings(settings.hidden));
+  // ほかのページの「自分の記録も公開する」（log.html#profile）から来たときは開いておく
+  const fromHash = () => { if (location.hash === "#profile") openSettings(true); };
+  window.addEventListener("hashchange", fromHash);
   const settingsClose = document.querySelector("[data-settings-close]");
   if (settingsClose) settingsClose.addEventListener("click", () => openSettings(false));
 
   function tidyBox() {
-    const notice = [...box.querySelectorAll(".token-box")].some((b) => !b.hidden);
-    box.hidden = !!account && !notice;
+    box.hidden = ![...box.querySelectorAll(".token-box")].some((b) => !b.hidden);
   }
 
   function render(newToken) {
@@ -195,7 +198,7 @@
   document.querySelectorAll("[data-token-send]").forEach((b) => b.addEventListener("click", async () => {
     if (!account) return;
     const title = t("二郎ログの合言葉", "Jiro Log passphrase");
-    const text = t(`二郎ログ（@${account.handle}）の合言葉: ${account.token}\n別の端末では、マイログの「別の端末で公開した記録を引き継ぐ」に入れてください。`,
+    const text = t(`二郎ログ（@${account.handle}）の合言葉: ${account.token}\n別の端末では、マイログ右上の「登録・ログイン」→「合言葉でログイン」に入れてください。`,
       `Jiro Log (@${account.handle}) passphrase: ${account.token}\nOn another device, enter it under “Move a published log to this device” on My log.`);
     const url = new URL(`${root}log.html`, location.href).href;
     if (navigator.share) {
@@ -214,15 +217,17 @@
     ev.preventDefault();
     const f = ev.currentTarget.elements;
     const msg = $("[data-register-msg]");
-    msg.textContent = t("公開しています…", "Publishing…");
+    msg.textContent = t("登録しています…", "Signing up…");
     const r = await call("/api/register", { method: "POST", body: {
       handle: f.handle.value.trim().toLowerCase(), name: f.name.value, show_dates: f.show_dates.checked, website: f.website.value } });
-    if (!r.ok) { msg.textContent = ERR[r.data.error] || (r.status === 0 ? ERR.network : t("公開できませんでした", "Could not publish")); return; }
+    if (!r.ok) { msg.textContent = ERR[r.data.error] || (r.status === 0 ? ERR.network : t("登録できませんでした", "Could not sign up")); return; }
     dropDeleted();
     account = { handle: r.data.handle, name: r.data.name, token: r.data.token, show_dates: !!r.data.show_dates };
     store(account);
     msg.textContent = "";
+    openSettings(false);
     render(r.data.token);
+    $("[data-token-new]").scrollIntoView({ block: "center" });
     sync();
     loadPasskeys();
   });
@@ -241,11 +246,12 @@
     account = { handle: me.data.handle, name: me.data.name, token, show_dates: !!me.data.show_dates };
     store(account);
     msg.textContent = "";
+    openSettings(false);
     render();
     loadPasskeys();
     setTimeout(() => form.reset(), 3000);
     const added = await sync();
-    if (added >= 0) setStatus(t(`${added} 件を引き継ぎました（同期済み）`, `Moved ${added} entries here (synced)`));
+    if (added >= 0) setStatus(t(`ログインしました（${added} 件を同期）`, `Logged in (${added} entries synced)`));
   });
 
   const reveal = $("[data-token-reveal]");
@@ -483,7 +489,7 @@
   const PK_ERR = {
     expired: t("時間切れになりました。もう一度押してください", "That took too long. Please try again"),
     passkey: t("パスキーを確かめられませんでした。もう一度試してください", "Could not verify the passkey. Please try again"),
-    "passkey-unknown": t("このパスキーは登録されていません（消したパスキーか、公開をやめたアカウントのものです）。合言葉で引き継いでください",
+    "passkey-unknown": t("このパスキーは登録されていません（消したパスキーか、公開をやめたアカウントのものです）。合言葉でログインしてください",
       "This passkey is not registered (it was removed, or the profile was unpublished). Use your passphrase instead"),
     "passkey-max": t("パスキーは10個までです。使っていないものを消してください", "You can have up to 10 passkeys. Remove one you no longer use"),
     "passkey-taken": t("このパスキーはもう登録されています", "This passkey is already registered"),
@@ -613,10 +619,11 @@
       account = { handle: r.data.handle, name: r.data.name, token: r.data.token, show_dates: !!r.data.show_dates };
       store(account);
       msg.textContent = "";
+      openSettings(false);
       render();
       loadPasskeys();
       const added = await sync();
-      if (added >= 0) setStatus(t(`パスキーでログインしました。${added} 件を引き継ぎました（同期済み）`, `Signed in with a passkey. Moved ${added} entries here (synced)`));
+      if (added >= 0) setStatus(t(`ログインしました（${added} 件を同期）`, `Logged in (${added} entries synced)`));
     });
   }
 
@@ -651,5 +658,6 @@
     restore: restoreWith,
   };
   render();
+  fromHash();
   if (account) { schedule(800); loadPasskeys(); }
 })();

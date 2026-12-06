@@ -126,6 +126,25 @@
   const activeStores = () => J.stores.filter((s) => s.status === "open" || s.status === "temporarily_closed");
   const byId = Object.fromEntries(J.stores.map((s) => [s.id, s]));
 
+  // 今週（月曜から）・今月・今年の杯数。ランキングと同じ数え方
+  const mondayOf = (d) => { const x = new Date(d + "T00:00:00Z"); return iso(new Date(x.getTime() - ((x.getUTCDay() + 6) % 7) * 864e5)); };
+  function nowPeriods(entries) {
+    const today = now().date, week = mondayOf(today), out = { week: 0, month: 0, year: 0 };
+    for (const e of entries) {
+      if (mondayOf(e.date) === week) out.week++;
+      if (e.date.slice(0, 7) === today.slice(0, 7)) out.month++;
+      if (e.date.slice(0, 4) === today.slice(0, 4)) out.year++;
+    }
+    return out;
+  }
+  // 今週・今月・今年・通算を4つ並べる（分からない期間は「—」）
+  function periodsHTML(pc, total) {
+    const n = (v) => (v === undefined || v === null ? "—" : Number(v) || 0);
+    return [[n(pc.week), t("今週 杯", "this week")], [n(pc.month), t("今月 杯", "this month")],
+      [n(pc.year), t("今年 杯", "this year")], [Number(total) || 0, t("通算 杯", "all time")]]
+      .map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
+  }
+
   // 制覇状況の店ごとの一覧（counts は {店id: 杯数}）。1店だけの地方は「そのほか」にまとめ、閉店した店は行ったところだけ出す
   function stampHTML(counts) {
     const groups = {}, rows = [], single = [];
@@ -223,7 +242,7 @@
 
   // 公開プロフィールの顔: 写真があれば写真、なければ既定のアイコン（ヤサイを盛った丼）
   const DEFAULT_AVATAR = root + "assets/avatar.svg";
-  window.JL = { J, EN, t, esc, now, status, rangesOn, rangesText, toMin, fmt, iso, log, byId, activeStores, stampHTML, cardHTML, render, root, WD, DAYS, sname, snick, sarea, saccess, DEFAULT_AVATAR };
+  window.JL = { J, EN, t, esc, now, status, rangesOn, rangesText, toMin, fmt, iso, log, byId, activeStores, stampHTML, nowPeriods, periodsHTML, cardHTML, render, root, WD, DAYS, sname, snick, sarea, saccess, DEFAULT_AVATAR };
 
   // 「あなたは◯人目の閲覧者です」: 1回の来訪（タブを閉じるまで）につき1回だけ数える。送るのは「来た」ことだけ
   async function visits() {

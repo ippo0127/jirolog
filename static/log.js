@@ -3,7 +3,7 @@
   "use strict";
   const form = document.querySelector("[data-log-form]");
   if (!form) return;
-  const { J, EN, t, esc, log, byId, activeStores, stampHTML, root, WD, sname, sarea } = window.JL;
+  const { J, EN, t, esc, log, byId, activeStores, stampHTML, nowPeriods, periodsHTML, root, WD, sname, sarea } = window.JL;
   const F = form.elements;
   const msg = document.querySelector("[data-log-msg]");
 
@@ -59,6 +59,8 @@
   if (params.get("store") && groups && byId[params.get("store")] && byId[params.get("store")].status !== "closed") F.store.value = params.get("store");
   fillMenu();
   F.date.value = window.JL.iso(new Date(Date.now() + 9 * 3600e3));
+  const addBox = document.querySelector("[data-add-box]");
+  if (addBox && (params.get("store") || !log.load().entries.length)) addBox.open = true;
 
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   // 公開プロフィール（account.js）とつないでいるときは、変えたらサーバーにも送る
@@ -101,8 +103,8 @@
     const act = activeStores();
     const done = act.filter((s) => counts[s.id]);
 
+    document.querySelector("[data-periods]").innerHTML = periodsHTML(nowPeriods(entries), entries.length);
     document.querySelector("[data-stats]").innerHTML = [
-      [entries.length, t("通算 杯", "bowls in total")],
       [`${done.length}<small>/${act.length}</small>`, t("訪問 店", "shops visited")],
     ].map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
     document.querySelector("[data-bar]").style.width = (act.length ? (100 * done.length) / act.length : 0) + "%";
@@ -122,8 +124,11 @@
 
   document.querySelector("[data-log-list]").addEventListener("click", (ev) => {
     const btn = ev.target.closest("[data-del]");
-    if (!btn || !confirm(t("この記録を消しますか？", "Delete this entry?"))) return;
+    if (!btn) return;
     const data = log.load();
+    const e = data.entries.find((x) => x.id === btn.dataset.del);
+    const what = e ? `${dateLabel(e.date)} ${byId[e.store] ? sname(byId[e.store]) : e.store}` : "";
+    if (!confirm(t(`${what} の記録を消します。本当に消しますか？`, `Delete the entry for ${what}?`))) return;
     data.entries = data.entries.filter((e) => e.id !== btn.dataset.del);
     if (linked()) data.deleted = [...(data.deleted || []), btn.dataset.del]; // ほかの端末からも消す
     log.save(data); draw(); window.JL.render(); changed();
