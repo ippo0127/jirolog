@@ -2215,13 +2215,20 @@ def page_profile(site, stores, ctx):
       <div class="stamp-box" data-user-stamps></div>
     </details>
     <details class="block fold">
-      <summary class="block-head"><h2>{L('最近の記録', 'Recent bowls')}</h2></summary>
+      <summary class="block-head"><h2>{L('記録一覧', 'Visits')}</h2></summary>
+      <p class="log-filter"><select data-user-month aria-label="{L('表示する期間', 'Period to show')}" hidden></select></p>
       <ol class="log-list" data-user-recent></ol>
     </details>
-    <p class="small"><a href="{p}log.html#profile" data-guest-only>{L('自分の記録も公開する', 'Publish your own log')} · </a><a href="{p}ranking.html">{L('ランキング', 'Ranking')}</a> · <a href="{p}feed.html">{L('みんなの最近の一杯', 'Recent bowls from everyone')}</a> · <a data-user-report href="{p}report.html">{L('このページを報告', 'Report this page')}</a></p>
+    <details class="block fold" id="more">
+      <summary class="block-head"><h2>{L('その他', 'More')}</h2></summary>
+      <h3>{L('シェア', 'Share')}</h3>
+      {share_bar(site, pg, L(f"公開プロフィール｜{site['name']}", f"Public profile | {site['name']}"))}
+      <p class="small"><a data-user-report href="{p}report.html">{L('このページを報告', 'Report this page')}</a></p>
+    </details>
+    <p class="small"><a href="{p}log.html#profile" data-guest-only>{L('自分の記録も公開する', 'Publish your own log')} · </a><a href="{p}ranking.html">{L('ランキング', 'Ranking')}</a> · <a href="{p}feed.html">{L('みんなの最近の一杯', 'Recent bowls from everyone')}</a></p>
   </div>
 </div>"""
-    return pg, layout(site, pg, title=L("公開プロフィール", "Public profile"), body=body, page="log", scripts=["assets/profile.js"], noindex=True, ad=True)
+    return pg, layout(site, pg, title=L("公開プロフィール", "Public profile"), body=body, page="log", scripts=["assets/profile.js"], noindex=True, ad=True, share=False)
 
 
 def page_ranking(site, stores, ctx):
@@ -2365,7 +2372,7 @@ def page_log(site, stores, ctx):
   <p class="muted small">{L('書き出した JSON には合言葉も入るので、人に渡さないでください。', 'The exported JSON contains your passphrase. Do not share it.')}</p>
 </details>
 """
-    return pg, layout(site, pg, title=L("マイ二郎ログ", "My Jiro log"), body=body, page="log", scripts=["assets/log.js", "assets/account.js"],
+    return pg, layout(site, pg, title=L("マイ二郎ログ", "My Jiro log"), body=body, page="log", scripts=["assets/log.js", "assets/account.js"], share=False,
                       description=L("食べた直系ラーメン二郎を記録して全店制覇を目指すログ。", "Log your Ramen Jiro visits and work toward visiting every shop."), ad=True)
 
 

@@ -457,10 +457,15 @@ async function publicUser(url, env, json) {
     if (month < s.first) s.first = month;
     if (month > s.last) s.last = month;
   }
+  // 月ごとの杯数（記録一覧の年月の選び肢）。?m=YYYY-MM のときは、新しい50件の代わりにその月の記録を出す
+  const months = {};
+  for (const e of entries) months[e.date.slice(0, 7)] = (months[e.date.slice(0, 7)] || 0) + 1;
+  const m = String(url.searchParams.get("m") || "");
+  const picked = /^\d{4}-\d{2}$/.test(m) ? entries.filter((e) => e.date.startsWith(m)).slice(0, 300) : entries.slice(0, 50);
   // 公開するのは店・メニュー・コールと、年月か日付だけ（メモ・満足度は出さない）
-  const recent = entries.slice(0, 50).map((e) => ({ store: e.store, when: when(e), items: e.items || null, menu: e.items ? "" : e.menu, call: e.call }));
+  const recent = picked.map((e) => ({ store: e.store, when: when(e), items: e.items || null, menu: e.items ? "" : e.menu, call: e.call }));
   return json({ handle: row.handle, name: row.name, since: row.created.slice(0, 7), show_dates: !!row.show_dates,
-    shops: row.shops, bowls: row.bowls, stores: Object.values(stores), recent, periods: nowPeriods(entries), profile: parseProfile(row.profile) });
+    shops: row.shops, bowls: row.bowls, stores: Object.values(stores), recent, months, periods: nowPeriods(entries), profile: parseProfile(row.profile) });
 }
 
 async function ranking(url, env, json) {
