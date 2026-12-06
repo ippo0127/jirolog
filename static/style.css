@@ -450,6 +450,27 @@ table.rank-table { min-width: 0; }
 table.rank-table td { font-variant-numeric: tabular-nums; }
 table.rank-table td:first-child { width: 3em; font-weight: 900; }
 table.rank-table tr.top1 td:first-child { color: var(--red-ink); font-size: 1.1rem; }
+table.rank-table td.rank-n { text-align: right; white-space: nowrap; color: var(--muted); font-size: .85rem; }
+table.rank-table td.rank-n b { color: var(--ink); font-size: 1.05rem; font-weight: 900; }
+/* ランキングの期間（週間・月間…）は、ひろばの切り替えの下の小さな切り替え */
+.tabs.subtabs { border-bottom: 0; margin: -8px 0 10px; }
+.tabs.subtabs a { flex: 0 0 auto; font-size: .82rem; padding: 6px 12px 4px; }
+
+/* ひろばのタイムライン（X のような並び。区切りは罫線だけ） */
+.timeline { list-style: none; margin: 0 0 16px; padding: 0; border-top: 1px solid var(--line); }
+.tl-item { display: grid; grid-template-columns: 40px 1fr; gap: 0 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.tl-face .u-photo { width: 40px; height: 40px; }
+.tl-body { min-width: 0; }
+.tl-body p { margin: 0 0 2px; overflow-wrap: anywhere; }
+.tl-head { font-size: .9rem; }
+.tl-name { font-weight: 900; color: var(--ink); text-decoration: none; }
+.tl-name:hover { text-decoration: underline; }
+.tl-handle, .tl-when { color: var(--muted); font-size: .85rem; }
+.tl-what { font-weight: 700; }
+.tl-menu { font-weight: 400; }
+.tl-call { font-size: .88rem; color: var(--muted); }
+.tl-comment { margin-top: 4px !important; white-space: pre-line; }
+.tl-photo { display: block; width: 100%; max-width: 480px; height: auto; margin-top: 8px; border-radius: 3px; border: 1px solid var(--line); background: var(--surface-2); }
 
 /* 年末年始などの特別営業（data/special_hours.json） */
 .season-box { border: 2px solid var(--red); }

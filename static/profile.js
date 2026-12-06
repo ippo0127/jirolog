@@ -5,9 +5,9 @@
   const { EN, t, esc, byId, activeStores, stampHTML, periodsHTML, root, WD, sname, DEFAULT_AVATAR } = window.JL;
   // 顔: 写真があれば写真、なければ既定のアイコン
   const avatarUrl = (h, av) => `${API}/api/avatar?h=${encodeURIComponent(h)}&v=${Number(av) || 0}`;
-  function face(handle, _icon, av, big) {
+  function face(handle, _icon, av, big, size) {
     const src = av ? avatarUrl(handle, av) : DEFAULT_AVATAR;
-    const n = big ? 64 : 28;
+    const n = size || (big ? 64 : 28);
     return `<img class="u-photo${big ? " u-photo-lg" : ""}" src="${esc(src)}" alt="" width="${n}" height="${n}" loading="lazy" decoding="async">`;
   }
 
@@ -71,8 +71,17 @@
     const wd = WD[new Date(`${w}T00:00:00Z`).getUTCDay()];
     return EN ? `${wd} ${w}` : `${y}/${m}/${d}(${wd})`;
   }
+  // タイムラインの日付: 今年なら「12/6(土)」、日付を出さない人は「2026年12月」
+  function tlWhen(w) {
+    const [y, m, d] = String(w).split("-");
+    if (!d || y !== window.JL.now().date.slice(0, 4)) return whenText(w);
+    const wd = WD[new Date(`${w}T00:00:00Z`).getUTCDay()];
+    return EN ? `${MONTHS[Number(m) - 1]} ${Number(d)}` : `${Number(m)}/${Number(d)}(${wd})`;
+  }
   // 記録の写真（開いたときに読む）
   const photoImg = (key) => (/^[a-z0-9]{20}$/.test(key || "") ? `<img class="li-photo" data-src="${API}/api/photo?k=${key}" alt="${t("写真", "Photo")}">` : "");
+  // コメント（本人が書いた公開のひとこと）。サーバーが使えない言葉・URL を落としたものだけが来る
+  const commentText = (c) => (typeof c === "string" ? c.trim().slice(0, 140) : "");
   const storeLink = (s) => `<a href="${root}stores/${esc(s.id)}">${esc(sname(s))}</a>${s.status === "closed" ? `<span class="small muted">${t("（閉店）", " (closed)")}</span>` : ""}`;
 
   // ---------------------------------------------------------------- 公開プロフィール
@@ -149,7 +158,7 @@
     // 押すと開く: 閉じているときは日付と店だけ。開くとメニュー・コールと店のページ
     const item = (x) => {
       const s = byId[x.store];
-      const rows = [[t("メニュー", "Order"), menuText(x)], [t("コール", "Call"), callText(x.call)]].filter(([, v]) => v);
+      const rows = [[t("メニュー", "Order"), menuText(x)], [t("コール", "Call"), callText(x.call)], [t("コメント", "Comment"), commentText(x.comment)]].filter(([, v]) => v);
       return `<li class="log-item log-fold"><details><summary><span class="date">${esc(whenText(x.when))}</span><span class="li-store">${esc(sname(s))}` +
         `${s.status === "closed" ? `<span class="small muted">${t("（閉店）", " (closed)")}</span>` : ""}${x.photo ? `<span class="li-tag">${t("写真", "Photo")}</span>` : ""}</span></summary>` +
         photoImg(x.photo) + (rows.length ? `<dl class="li-more">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : "") +
@@ -213,7 +222,7 @@
   }
 
   // ---------------------------------------------------------------- ランキング
-  // 週間・月間・年間・通算。どれも杯数だけで並べる（同じ杯数なら同じ順位）。最初は週間
+  // 週間・月間・年間・通算。どれも杯数だけで並べる（同じ杯数なら同じ順位）。表の見出しは付けず、各行の右に「3杯」。最初は週間
   const PERIODS = ["week", "month", "year", "all"];
   async function rankingPage(tbody) {
     const tabs = document.querySelector("[data-rank-tabs]");
@@ -237,7 +246,7 @@
         if (a !== prev) { rank = i + 1; prev = a; } // 同じ杯数なら同じ順位
         const fav = byId[u.fav] ? ` <span class="small muted">${t("ホーム", "home")}: ${esc(sname(byId[u.fav]))}</span>` : "";
         return `<tr${rank <= 3 ? ` class="top${rank}"` : ""}><td>${rank}</td><th>${face(u.handle, u.icon, u.av)} <a href="${root}u/?h=${esc(u.handle)}">${esc(u.name)}</a> <span class="small muted">@${esc(u.handle)}</span>${fav}</th>` +
-          `<td>${a}</td></tr>`;
+          `<td class="rank-n">${t(`<b>${a}</b>杯`, `<b>${a}</b> ${a === 1 ? "bowl" : "bowls"}`)}</td></tr>`;
       }).join("") || row(all ? t("まだ参加者がいません。", "No one yet.")
         : { week: t("今週の記録はまだありません。", "No bowls this week yet."), month: t("今月の記録はまだありません。", "No bowls this month yet."),
             year: t("今年の記録はまだありません。", "No bowls this year yet.") }[period]);
@@ -263,13 +272,17 @@
       list.innerHTML = `<li class="muted">${t("読み込めませんでした。時間をおいて開き直してください。", "Could not load. Please try again later.")}</li>`;
       return;
     }
-    list.innerHTML = (r.data.items || []).filter((x) => byId[x.store]).map((x) => {
-      const detail = [menuText(x), callText(x.call) && `${t("コール", "Call")}: ${callText(x.call)}`].filter(Boolean).map(esc).join(" · ");
-      const f = face(x.handle, x.icon, x.av);
-      const who = `${f ? f + " " : ""}<a href="${root}u/?h=${esc(x.handle)}">${esc(x.name)}</a>`;
-      return `<li class="log-item"><span class="date">${esc(whenText(x.when))}</span><span class="li-store">${who} ${t("が", "at")} ${storeLink(byId[x.store])}</span>` +
-        `${detail ? `<span class="li-detail">${detail}</span>` : ""}` +
-        `${photoImg(x.photo) ? `<details class="li-pic"><summary>${t("写真", "Photo")}</summary>${photoImg(x.photo)}</details>` : ""}</li>`;
+    // X のタイムラインのような並び: 顔・名前・@ID・日付、その下に店とメニュー、コール、コメント、写真
+    list.innerHTML = (r.data.items || []).filter((x) => byId[x.store]).slice(0, 50).map((x) => {
+      const href = `${root}u/?h=${esc(x.handle)}`;
+      const menu = menuText(x), call = callText(x.call), comment = commentText(x.comment);
+      const pic = /^[a-z0-9]{20}$/.test(x.photo || "")
+        ? `<img class="tl-photo" src="${API}/api/photo?k=${x.photo}" alt="${t("写真", "Photo")}" loading="lazy" decoding="async">` : "";
+      return `<li class="tl-item"><a class="tl-face" href="${href}" tabindex="-1" aria-hidden="true">${face(x.handle, x.icon, x.av, false, 40)}</a><div class="tl-body">` +
+        `<p class="tl-head"><a class="tl-name" href="${href}">${esc(x.name)}</a> <span class="tl-handle">@${esc(x.handle)}</span> <span class="tl-when">· ${esc(tlWhen(x.when))}</span></p>` +
+        `<p class="tl-what">${storeLink(byId[x.store])}${menu ? ` <span class="tl-menu">${esc(menu)}</span>` : ""}</p>` +
+        (call ? `<p class="tl-call">${t("コール", "Call")}: ${esc(call)}</p>` : "") +
+        (comment ? `<p class="tl-comment">${esc(comment)}</p>` : "") + pic + `</div></li>`;
     }).join("") || `<li class="muted">${t("まだ記録がありません。", "Nothing yet.")}</li>`;
   }
 

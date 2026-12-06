@@ -263,10 +263,14 @@ function normName(s) {
   return String(s || "").normalize("NFKC").replace(/[\u{0}-\u{1f}\u{7f}\u{200b}-\u{200f}\u{2028}-\u{202e}\u{2066}-\u{2069}\u{feff}]/gu, "").replace(/\s+/g, " ").trim();
 }
 
-function badWord(s) {
+function badWord(s, list = NG_WORDS) {
   const t = String(s).normalize("NFKC").toLowerCase().replace(/[\s_\-・.。、,，!！?？~〜ー]/g, "");
-  return NG_WORDS.some((w) => t.includes(w.toLowerCase()));
+  return list.some((w) => t.includes(w.toLowerCase()));
 }
+// 記録のコメント（公開のひとこと、140字まで）。URL とひどい言葉が入っていたら出さない。
+// なりすまし用の言葉（運営・公式・店主・総帥など）はコメントでは普通に使うので除く。サイトの log.js も同じ決まりで先に知らせる
+const COMMENT_NG = NG_WORDS.slice(0, NG_WORDS.indexOf("運営"));
+function okComment(c) { const s = normName(c).slice(0, 140); return s && !URLISH.test(s) && !badWord(s, COMMENT_NG) ? s : ""; }
 
 const validHandle = (h) => /^[a-z0-9_]{3,20}$/.test(h) && !RESERVED.has(h) && !badWord(h);
 const validName = (n) => n.length > 0 && [...n].length <= 20 && !badWord(n) && !URLISH.test(n);
@@ -354,6 +358,7 @@ function cleanEntry(e) {
     created: str(e.created, 40),
     edited: str(e.edited, 40), // 直した時刻。同じ記録が重なったら新しく直した方を残す
     photo: typeof e.photo === "string" && /^[a-z0-9]{20}$/.test(e.photo) ? e.photo : "",
+    comment: str(e.comment, 140),
   };
 }
 
@@ -488,6 +493,7 @@ async function publicUser(url, env, json) {
   // 公開するのは店・メニュー・コールと、年月か日付だけ（メモ・満足度は出さない）
   const pics = await photoKeys(env, [row.id]);
   const recent = picked.map((e) => ({ store: e.store, when: when(e), items: e.items || null, menu: e.items ? "" : e.menu, call: e.call,
+    comment: okComment(e.comment),
     photo: pics[row.id + ":" + e.id] || "" }));
   return json({ handle: row.handle, name: row.name, since: row.created.slice(0, 7), show_dates: !!row.show_dates,
     shops: row.shops, bowls: row.bowls, stores: Object.values(stores), recent, months, periods: nowPeriods(entries), profile: parseProfile(row.profile) });
@@ -569,11 +575,12 @@ async function feed(env, json) {
     for (const e of parseLog(u.log).entries.filter((x) => countable(x, ids)).sort(newestFirst).slice(0, 5)) {
       items.push({ key: e.date + (e.created || ""), handle: u.handle, name: u.name, icon, av, store: e.store,
         when: u.show_dates ? e.date : e.date.slice(0, 7), items: e.items || null, menu: e.items ? "" : e.menu, call: e.call,
+    comment: okComment(e.comment),
         photo: pics[u.id + ":" + e.id] || "" });
     }
   }
   items.sort((a, b) => b.key.localeCompare(a.key));
-  return json({ items: items.slice(0, 60).map(({ key, ...x }) => x) });
+  return json({ items: items.slice(0, 50).map(({ key, ...x }) => x) });
 }
 
 // ---------------------------------------------------------------- パスキー（WebAuthn）

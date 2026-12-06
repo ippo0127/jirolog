@@ -105,6 +105,15 @@
   if (params.get("store") || !log.load().entries.length) openAdd(true);
   fromAddHash();
 
+  // 公開のコメントに入れられないもの（Worker の okComment と同じ決まり）: URL・@・ひどい言葉
+  const COMMENT_NG = ["死ね", "しね", "氏ね", "殺す", "ころす", "糞", "くそ", "うんこ", "ちんこ", "ちんぽ", "まんこ", "せっくす", "セックス",
+    "sex", "fuck", "shit", "bitch", "porn", "nigger", "レイプ", "エロ", "やくざ", "ヤクザ", "在日", "チョン", "ガイジ", "害児", "きちがい", "キチガイ", "気違い"];
+  function badComment(c) {
+    if (!c) return false;
+    if (/https?:|www\.|\.(com|net|org|jp|io|dev|app|me)\b|@/i.test(c)) return true;
+    const x = c.normalize("NFKC").toLowerCase().replace(/[\s_\-・.。、,，!！?？~〜ー]/g, "");
+    return COMMENT_NG.some((w) => x.includes(w.toLowerCase()));
+  }
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const photoNote = (id, text) => {
     const m = document.querySelector(`[data-log-list] [data-photo-msg="${CSS.escape(id)}"]`);
@@ -121,7 +130,7 @@
   // ---- 記録の編集: 記録一覧の「記録を編集」で、上の「記録する」の欄をその記録の中身で開く
   const addTitle = document.querySelector("[data-add-title]"), addSubmit = document.querySelector("[data-add-submit]");
   function clearFields() {
-    F.menu.value = F.call.value = F.memo.value = ""; F.rating.value = "";
+    F.menu.value = F.call.value = F.memo.value = F.comment.value = ""; F.rating.value = "";
     addonList.querySelectorAll("input").forEach((c) => { c.checked = false; });
   }
   function toAddMode() {
@@ -160,7 +169,7 @@
     }
     syncMenu();
     F.date.value = e.date;
-    F.call.value = e.call || ""; F.rating.value = e.rating ? String(e.rating) : ""; F.memo.value = e.memo || "";
+    F.call.value = e.call || ""; F.rating.value = e.rating ? String(e.rating) : ""; F.memo.value = e.memo || ""; F.comment.value = e.comment || "";
     oldPhoto = e.photo || "";
     if (oldPhoto) showPreview(`${API}/api/photo?k=${encodeURIComponent(oldPhoto)}`);
     addTitle.textContent = t("記録を編集", "Edit entry");
@@ -188,8 +197,14 @@
     const menu = main ? [mname(main), ...adds.map(mname)].join(" + ")
       : [F.menu.value.trim(), ...adds.map(mname)].filter(Boolean).join(" + ");
     const menuFields = { menu, items: main ? [main.n, ...adds.map((m) => m.n)] : null, price: total };
+    const comment = F.comment.value.trim().slice(0, 140);
+    if (badComment(comment)) {
+      msg.textContent = t("コメントに URL か使えない言葉が入っています。直してからもう一度押してください", "Your comment contains a URL or a word we do not allow. Please edit it and try again");
+      F.comment.focus();
+      return;
+    }
     const fields = { store: F.store.value, date: F.date.value, call: F.call.value.trim(),
-      rating: F.rating.value ? Number(F.rating.value) : null, memo: F.memo.value.trim() };
+      rating: F.rating.value ? Number(F.rating.value) : null, memo: F.memo.value.trim(), comment };
     const editId = editing;
     let id;
     if (editId) {
@@ -274,7 +289,7 @@
       const name = s ? `${esc(sname(s))}${s.status === "closed" ? `<span class="small muted">${t("（閉店）", " (closed)")}</span>` : ""}` : esc(e.store);
       const rows = [
         [t("メニュー", "Order"), e.menu && (typeof e.price === "number" ? t(`${e.menu}（${yen(e.price)}）`, `${e.menu} (${yen(e.price)})`) : e.menu)],
-        [t("コール", "Call"), e.call], [t("満足度", "Rating"), e.rating && "★".repeat(e.rating)], [t("メモ", "Notes"), e.memo],
+        [t("コール", "Call"), e.call], [t("コメント", "Comment"), e.comment], [t("満足度", "Rating"), e.rating && "★".repeat(e.rating)], [t("メモ", "Notes"), e.memo],
       ].filter(([, v]) => v);
       const id = esc(e.id);
       // 写真は開いたときに読む（data-src）。写真を貼る・消すは「記録を編集」から
@@ -291,6 +306,7 @@
     // フォームの写真の欄: 公開している人は「写真を貼る」、そうでなければ案内
     const on = !!acct();
     document.querySelector("[data-photo-on]").hidden = !on;
+    document.querySelector("[data-comment-on]").hidden = !on;
     document.querySelector("[data-photo-off]").hidden = on;
     if (!on && (pendingPhoto || oldPhoto)) resetPhoto();
   }

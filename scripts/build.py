@@ -269,7 +269,7 @@ NAV = [
     ("index", "index.html", ("ホーム", "Home")),
     ("stores", "stores/index.html", ("店舗", "Shops")),
     ("log", "log.html", ("マイログ", "My log")),
-    ("ranking", "ranking.html", ("ランキング", "Ranking")),
+    ("hiroba", "feed.html", ("ひろば", "Community")),
     ("guide", "guide.html", ("はじめて", "How to order")),
 ]
 
@@ -1997,7 +1997,7 @@ def page_index(site, stores, ctx):
   <section class="block">
     <h2>{L('マイ二郎ログ', 'My Jiro log')}</h2>
     <div class="progress" data-progress><div class="bar"><span style="width:0%"></span></div><p class="small" data-progress-text></p></div>
-    <div class="actions"><a class="btn" href="{p}log.html">{L('マイログを開く', 'Open my log')}</a><a class="btn" href="{p}ranking.html">{L('ランキング', 'Ranking')}</a></div>
+    <div class="actions"><a class="btn" href="{p}log.html">{L('マイログを開く', 'Open my log')}</a><a class="btn" href="{p}feed.html">{L('ひろば', 'Community')}</a></div>
   </section>
 </div>
 
@@ -2152,6 +2152,13 @@ def page_map(site, stores, ctx):
                       scripts=[LEAFLET_JS, "assets/map.js"], ad=True)
 
 
+def hiroba_tabs(p, current):
+    """「ひろば」の中の切り替え（みんなの最近の一杯・ランキング）。"""
+    items = [("feed", f"{p}feed.html", L("最近の一杯", "Recent bowls")), ("ranking", f"{p}ranking.html", L("ランキング", "Ranking"))]
+    return ('<nav class="tabs" aria-label="' + L("ひろば", "Community") + '">' +
+            "".join(f'<a href="{href}"{" class=on aria-current=page" if k == current else ""}>{label}</a>' for k, href, label in items) + "</nav>")
+
+
 def hub_nav(p):
     """マイログと公開プロフィールの上に出す、ランキングとみんなの最近の一杯への入口。"""
     return f'''<nav class="hub" aria-label="{L('みんなの記録', 'Community')}">
@@ -2256,18 +2263,18 @@ def page_ranking(site, stores, ctx):
     p = pg.p
     body = f"""
 <h1 class="page-title">{L('ランキング', 'Ranking')}</h1>
-<nav class="tabs" aria-label="{L('期間', 'Period')}" data-rank-tabs>
+{hiroba_tabs(p, "ranking")}
+<nav class="tabs subtabs" aria-label="{L('期間', 'Period')}" data-rank-tabs>
   <a href="#week" data-period="week" class="on">{L('週間', 'Week')}</a><a href="#month" data-period="month">{L('月間', 'Month')}</a><a href="#year" data-period="year">{L('年間', 'Year')}</a><a href="#all" data-period="all">{L('通算', 'All time')}</a>
 </nav>
 <section class="block">
   <div class="table-scroll"><table class="area-table rank-table">
-    <thead><tr><th>{L('順位', 'Rank')}</th><th>{L('ニックネーム', 'Nickname')}</th><th>{L('杯数', 'Bowls')}</th></tr></thead>
     <tbody data-ranking><tr><td colspan="3" class="muted">{L('読み込み中…', 'Loading…')}</td></tr></tbody>
   </table></div>
   <p class="small muted" data-ranking-total></p>
 </section>
-<div class="actions"><a class="btn btn-primary" href="{p}log.html#profile" data-guest-only>{L('自分の記録を公開してランキングに参加する', 'Publish your log and join')}</a><a class="btn" href="{p}feed.html">{L('みんなの最近の一杯', 'Recent bowls from everyone')}</a></div>"""
-    return pg, layout(site, pg, title=L("ランキング", "Ranking"), body=body, page="ranking", scripts=["assets/profile.js"], noindex=True, ad=True,
+<div class="actions"><a class="btn btn-primary" href="{p}log.html#profile" data-guest-only>{L('自分の記録を公開してランキングに参加する', 'Publish your log and join')}</a></div>"""
+    return pg, layout(site, pg, title=L("ランキング", "Ranking"), body=body, page="hiroba", scripts=["assets/profile.js"], noindex=True, ad=True,
                       og_image=L("assets/og/pages/ranking.png", None))
 
 
@@ -2276,11 +2283,11 @@ def page_feed(site, stores, ctx):
     p = pg.p
     body = f"""
 <h1 class="page-title">{L('みんなの最近の一杯', 'Recent bowls from everyone')}</h1>
-<section class="block">
-  <ol class="log-list feed-list" data-feed><li class="muted">{L('読み込み中…', 'Loading…')}</li></ol>
-</section>
-<div class="actions"><a class="btn btn-primary" href="{p}log.html#profile" data-guest-only>{L('自分の記録も公開する', 'Publish your own log')}</a><a class="btn" href="{p}ranking.html">{L('ランキング', 'Ranking')}</a></div>"""
-    return pg, layout(site, pg, title=L("みんなの最近の一杯", "Recent bowls from everyone"), body=body, page="ranking", scripts=["assets/profile.js"], noindex=True, ad=True,
+{hiroba_tabs(p, "feed")}
+<p class="small muted">{L('公開している人の新しい記録（50件まで）。', 'The latest 50 bowls from people who publish their log.')} <a href="{p}log.html#add">{L('自分も記録する', 'Log yours')}</a></p>
+<ol class="timeline" data-feed><li class="muted">{L('読み込み中…', 'Loading…')}</li></ol>
+<div class="actions"><a class="btn btn-primary" href="{p}log.html#profile" data-guest-only>{L('自分の記録も公開する', 'Publish your own log')}</a></div>"""
+    return pg, layout(site, pg, title=L("みんなの最近の一杯", "Recent bowls from everyone"), body=body, page="hiroba", scripts=["assets/profile.js"], noindex=True, ad=True,
                       og_image=L("assets/og/pages/feed.png", None))
 
 
@@ -2354,7 +2361,8 @@ def page_log(site, stores, ctx):
     <p class="full small muted" data-total></p>
     <label>{L('コール', 'Call (toppings)')}<input type="text" name="call" placeholder="{L('ヤサイニンニクアブラ', 'yasai ninniku abura')}"></label>
     <label>{L('満足度', 'Rating')}<select name="rating"><option value="">—</option><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></label>
-    <label class="full">{L('メモ', 'Notes')}<textarea name="memo" rows="2" placeholder="{L('乳化具合、豚、並び時間など', 'Soup, pork, how long you queued…')}"></textarea></label>
+    <label class="full" data-comment-on hidden>{L('コメント（ひろばと公開ページに出ます。140字まで）', 'Comment (shown publicly, up to 140 characters)')}<textarea name="comment" rows="2" maxlength="140" placeholder="{L('今日の一杯をひとこと', 'A word about this bowl')}"></textarea></label>
+    <label class="full">{L('メモ（自分だけ。公開されません）', 'Private notes (never shown publicly)')}<textarea name="memo" rows="2" placeholder="{L('乳化具合、豚、並び時間など', 'Soup, pork, how long you queued…')}"></textarea></label>
     <div class="full photo-field">
       <div data-photo-on hidden>
         <div class="actions"><label class="btn btn-small">{L('写真を貼る', 'Add a photo')}<input type="file" accept="image/*" data-photo-file hidden></label><img class="photo-preview" data-photo-preview alt="" hidden><button class="text-btn" type="button" data-photo-clear hidden>{L('消す', 'Remove')}</button></div>
