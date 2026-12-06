@@ -1026,6 +1026,14 @@ def page_store(site, store, ctx):
     dm_parts.append(f'<p class="small">{ext(x_search_url(f"from:{dm_x} {q}"), L(f"X で「{e(q)}」の投稿を検索", f"Search their X posts about this shop"))}</p>')
 
     su_v = sorted((v for v in ctx.get("susuru", []) if sid in (v.get("store_ids") or [])), key=lambda v: v.get("date") or "", reverse=True)
+    # みんなの一杯: 二郎ログで記録を公開している人の、この店の新しい記録（profile.js が /api/feed?store= から読む。閉店・開店前の店は出さない）
+    bowls_html = "" if st in ("closed", "upcoming") or not site.get("api_base") else (
+        f'<section class="block" id="bowls" data-store-feed="{e(sid)}">'
+        f'<h2>{L(f"{name}のみんなの一杯", "Recent bowls here")}</h2>'
+        f'<p class="small muted">{L("二郎ログで記録を公開している人の、この店での新しい記録です。", "The latest public logs at this shop from Jiro Log users.")}</p>'
+        f'<ol class="timeline" data-store-feed-list></ol>'
+        f'<p class="actions"><a class="btn btn-primary" href="{p}log.html?store={e(sid)}">{L("この店を記録する", "Log a visit")}</a>'
+        f'<a class="btn" href="{p}feed.html">{L("ひろばを見る", "See everyone’s bowls")}</a></p></section>')
     su_html = ""
     if su_v:
         more = (f'<details class="more"><summary>{L(f"以前の回（{len(su_v) - 3}本）", f"Older episodes ({len(su_v) - 3})")}</summary><ul class="videos">' +
@@ -1075,7 +1083,7 @@ def page_store(site, store, ctx):
   </header>
 
   <nav class="store-tabs" aria-label="{L('このページの項目', 'On this page')}" data-store-tabs>
-    <a href="#hours">{L('営業時間', 'Hours')}</a><a href="#access">{L('アクセス', 'Access')}</a><a href="#menu">{L('メニュー', 'Menu')}</a><a href="#rules">{L('ルール', 'Rules')}</a><a href="#latest">{L('最新情報', 'Latest')}</a>{f'<a href="#videos">{L("動画", "Videos")}</a>' if su_html else ''}{f'<a href="#near">{L("近くの店", "Nearby")}</a>' if near_html else ''}
+    <a href="#hours">{L('営業時間', 'Hours')}</a><a href="#access">{L('アクセス', 'Access')}</a><a href="#menu">{L('メニュー', 'Menu')}</a><a href="#rules">{L('ルール', 'Rules')}</a><a href="#latest">{L('最新情報', 'Latest')}</a>{'' if not bowls_html else f'<a href="#bowls">{L("みんなの一杯", "Bowls")}</a>'}{f'<a href="#videos">{L("動画", "Videos")}</a>' if su_html else ''}{f'<a href="#near">{L("近くの店", "Nearby")}</a>' if near_html else ''}
   </nav>
 
   {season_box(store, ctx, p)}
@@ -1111,6 +1119,8 @@ def page_store(site, store, ctx):
     {''.join(dm_parts)}
   </section>
 
+  {bowls_html}
+
   {su_html}
 
   {near_html}
@@ -1129,7 +1139,7 @@ def page_store(site, store, ctx):
     <p class="small"><a class="btn btn-small" href="{p}report.html?store={e(sid)}&amp;page={e(urllib.parse.quote(pg.out))}">{L('この店の情報の誤りを報告', 'Report a mistake on this page')}</a></p>
   </section>
 </article>"""
-    head_extra, scripts = "", ["assets/store.js"]
+    head_extra, scripts = "", ["assets/store.js"] + (["assets/profile.js"] if bowls_html else [])
     if geo.get("lat"):
         head_extra, scripts = LEAFLET_CSS, [LEAFLET_JS] + scripts
     alias = search_alias(store)

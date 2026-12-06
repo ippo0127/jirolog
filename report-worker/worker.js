@@ -7,6 +7,7 @@
 //     GET    /api/ranking?period=all|week|month|year  ランキング（通算は訪問店数→杯数、週間・月間・年間はその期間の杯数→店数）
 //                            週は月曜はじまり、月・年はカレンダーどおり（日本時間）
 //     GET    /api/feed       みんなの最近の一杯（公開している人の新しい記録。公開ページと同じ項目だけ）
+//     GET    /api/feed?store=  店のページの「みんなの最近の一杯」（その店の公開記録を新しい順に10件まで）
 //     GET    /api/me/log     本人の記録（引き継ぎ用。Authorization: Bearer 合言葉）
 //     PUT    /api/me/log     {entries, deleted} 端末の記録をサーバーの記録と合わせて保存し、合わせた結果を返す
 //     GET    /api/me         本人の設定（ニックネーム・日付を公開するか・プロフィール）
@@ -211,6 +212,7 @@ async function api(req, env, url, json) {
   if (!env.DB) return json({ error: "no-db" }, 503);
   await ensureSchema(env);
   const path = url.pathname, method = req.method;
+  if (path === "/api/feed" && method === "GET" && url.searchParams.has("store")) return storeFeed(url, env, json);
   if (path === "/api/register" && method === "POST") return register(req, env, json);
   if (path === "/api/user" && method === "GET") return publicUser(url, env, json);
   if (path === "/api/ranking" && method === "GET") return ranking(url, env, json);
@@ -581,6 +583,18 @@ async function feed(env, json) {
   }
   items.sort((a, b) => b.key.localeCompare(a.key));
   return json({ items: items.slice(0, 50).map(({ key, ...x }) => x) });
+}
+
+// 店のページの「みんなの最近の一杯」: その店の公開記録を新しい順に10件まで（最近同期した300人から。人が増えたら店ごとの索引に替える）
+async function storeFeed(url, env, json) {
+  const store = url.searchParams.get("store") || "", ids = await storeIds(env);
+  if (!/^[a-z0-9_-]{1,40}$/.test(store) || (ids && !ids.has(store))) return json({ items: [] });
+  const { results } = await env.DB.prepare("SELECT id, handle, name, log, show_dates, profile FROM users WHERE hidden = 0 AND bowls > 0 ORDER BY last_sync DESC LIMIT 300").all();
+  const hits = [];
+  for (const u of results) for (const e of parseLog(u.log).entries.filter((x) => x.store === store && countable(x, ids)).sort(newestFirst).slice(0, 3)) hits.push({ u, e });
+  hits.sort((a, b) => newestFirst(a.e, b.e));
+  const top = hits.slice(0, 10), pics = await photoKeys(env, [...new Set(top.map((x) => x.u.id))]);
+  return json({ items: top.map(({ u, e }) => { const { icon, av } = parseProfile(u.profile); return { handle: u.handle, name: u.name, icon, av, store: e.store, when: u.show_dates ? e.date : e.date.slice(0, 7), items: e.items || null, menu: e.items ? "" : e.menu, call: e.call, comment: okComment(e.comment), photo: pics[u.id + ":" + e.id] || "" }; }) });
 }
 
 // ---------------------------------------------------------------- パスキー（WebAuthn）

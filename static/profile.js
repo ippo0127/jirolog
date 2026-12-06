@@ -1,4 +1,4 @@
-/* 公開プロフィール（u/?h=ID）とランキングのページ */
+/* 公開プロフィール（u/?h=ID）・ランキング・みんなの最近の一杯（ひろば）と、店のページの「みんなの一杯」 */
 (function () {
   "use strict";
   const API = document.body.dataset.api;
@@ -272,18 +272,39 @@
       list.innerHTML = `<li class="muted">${t("読み込めませんでした。時間をおいて開き直してください。", "Could not load. Please try again later.")}</li>`;
       return;
     }
-    // X のタイムラインのような並び: 顔・名前・@ID・日付、その下に店とメニュー、コール、コメント、写真
-    list.innerHTML = (r.data.items || []).filter((x) => byId[x.store]).slice(0, 50).map((x) => {
-      const href = `${root}u/?h=${esc(x.handle)}`;
-      const menu = menuText(x), call = callText(x.call), comment = commentText(x.comment);
-      const pic = /^[a-z0-9]{20}$/.test(x.photo || "")
-        ? `<img class="tl-photo" src="${API}/api/photo?k=${x.photo}" alt="${t("写真", "Photo")}" loading="lazy" decoding="async">` : "";
-      return `<li class="tl-item"><a class="tl-face" href="${href}" tabindex="-1" aria-hidden="true">${face(x.handle, x.icon, x.av, false, 40)}</a><div class="tl-body">` +
-        `<p class="tl-head"><a class="tl-name" href="${href}">${esc(x.name)}</a> <span class="tl-handle">@${esc(x.handle)}</span> <span class="tl-when">· ${esc(tlWhen(x.when))}</span></p>` +
-        `<p class="tl-what">${storeLink(byId[x.store])}${menu ? ` <span class="tl-menu">${esc(menu)}</span>` : ""}</p>` +
-        (call ? `<p class="tl-call">${t("コール", "Call")}: ${esc(call)}</p>` : "") +
-        (comment ? `<p class="tl-comment">${esc(comment)}</p>` : "") + pic + `</div></li>`;
-    }).join("") || `<li class="muted">${t("まだ記録がありません。", "Nothing yet.")}</li>`;
+    list.innerHTML = (r.data.items || []).filter((x) => byId[x.store]).slice(0, 50).map((x) => tlItem(x)).join("") ||
+      `<li class="muted">${t("まだ記録がありません。", "Nothing yet.")}</li>`;
+  }
+
+  // X のタイムラインのような並び: 顔・名前・@ID・日付、その下に店とメニュー、コール、コメント、写真。
+  // here: 店のページの中（店の名前は出さず、メニューだけ）
+  function tlItem(x, here) {
+    const href = `${root}u/?h=${esc(x.handle)}`;
+    const menu = menuText(x), call = callText(x.call), comment = commentText(x.comment);
+    const pic = /^[a-z0-9]{20}$/.test(x.photo || "")
+      ? `<img class="tl-photo" src="${API}/api/photo?k=${x.photo}" alt="${t("写真", "Photo")}" loading="lazy" decoding="async">` : "";
+    const what = here ? (menu ? `<p class="tl-what"><span class="tl-menu">${esc(menu)}</span></p>` : "")
+      : `<p class="tl-what">${storeLink(byId[x.store])}${menu ? ` <span class="tl-menu">${esc(menu)}</span>` : ""}</p>`;
+    return `<li class="tl-item"><a class="tl-face" href="${href}" tabindex="-1" aria-hidden="true">${face(x.handle, x.icon, x.av, false, 40)}</a><div class="tl-body">` +
+      `<p class="tl-head"><a class="tl-name" href="${href}">${esc(x.name)}</a> <span class="tl-handle">@${esc(x.handle)}</span> <span class="tl-when">· ${esc(tlWhen(x.when))}</span></p>` +
+      what + (call ? `<p class="tl-call">${t("コール", "Call")}: ${esc(call)}</p>` : "") +
+      (comment ? `<p class="tl-comment">${esc(comment)}</p>` : "") + pic + `</div></li>`;
+  }
+
+  // ---------------------------------------------------------------- 店のページの「みんなの一杯」
+  // 見える所に近づいてから1回だけ読む（営業時間だけ見て帰る人のぶん、Worker の無料枠を使わない）
+  function storeFeed(sec) {
+    const list = sec.querySelector("[data-store-feed-list]");
+    const load = async () => {
+      const r = await get("/api/feed?store=" + encodeURIComponent(sec.dataset.storeFeed));
+      if (!r.ok) { sec.hidden = true; return; }
+      const items = (r.data.items || []).filter((x) => x.store === sec.dataset.storeFeed && byId[x.store]).slice(0, 10);
+      list.innerHTML = items.map((x) => tlItem(x, true)).join("") ||
+        `<li class="muted">${t("まだこの店の記録はありません。", "No one has logged this shop yet.")}</li>`;
+    };
+    if (!("IntersectionObserver" in window)) { load(); return; }
+    const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: "800px 0px" });
+    io.observe(sec);
   }
 
   try {
@@ -293,11 +314,14 @@
   const page = document.querySelector("[data-user-page]");
   const tbody = document.querySelector("[data-ranking]");
   const feedList = document.querySelector("[data-feed]");
+  const storeSec = document.querySelector("[data-store-feed]");
   if (!API) {
+    if (storeSec) storeSec.hidden = true;
     if (page) page.querySelector("[data-user-status]").textContent = t("いまは表示できません。", "Not available right now.");
     return;
   }
   if (page) profilePage(page);
   if (tbody) rankingPage(tbody);
   if (feedList) feedPage(feedList);
+  if (storeSec) storeFeed(storeSec);
 })();
