@@ -389,6 +389,15 @@ def layout(site, pg, *, title, body, page="", description="", scripts=(), head_e
                 f'<script>if(!document.documentElement.classList.contains("noads"))(adsbygoogle = window.adsbygoogle || []).push({{}});</script></aside>'
                 if client and ads_ok and site.get("adsense_slot") else "")
     body = body.replace("<!--ad-->", mid_unit, 1).replace("<!--ad-->", "")
+    # PC の広い画面だけ、本文の右の空いた列に置く広告（<!--side-ad--> の所。いまは ひろば の「みんなの最近の一杯」だけ）。
+    # 本文の横に並べるので重ならない。幅 1100px 未満では列ごと出さず、広告も読み込まない（push しない）。下の枠と合わせて1ページ2つまで
+    side_unit = (f'<aside class="ad-slot ad-side" aria-label="{L("広告", "Advertisement")}"><p class="ad-label">{L("広告", "Ad")}</p>'
+                 f'<ins class="adsbygoogle" style="display:inline-block;width:300px;height:600px" data-ad-client="{e(client)}" data-ad-slot="{e(site["adsense_slot"])}"></ins>'
+                 f'<script>(function(){{var s=document.currentScript.parentNode;if(document.documentElement.classList.contains("noads"))return;'
+                 f'if(matchMedia("(min-width: 1100px)").matches)(adsbygoogle=window.adsbygoogle||[]).push({{}});else s.remove()}})();</script></aside>'
+                 if client and ads_ok and site.get("adsense_slot") else "")
+    # 狭い画面では右の列の枠を消す（残すと、下の枠の push がこの見えない枠に広告を入れにいき、下の枠が空のままになる）
+    body = body.replace("<!--side-ad-->", side_unit, 1).replace("<!--side-ad-->", "")
     return f"""<!doctype html>
 <html lang="{LANG}">
 <head>
@@ -2329,9 +2338,11 @@ def page_feed(site, stores, ctx):
     body = f"""
 <h1 class="page-title">{L('みんなの最近の一杯', 'Recent bowls from everyone')}</h1>
 {hiroba_tabs(p, "feed")}
+<div class="with-side"><div class="with-side-main">
 <p class="small muted">{L('公開している人の新しい記録（50件まで）。', 'The latest 50 bowls from people who publish their log.')} <a href="{p}log.html#add">{L('自分も記録する', 'Log yours')}</a></p>
 <ol class="timeline" data-feed><li class="muted">{L('読み込み中…', 'Loading…')}</li></ol>
-<div class="actions"><a class="btn btn-primary" href="{p}log.html#profile" data-guest-only>{L('自分の記録も公開する', 'Publish your own log')}</a></div>"""
+<div class="actions"><a class="btn btn-primary" href="{p}log.html#profile" data-guest-only>{L('自分の記録も公開する', 'Publish your own log')}</a></div>
+</div><div class="side-col"><!--side-ad--></div></div>"""
     return pg, layout(site, pg, title=L("みんなの最近の一杯", "Recent bowls from everyone"), body=body, page="hiroba", scripts=["assets/profile.js"], noindex=True, ad=True,
                       og_image=L("assets/og/pages/feed.png", None))
 

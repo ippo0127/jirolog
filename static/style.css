@@ -414,6 +414,17 @@ html.noads .ad-slot { display: none; }
 .ad-label { display: none; margin: 0 0 6px; font-size: .75rem; color: var(--muted); }
 .ad-slot:has(ins[data-ad-status="filled"]) { margin: 28px 0 8px; padding-top: 12px; border-top: 1px dashed var(--line); }
 .ad-slot:has(ins[data-ad-status="filled"]) .ad-label { display: block; }
+/* 本文の右の列の広告（PC の広い画面だけ。ひろばの「みんなの最近の一杯」）。本文と並べて重ねない。
+   縦に十分な高さがある画面では、下へ読むあいだ列の中で見える位置に留まる（列の終わりで止まる） */
+.side-col { display: none; }
+@media (min-width: 1100px) {
+  .with-side:has(.ad-side) { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 40px; align-items: start; }
+  .with-side:has(.ad-side) .side-col { display: block; }
+  .ad-side, .ad-side:has(ins[data-ad-status="filled"]) { margin: 0; padding: 0; border: 0; }
+}
+@media (min-width: 1100px) and (min-height: 760px) {
+  .side-col { position: sticky; top: calc(var(--head-h, 58px) + 16px); }
+}
 .views b { font-variant-numeric: tabular-nums; color: var(--ink); }
 
 /* area pages / all shops */
