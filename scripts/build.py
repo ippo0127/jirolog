@@ -376,7 +376,12 @@ def layout(site, pg, *, title, body, page="", description="", scripts=(), head_e
                 'try{if(q==="1")localStorage.setItem(k,"1");if(q==="0")localStorage.removeItem(k);s=localStorage.getItem(k)}catch(e){}'
                 'if(q!==null){u.searchParams.delete("noads");history.replaceState(history.state,"",u.pathname+u.search+u.hash)}'
                 'if(s){document.documentElement.classList.add("noads");(window.adsbygoogle=window.adsbygoogle||[]).pauseAdRequests=1}})();</script>')
-    ad_script = (noads_js + f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={e(client)}" crossorigin="anonymous"></script>'
+    # 広告が実際に入った枠にだけ ad-on を付けて開く（入るまでは style.css で畳んでおく。審査中・在庫なしの白い四角を出さないため）
+    adon_js = ('<script>new MutationObserver(function(ms){ms.forEach(function(m){var i=m.target,s,w;'
+               'if(i.getAttribute("data-ad-status")!=="filled")return;s=i.closest(".ad-slot");if(s)s.classList.add("ad-on");'
+               'w=i.closest(".with-side");if(w)w.classList.add("ad-on")})}).observe(document.documentElement,'
+               '{subtree:true,attributes:true,attributeFilter:["data-ad-status"]});</script>')
+    ad_script = (noads_js + adon_js + f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={e(client)}" crossorigin="anonymous"></script>'
                  if client and ads_ok else "")
     ad_unit = (f'<aside class="ad-slot" aria-label="{L("広告", "Advertisement")}"><p class="ad-label">{L("広告", "Ad")}</p>'
                f'<ins class="adsbygoogle" style="display:block" data-ad-client="{e(client)}" data-ad-slot="{e(site["adsense_slot"])}" '

@@ -407,23 +407,32 @@ dl.terms > div:target { background: var(--yellow-soft); }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 
 /* 広告枠（日本語の店舗ページの下。AdSense の ID を data/site.json に入れたときだけ出る） */
-/* 広告の枠: 広告が実際に入るまで（審査中・在庫なし）は「広告」の文字も余白も出さない。
-   AdSense は入ったときに ins へ data-ad-status="filled" を付ける。枠そのものは消さない（幅がないと広告が来ないため） */
-.ad-slot { margin: 0; padding: 0; border: 0; }
+/* 広告の枠: 広告が実際に入るまで（審査中・在庫なし・読み込み中）は、枠ごと高さ0に畳んで何も見せない。
+   審査中は AdSense が data-ad-status="unfilled" を付けたうえで高さ280px（右の列は 300×600）の白い四角を残すため。
+   幅は残すので広告は読み込める。入ったら（data-ad-status="filled"）、build.py の小さなスクリプトが枠に ad-on を付けて開く。
+   :has() の行は、スクリプトより先に CSS で開くため（:has() のない古いブラウザでは ad-on の行だけが効く。別の規則に分けておく） */
+.ad-slot { margin: 0; padding: 0; border: 0; max-height: 0; overflow: hidden; }
 html.noads .ad-slot { display: none; }
 .ad-label { display: none; margin: 0 0 6px; font-size: .75rem; color: var(--muted); }
-.ad-slot:has(ins[data-ad-status="filled"]) { margin: 28px 0 8px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.ad-slot.ad-on { max-height: none; overflow: visible; margin: 28px 0 8px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.ad-slot:has(ins[data-ad-status="filled"]) { max-height: none; overflow: visible; margin: 28px 0 8px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.ad-slot.ad-on .ad-label { display: block; }
 .ad-slot:has(ins[data-ad-status="filled"]) .ad-label { display: block; }
+ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }   /* 自動広告などで枠の外に置かれたものも、空なら出さない */
 /* 本文の右の列の広告（PC の広い画面だけ。ひろばの「みんなの最近の一杯」）。本文と並べて重ねない。
+   右の列は広告が入ってから作る（入るまでは本文を全幅のまま。枠は本文の下で畳んだまま読み込む）。
    縦に十分な高さがある画面では、下へ読むあいだ列の中で見える位置に留まる（列の終わりで止まる） */
 .side-col { display: none; }
 @media (min-width: 1100px) {
-  .with-side:has(.ad-side) { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 40px; align-items: start; }
   .with-side:has(.ad-side) .side-col { display: block; }
-  .ad-side, .ad-side:has(ins[data-ad-status="filled"]) { margin: 0; padding: 0; border: 0; }
+  .with-side.ad-on { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 40px; align-items: start; }
+  .with-side:has(.ad-side ins[data-ad-status="filled"]) { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 40px; align-items: start; }
+  .ad-side.ad-on { margin: 0; padding: 0; border: 0; }
+  .ad-side:has(ins[data-ad-status="filled"]) { margin: 0; padding: 0; border: 0; }
 }
 @media (min-width: 1100px) and (min-height: 760px) {
-  .side-col { position: sticky; top: calc(var(--head-h, 58px) + 16px); }
+  .with-side.ad-on .side-col { position: sticky; top: calc(var(--head-h, 58px) + 16px); }
+  .with-side:has(.ad-side ins[data-ad-status="filled"]) .side-col { position: sticky; top: calc(var(--head-h, 58px) + 16px); }
 }
 .views b { font-variant-numeric: tabular-nums; color: var(--ink); }
 
