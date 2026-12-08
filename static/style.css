@@ -491,6 +491,12 @@ table.rank-table td.rank-n b { color: var(--ink); font-size: 1.05rem; font-weigh
 
 /* ひろばのタイムライン（X のような並び。区切りは罫線だけ） */
 .timeline { list-style: none; margin: 0 0 16px; padding: 0; border-top: 1px solid var(--line); }
+.tl-compose { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.tl-compose .u-photo { width: 40px; height: 40px; }
+.tl-compose-text { color: var(--muted); font-size: 1rem; }
+.tl-compose:hover .tl-compose-text { color: var(--ink); }
+.tl-compose-note { margin: 0 0 10px; }
+.tl-more { text-align: center; margin: 0 0 16px; }
 .tl-item { display: grid; grid-template-columns: 40px 1fr; gap: 0 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .tl-face .u-photo { width: 40px; height: 40px; }
 .tl-body { min-width: 0; }

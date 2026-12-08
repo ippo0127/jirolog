@@ -265,15 +265,43 @@
   }
 
   // ---------------------------------------------------------------- みんなの最近の一杯
+  // 50件ずつ。下まで来たら続き（古い記録）を読む（X のタイムラインのように）。Worker が続きに対応する前は、最初の50件だけ
   async function feedPage(list) {
-    const r = await get("/api/feed");
-    if (r.status === 404) { list.innerHTML = `<li class="muted">${t("まもなく見られるようになります。", "Coming soon.")}</li>`; return; }
-    if (!r.ok) {
-      list.innerHTML = `<li class="muted">${t("読み込めませんでした。時間をおいて開き直してください。", "Could not load. Please try again later.")}</li>`;
-      return;
+    const more = document.querySelector("[data-feed-more]");
+    let offset = 0, busy = false, done = false;
+    const seen = new Set();
+    const empty = (text) => `<li class="muted">${text}</li>`;
+    async function next() {
+      if (busy || done) return;
+      busy = true;
+      if (offset && more) more.textContent = t("読み込み中…", "Loading…");
+      const r = await get("/api/feed" + (offset ? `?offset=${offset}` : ""));
+      busy = false;
+      if (!r.ok) {
+        if (!offset) { done = true; list.innerHTML = empty(r.status === 404 ? t("まもなく見られるようになります。", "Coming soon.") : t("読み込めませんでした。時間をおいて開き直してください。", "Could not load. Please try again later.")); return; }
+        if (more) { more.innerHTML = `${t("読み込めませんでした。", "Could not load.")} <button class="text-btn" type="button">${t("もう一度", "Try again")}</button>`; more.querySelector("button").onclick = next; }
+        return;
+      }
+      const raw = r.data.items || [];
+      // 続きを読んでいる間に新しい記録が増えると、同じ記録がもう一度来ることがあるので id で除く
+      const items = raw.filter((x) => byId[x.store] && !(x.id && seen.has(x.id)));
+      items.forEach((x) => { if (x.id) seen.add(x.id); });
+      const html = items.map((x) => tlItem(x)).join("");
+      if (!offset) list.innerHTML = html || empty(t("まだ記録がありません。", "Nothing yet."));
+      else list.insertAdjacentHTML("beforeend", html);
+      offset += raw.length;
+      done = r.data.more !== true || !raw.length;
+      if (more) more.textContent = "";
+      if (!done && near()) next(); // 画面が長くて、もう下が見えているとき
     }
-    list.innerHTML = (r.data.items || []).filter((x) => byId[x.store]).slice(0, 50).map((x) => tlItem(x)).join("") ||
-      `<li class="muted">${t("まだ記録がありません。", "Nothing yet.")}</li>`;
+    const near = () => list.getBoundingClientRect().bottom < innerHeight + 1200;
+    await next();
+    if (done || !more) return;
+    more.hidden = false; // 下の目印（見えたら続きを読む。読んでいる間は「読み込み中…」）
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((es) => { if (done) io.disconnect(); else if (es.some((x) => x.isIntersecting)) next(); }, { rootMargin: "1200px 0px" });
+      io.observe(more);
+    } else addEventListener("scroll", () => { if (near()) next(); }, { passive: true });
   }
 
   // X のタイムラインのような並び: 顔・名前・@ID・日付、その下に店とメニュー、コール、コメント、写真。

@@ -2406,9 +2406,10 @@ def page_feed(site, stores, ctx):
 <h1 class="page-title">{L('みんなの最近の一杯', 'Recent bowls from everyone')}</h1>
 {hiroba_tabs(p, "feed")}
 <div class="with-side"><div class="with-side-main">
-<p class="small muted">{L('公開している人の新しい記録（50件まで）。', 'The latest 50 bowls from people who publish their log.')} <a href="{p}log.html#add">{L('自分も記録する', 'Log yours')}</a></p>
+<a class="tl-compose" href="{p}log.html#add"><img class="u-photo" src="{pg.a}{asset('assets/avatar.svg')}" alt="" width="40" height="40"><span class="tl-compose-text">{L('今日の一杯を記録する', 'Log today’s bowl')}</span><span class="btn btn-primary btn-post">{L('記録する', 'Log')}</span></a>
+<p class="small muted tl-compose-note" data-guest-only>{L('記録を公開すると、あなたの一杯もここに並びます。', 'Publish your log and your bowls show up here too.')} <a href="{p}log.html#profile">{L('公開する', 'Publish')}</a></p>
 <ol class="timeline" data-feed><li class="muted">{L('読み込み中…', 'Loading…')}</li></ol>
-<div class="actions"><a class="btn btn-primary" href="{p}log.html#profile" data-guest-only>{L('自分の記録も公開する', 'Publish your own log')}</a></div>
+<p class="small muted tl-more" data-feed-more hidden></p>
 </div><div class="side-col"><!--side-ad--></div></div>"""
     return pg, layout(site, pg, title=L("みんなの最近の一杯", "Recent bowls from everyone"), body=body, page="hiroba", scripts=["assets/profile.js"], noindex=True, ad=True,
                       og_image=L("assets/og/pages/feed.png", None))

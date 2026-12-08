@@ -219,7 +219,7 @@ async function api(req, env, url, json) {
   if (path === "/api/register" && method === "POST") return register(req, env, json);
   if (path === "/api/user" && method === "GET") return publicUser(url, env, json);
   if (path === "/api/ranking" && method === "GET") return ranking(url, env, json);
-  if (path === "/api/feed" && method === "GET") return feed(env, json);
+  if (path === "/api/feed" && method === "GET") return feed(url, env, json);
   if (path === "/api/passkey/options" && method === "POST") return passkeyLoginOptions(req, env, json);
   if (path === "/api/passkey/login" && method === "POST") return passkeyLogin(req, env, json);
   if (path === "/api/me" || path === "/api/me/log" || path === "/api/me/avatar" || path === "/api/me/photo" || path.startsWith("/api/me/passkey")) {
@@ -579,24 +579,23 @@ function periodCounts(entries) {
   return out;
 }
 
-// みんなの最近の一杯: 最近同期した人から、それぞれ新しい記録を5件まで。出すのは公開ページと同じ項目だけ
-async function feed(env, json) {
-  const ids = await storeIds(env);
+// ひろば: 公開している人の記録を新しい順に50件ずつ（?offset= で続きを読む。最近同期した300人から。人が増えたら記録の索引に替える）。
+// id は、続きを読む間に新しい記録が増えて同じ記録がもう一度来たときに、画面で除くための印（記録の id そのものは出さない）
+async function feed(url, env, json) {
+  const ids = await storeIds(env), off = Math.min(Math.max(parseInt(url.searchParams.get("offset"), 10) || 0, 0), 1000);
   const { results } = await env.DB.prepare(
-    "SELECT id, handle, name, log, show_dates, profile FROM users WHERE hidden = 0 AND bowls > 0 ORDER BY last_sync DESC LIMIT 40").all();
-  const pics = await photoKeys(env, results.map((u) => u.id));
-  const items = [];
-  for (const u of results) {
+    "SELECT id, handle, name, log, show_dates, profile FROM users WHERE hidden = 0 AND bowls > 0 ORDER BY last_sync DESC LIMIT 300").all();
+  const all = [];
+  for (const u of results) for (const e of parseLog(u.log).entries) if (countable(e, ids)) all.push({ u, e });
+  all.sort((a, b) => newestFirst(a.e, b.e) || a.u.id - b.u.id || String(a.e.id).localeCompare(String(b.e.id)));
+  const page = all.slice(off, off + 50), pics = await photoKeys(env, [...new Set(page.map((x) => x.u.id))]);
+  const items = await Promise.all(page.map(async ({ u, e }) => {
     const { icon, av } = parseProfile(u.profile);
-    for (const e of parseLog(u.log).entries.filter((x) => countable(x, ids)).sort(newestFirst).slice(0, 5)) {
-      items.push({ key: e.date + (e.created || ""), handle: u.handle, name: u.name, icon, av, store: e.store,
-        when: u.show_dates ? e.date : e.date.slice(0, 7), items: e.items || null, menu: e.items ? "" : e.menu, call: e.call,
-    comment: okComment(e.comment),
-        photo: pics[u.id + ":" + e.id] || "" });
-    }
-  }
-  items.sort((a, b) => b.key.localeCompare(a.key));
-  return json({ items: items.slice(0, 50).map(({ key, ...x }) => x) });
+    return { id: (await sha256(u.id + ":" + e.id)).slice(0, 16), handle: u.handle, name: u.name, icon, av, store: e.store,
+      when: u.show_dates ? e.date : e.date.slice(0, 7), items: e.items || null, menu: e.items ? "" : e.menu, call: e.call, comment: okComment(e.comment),
+      photo: pics[u.id + ":" + e.id] || "" };
+  }));
+  return json({ items, more: all.length > off + 50 });
 }
 
 // 店のページの「みんなの最近の一杯」: その店の公開記録を新しい順に10件まで（最近同期した300人から。人が増えたら店ごとの索引に替える）
