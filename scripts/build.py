@@ -1132,7 +1132,7 @@ def page_store(site, store, ctx):
         crumb_tail = f'<a href="{p}stores/closed.html">{L("閉店・移転した店", "Closed shops")}</a>'
     else:
         a = area_of(store)
-        crumb_tail = f'<a href="{p}stores/index.html#area={e(urllib.parse.quote(a))}">{e(area_label(a))}</a>'
+        crumb_tail = f'<a href="{e(area_href(a, p, ctx))}">{e(area_label(a))}</a>'   # エリアのページがあればそこへ'
 
     addr_en = tr_store(store).get("address") if LANG == "en" else None
     addr_html = f'<p class="addr">{e(addr_en)}</p><p class="small muted" lang="ja">{e(store.get("address") or "")}</p>' if addr_en else \
@@ -1232,7 +1232,7 @@ def page_store(site, store, ctx):
     else:
         title = L(f"ラーメン二郎 {name}（{alias}）営業時間・定休日・メニュー" if alias else f"ラーメン二郎 {name} 営業時間・定休日・メニュー",
                   f"Ramen Jiro {name}: hours, closing days and menu")
-    head_extra += store_jsonld(site, store, pg, geo) + breadcrumb_jsonld(site, store)
+    head_extra += store_jsonld(site, store, pg, geo) + breadcrumb_jsonld(site, store, ctx)
     desc = clip(intro, L(120, 160))
     og = f"assets/og/stores/{sid}.png" if (STATIC / "og" / "stores" / f"{sid}.png").exists() else None
     return pg, layout(site, pg, title=title, body=body, page="stores", description=desc, scripts=scripts, head_extra=head_extra, ad=True, og_image=og)
@@ -1292,13 +1292,15 @@ def store_jsonld(site, store, pg, geo):
     return jsonld(obj)
 
 
-def breadcrumb_jsonld(site, store):
+def breadcrumb_jsonld(site, store, ctx):
     if not site.get("base_url"):
         return ""
     base = site["base_url"].rstrip("/") + "/" + ("en/" if LANG == "en" else "")
     items = [(L("ホーム", "Home"), base), (L("店舗", "Shops"), base + "stores/")]
     if store.get("status") == "closed":
         items.append((L("閉店・移転した店", "Closed shops"), base + "stores/closed"))
+    elif ctx["area_pages"].get(area_of(store)):   # 画面のパンくずと同じく、エリアのページがあれば挟む
+        items.append((area_label(area_of(store)), base + f"areas/{ctx['area_pages'][area_of(store)]}"))
     items.append((full_name(store), base + f"stores/{store['id']}"))
     return jsonld({"@context": "https://schema.org", "@type": "BreadcrumbList",
                    "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "item": u} for i, (n, u) in enumerate(items)]})
@@ -1623,6 +1625,11 @@ def extra_nobreak(stores, ctx, p):
             f'<th>{L("定休日", "Closed")}</th></tr></thead><tbody>{rows}</tbody></table></div></section>')
 
 
+# 月〜土はほとんどの店が開いているので、その曜日が休みの店を先に出す
+OFF_FIRST_LISTS = {DAY_SLUG[d] for d in ["mon", "tue", "wed", "thu", "fri", "sat"]}
+# 月〜金の一覧はほかの曜日と中身がほぼ同じで（8割以上）、検索もほぼない（2026-11〜12 の28日で各2〜3回の表示）ので検索に出さない。
+# 土日と祝日は検索から来ているので出す
+NOINDEX_LISTS = {DAY_SLUG[d] for d in ["mon", "tue", "wed", "thu", "fri"]}
 LISTS = {
     DAY_SLUG[d]: (list_day(d), (f"{DAY_FULL[d][0]}に営業しているラーメン二郎", f"Ramen Jiro shops open on {DAY_FULL[d][1]}s"),
                   (f"{DAY_FULL[d][0]}の営業時間", f"{DAY_FULL[d][1]} hours"),
@@ -1700,20 +1707,22 @@ def page_list(site, stores, ctx, key):
 <nav class="crumb" aria-label="{L('パンくず', 'Breadcrumb')}"><a href="{p}index.html">{L('ホーム', 'Home')}</a> › <a href="{p}stores/index.html">{L('店舗', 'Shops')}</a> › {e(L(title_ja, title_en))}</nav>
 <h1 class="page-title">{e(L(title_ja, title_en))}</h1>
 <p>{e(L(intro_ja, intro_en))} {L('営業時間は目安です。出かける前に各店の公式アカウントを確認してください。', 'Hours are approximate; check the official account before you go.')}</p>
+{extra if key in OFF_FIRST_LISTS else ''}
 <section class="block">
   <div class="table-scroll"><table class="area-table">
     <thead><tr><th>{L('店', 'Shop')}</th><th>{e(L(col_ja, col_en))}</th><th>{L('定休日', 'Closed')}</th><th>{L('エリア', 'Area')}</th></tr></thead>
     <tbody>{rows}</tbody>
   </table></div>
 </section>
-{extra}
+{'' if key in OFF_FIRST_LISTS else extra}
 <ul class="store-grid">{''.join(store_card(s, p) for _, _, _, s, _ in hits)}</ul>
 <section class="block" style="margin-top:20px">
   <h2>{L('ほかの条件・エリアで探す', 'More ways to browse')}</h2>
   <div class="chips">{list_links(p, key)}{''.join(f'<a class="chip chip-link" href="{p}areas/{sl}.html">{e(area_label(ar))}</a>' for ar, sl in ctx["area_pages"].items())}<a class="chip chip-link" href="{p}stores/index.html">{L('全店舗', 'All shops')}</a></div>
 </section>"""
     og = f"assets/og/lists/{key}.png" if LANG == "ja" and (STATIC / "og" / "lists" / f"{key}.png").exists() else None
-    return pg, layout(site, pg, title=title, body=body, page="stores", description=clip(L(intro_ja, intro_en), L(120, 160)), ad=True, og_image=og)
+    return pg, layout(site, pg, title=title, body=body, page="stores", description=clip(L(intro_ja, intro_en), L(120, 160)), ad=True, og_image=og,
+                      noindex=key in NOINDEX_LISTS)
 
 
 # ---------------------------------------------------------------- 年末年始などの特別営業（data/special_hours.json）
@@ -2934,7 +2943,8 @@ def main():
     for old, new in sorted(MERGED.items()):
         for pre in ("", "/en"):
             moved += [(f"{pre}/stores/{old}", f"{pre}/stores/{new}"), (f"{pre}/stores/{old}.html", f"{pre}/stores/{new}")]
-    (DIST / "_redirects").write_text("".join(f"{a} {b} 301\n" for a, b in moved), encoding="utf-8")
+    to = (site.get("base_url") or "").rstrip("/")   # 絶対 URL にして、古いアドレス jirolog.pages.dev から来ても転送1回で着くように
+    (DIST / "_redirects").write_text("".join(f"{a} {to}{b} 301\n" for a, b in moved), encoding="utf-8")
     # Pages Functions（転送）を通すのはページだけ。画像などは通さない
     exclude = ["/assets/*"] + [a for a, _ in moved]
     assert len(exclude) + 1 <= 100, "_routes.json の件数が Cloudflare の上限（100）を超える"
@@ -2954,9 +2964,13 @@ def main():
 
     if site.get("base_url"):
         b = site["base_url"].rstrip("/")
-        today = TODAY.isoformat()
         noindex = {"u/index.html", "ranking.html", "feed.html", "en/u/index.html", "en/ranking.html", "en/feed.html"}
-        urls = "".join(f"<url><loc>{e(b + '/' + pretty(path))}</loc><lastmod>{lastmod.get(path) or today}</lastmod></url>" for path in written if path not in noindex)
+        noindex |= {f"{pre}lists/{k}.html" for k in NOINDEX_LISTS for pre in ("", "en/")}
+        # 更新日はビルドした日ではなくデータの日付（ページの「データ更新」と同じ）。トップとニュースは新しいニュースの日付も見る
+        news_day = max([n["date"][:10] for n in ctx["news"] if len(n.get("date") or "") >= 10] + [""])
+        for path in ("index.html", "news.html", "en/index.html", "en/news.html"):
+            lastmod[path] = max(lastmod.get(path) or "", site["_updated"], news_day)
+        urls = "".join(f"<url><loc>{e(b + '/' + pretty(path))}</loc><lastmod>{lastmod.get(path) or site['_updated']}</lastmod></url>" for path in written if path not in noindex)
         (DIST / "sitemap.xml").write_text(
             f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n', encoding="utf-8")
         (DIST / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {b}/sitemap.xml\n", encoding="utf-8")

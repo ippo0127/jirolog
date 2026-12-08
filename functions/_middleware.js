@@ -1,4 +1,5 @@
-// 以前のアドレス jirolog.pages.dev に来た人を jirolog.com へ転送する（301。パスとクエリはそのまま）。
+// 以前のアドレス jirolog.pages.dev に来た人を jirolog.com へ転送する（301。パスとクエリはそのまま。.html は外す）。
+// 移転前の旧店舗の URL は _routes.json でここを通らず、dist/_redirects が jirolog.com の今の店へ直接転送する。
 // ただし、マイ二郎ログの引き継ぎページ（/bridge）だけは古いアドレスのまま開く。
 // 記録はアドレスごとにブラウザに保存されるので、古いアドレスの記録はそこでしか読めないため。
 // 古いアドレスのマイログ（/log・/en/log）を開いた人は、引き継ぎページに回す。
@@ -16,5 +17,8 @@ export async function onRequest({ request, next }) {
   if (path === "/log" || path === "/en/log") {
     return Response.redirect(`https://${OLD}/bridge?back=${encodeURIComponent(path)}`, 302);
   }
-  return Response.redirect(NEW + url.pathname + url.search, 301);
+  // 転送先は jirolog.com での正しい形（.html と index.html を外す）にして、転送が1回で済むようにする
+  // （そのままだと jirolog.com 側でもう一度 .html を外す転送が入って2回になる）
+  const clean = url.pathname.replace(/(^|\/)index\.html$/, "$1").replace(/\.html$/, "");
+  return Response.redirect(NEW + clean + url.search, 301);
 }
