@@ -31,6 +31,7 @@ LANG = "ja"   # 書き出し中の言語。main() が切り替える
 OLD_BASE = "https://jirolog.pages.dev"   # 2026-11-26 まで使っていたアドレス（functions/_middleware.js が jirolog.com へ 301）
 MOVED_ON = "2026-11-26"
 TR = {}       # data/en.json
+MERGED = {}   # 移転前の店の id → 今の店の id（superseded な店。ページは作らず、今の店のページの「移転前の店舗」にまとめて 301。main() が埋める）
 
 
 def L(ja, en):
@@ -598,6 +599,35 @@ def closed_summary(store, ctx, p):
     return f'<strong>{head}</strong>{succ_html}<br><span class="small">{L("営業期間", "In business")}: {period}</span><br>{note_html}'
 
 
+def former_block(store, ctx, p):
+    """今の店のページに載せる、移転前の店舗の欄（旧店舗のページはここにまとめて 301 で転送している）。"""
+    sid = store["id"]
+    kind = label(CLOSED_TYPE.get(store.get("closed_type"), CLOSED_TYPE["move"]))
+    opened, when = store.get("opened"), store.get("closed")
+    period = f"{e(opened)}{L('〜', '–')}{e(when)}" if opened and when else e(when or L("不明", "unknown"))
+    addr_en = tr_store(store).get("address") if LANG == "en" else None
+    addr = (f'{e(addr_en)} <span class="muted" lang="ja">（{e(store.get("address") or "")}）</span>' if addr_en
+            else f'<span{"" if LANG == "ja" else " lang=ja"}>{e(store.get("address") or L("住所未確認", "Address unknown"))}</span>')
+    rows = [f'<tr><th scope="row">{L("店名", "Name")}</th><td>{e(full_name(store))}</td></tr>',
+            f'<tr><th scope="row">{L("営業期間", "In business")}</th><td>{period}（{e(kind)}）</td></tr>',
+            f'<tr><th scope="row">{L("住所", "Address")}</th><td>{addr}</td></tr>']
+    prev = [x for x in ctx["stores"] if x.get("successor_id") == sid]
+    if prev:
+        rows.append(f'<tr><th scope="row">{L("前身", "Previously")}</th><td>' + L("・", ", ").join(store_link(x["id"], ctx, p) for x in prev) + "</td></tr>")
+    note = sv(store, "closed_note")
+    hours = ""
+    if any((store.get("hours") or {}).values()):
+        hours = f'<details class="more"><summary>{L("当時の営業時間", "Former hours")}</summary>{week_table(store)}</details>'
+    srcs = "".join(f'<li>{ext(x["url"], e(x.get("label") or host_label(x["url"])))}{date_span(x.get("date"))}</li>'
+                   for x in store.get("sources") or [] if x.get("url"))
+    return (f'<section class="block former" id="former-{e(sid)}">'
+            f'<h2>{L("移転前の店舗", "Former location")}: {e(short_name(store))}</h2>'
+            f'<table class="week"><tbody>{"".join(rows)}</tbody></table>'
+            + (f'<p class="small">{e(note)}</p>' if note else "") + hours
+            + (f'<p class="muted small">{L("情報源", "Sources")}</p><ul class="links small">{srcs}</ul>' if srcs else "")
+            + "</section>")
+
+
 def closed_sorted(stores):
     return sorted([s for s in stores if s.get("status") == "closed"], key=lambda s: s.get("closed") or "", reverse=True)
 
@@ -636,6 +666,11 @@ def pretty_href(url):
     if re.match(r"^(?:[a-zA-Z][a-zA-Z0-9+.-]*:|//|#)", url):
         return url
     path, tail = re.match(r"^([^?#]*)(.*)$", url).groups()
+    m = re.search(r"(^|/)stores/([^/]+)\.html$", path)
+    if m and m.group(2) in MERGED:   # 移転前の店へのリンクは、今の店のページの「移転前の店舗」の欄へ
+        old = m.group(2)
+        path = path[: m.start(2)] + MERGED[old] + ".html"
+        tail = tail.split("#")[0] + f"#former-{old}"
     if path.endswith("index.html"):
         path = path[: -len("index.html")] or "./"
     elif path.endswith(".html"):
@@ -974,10 +1009,16 @@ def page_store(site, store, ctx):
         status_note = f'<div class="status-note b-closed">{closed_summary(store, ctx, p)}</div>'
     elif st != "open":
         status_note = f'<p class="status-note b-{st}">{label(STATUS_LABEL[st])}: {L("最新情報は公式アカウントで確認してください。", "check the official account for the latest.")}</p>'
+    formers = []   # このページにまとめた移転前の店舗
     for x in ctx["stores"]:
         if x.get("successor_id") == sid:
             kind = label(CLOSED_TYPE.get(x.get("closed_type"), CLOSED_TYPE["move"]))
-            status_note += f'<p class="small">{L("前身", "Previously")}: <a href="{p}stores/{e(x["id"])}.html">{e(short_name(x))}</a>（{e(x.get("closed") or "")} {e(kind)}）</p>'
+            href = f'#former-{e(x["id"])}' if x["id"] in MERGED else f'{p}stores/{e(x["id"])}.html'
+            status_note += f'<p class="small">{L("前身", "Previously")}: <a href="{href}">{e(short_name(x))}</a>（{e(x.get("closed") or "")} {e(kind)}）</p>'
+            if x["id"] in MERGED:
+                formers.append(x)
+    formers.sort(key=lambda x: x.get("closed") or "", reverse=True)
+    former_html = "".join(former_block(x, ctx, p) for x in formers)
 
     geo = ctx["geo"].get(sid) or {}
     if st == "closed" and not re.search(r"[0-9０-９]", store.get("address") or ""):
@@ -1158,6 +1199,8 @@ def page_store(site, store, ctx):
 
   {lineage_section(sid, ctx, p)}
 
+  {former_html}
+
   {f'<section class="block"><h2>{L("公式アカウント", "Official accounts")}</h2>{sns_html}</section>' if sns_html else ''}
 
   {news_html}
@@ -1183,8 +1226,7 @@ def page_store(site, store, ctx):
     head_extra += store_jsonld(site, store, pg, geo) + breadcrumb_jsonld(site, store)
     desc = clip(intro, L(120, 160))
     og = f"assets/og/stores/{sid}.png" if (STATIC / "og" / "stores" / f"{sid}.png").exists() else None
-    return pg, layout(site, pg, title=title, body=body, page="stores", description=desc, scripts=scripts, head_extra=head_extra, ad=True, og_image=og,
-                      noindex=superseded(store, ctx["by_id"]))
+    return pg, layout(site, pg, title=title, body=body, page="stores", description=desc, scripts=scripts, head_extra=head_extra, ad=True, og_image=og)
 
 
 SCHEMA_DAYS = {"mon": "Monday", "tue": "Tuesday", "wed": "Wednesday", "thu": "Thursday", "fri": "Friday", "sat": "Saturday", "sun": "Sunday"}
@@ -1202,7 +1244,8 @@ def city_key(store):
 
 def superseded(store, by_id):
     """移転・改名して、同じ市区町村に後継の店がある閉店店舗。
-    店名の検索で後継の店のページと競合するので、検索結果には出さない（ページは残し、後継の店へ案内する）。"""
+    店名の検索で後継の店のページと競合していたので、ページは作らず、後継の店のページの「移転前の店舗」にまとめる
+    （旧 URL は _redirects で 301。リンクは pretty_href が後継の店の #former-◯◯ へ向ける）。"""
     succ = by_id.get(store.get("successor_id") or "")
     return store.get("status") == "closed" and succ is not None and city_key(store) != "" and city_key(store) == city_key(succ)
 
@@ -2811,6 +2854,8 @@ def main():
         "near": nearest(stores, geo),
         "area_pages": area_pages(stores),
     }
+    MERGED.clear()
+    MERGED.update({s["id"]: s["successor_id"] for s in stores if superseded(s, ctx["by_id"])})
     site = load("site.json")
     ctx["feed_exclude"] = site.get("feed_exclude") or []
     site["_updated"] = max([s.get("checked") or "" for s in stores] + [""]) or dt.date.today().isoformat()
@@ -2841,7 +2886,7 @@ def main():
         if lang == "ja":   # プライバシーポリシーは日本語版だけ
             jobs.append((page_md, "privacy", "プライバシーポリシー", "二郎ログの広告・Cookie・外部サービスへの送信・お問い合わせについて。", "privacy.md", True))
         pages = [fn(site, stores, base, *args) for fn, *args in jobs]
-        pages += [page_store(site, s, base) for s in stores]
+        pages += [page_store(site, s, base) for s in stores if s["id"] not in MERGED]
         pages += [page_area(site, stores, base, a, slug) for a, slug in base["area_pages"].items()]
         pages += [page_list(site, stores, base, key) for key in LISTS]
         for pg, text in pages:
@@ -2859,8 +2904,17 @@ def main():
 
     # マイ二郎ログの引き継ぎページ（functions/_middleware.js が古いアドレス jirolog.pages.dev でだけ開かせる）
     (DIST / "bridge.html").write_text(BRIDGE_HTML, encoding="utf-8")
+    # 移転前の店舗の旧 URL → 今の店のページ（301）。_redirects は Pages Functions を通る URL には効かないので、
+    # その URL だけ _routes.json で Functions から外す（Cloudflare の決まりで include と exclude は合わせて100件まで）
+    moved = []
+    for old, new in sorted(MERGED.items()):
+        for pre in ("", "/en"):
+            moved += [(f"{pre}/stores/{old}", f"{pre}/stores/{new}"), (f"{pre}/stores/{old}.html", f"{pre}/stores/{new}")]
+    (DIST / "_redirects").write_text("".join(f"{a} {b} 301\n" for a, b in moved), encoding="utf-8")
     # Pages Functions（転送）を通すのはページだけ。画像などは通さない
-    (DIST / "_routes.json").write_text(json.dumps({"version": 1, "include": ["/*"], "exclude": ["/assets/*"]}), encoding="utf-8")
+    exclude = ["/assets/*"] + [a for a, _ in moved]
+    assert len(exclude) + 1 <= 100, "_routes.json の件数が Cloudflare の上限（100）を超える"
+    (DIST / "_routes.json").write_text(json.dumps({"version": 1, "include": ["/*"], "exclude": exclude}), encoding="utf-8")
 
     # 公開プロフィールの集計で使う店 id の一覧（report-worker が読む。閉店した店も含む）
     (DIST / "store-ids.json").write_text(json.dumps({"ids": [s["id"] for s in stores]}, separators=(",", ":")), encoding="utf-8")
@@ -2878,9 +2932,6 @@ def main():
         b = site["base_url"].rstrip("/")
         today = TODAY.isoformat()
         noindex = {"u/index.html", "ranking.html", "feed.html", "en/u/index.html", "en/ranking.html", "en/feed.html"}
-        for s in stores:   # 移転前の店舗（後継の店と競合するので検索に出さない）
-            if superseded(s, ctx["by_id"]):
-                noindex |= {f"stores/{s['id']}.html", f"en/stores/{s['id']}.html"}
         urls = "".join(f"<url><loc>{e(b + '/' + pretty(path))}</loc><lastmod>{lastmod.get(path) or today}</lastmod></url>" for path in written if path not in noindex)
         (DIST / "sitemap.xml").write_text(
             f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n', encoding="utf-8")
