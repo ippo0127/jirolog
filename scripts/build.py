@@ -347,7 +347,7 @@ def layout(site, pg, *, title, body, page="", description="", scripts=(), head_e
     other = pg.a + "en/index.html" if ja_only else pg.other
     name = L(site["name"], site.get("name_en", site["name"]))
     if page == "index":
-        full_title = L(f"{name}｜直系ラーメン二郎 全店の営業時間・いま営業中の店", f"{name} | Ramen Jiro hours and what's open now")
+        full_title = L(f"ラーメン二郎 いま営業中の店・全店の営業時間｜{name}", f"Ramen Jiro hours and what's open now | {name}")
     else:
         full_title = f"{title}｜{name}" if LANG == "ja" else f"{title} | {name}"
     desc = description or L(site["description"], site.get("description_en", site["description"]))
@@ -794,7 +794,8 @@ def tree_node(n, ctx, p):
     year = (n.get("opened") or (s or {}).get("opened") or "")[:4]
     meta = [e(year)] if year else []
     if status == "closed":
-        meta.append(label(CLOSED_TYPE["move"] if (s or n).get("successor_id") else CLOSED_TYPE["close"]))
+        kind = (s or {}).get("closed_type") or ("move" if (s or n).get("successor_id") else "close")
+        meta.append(label(CLOSED_TYPE.get(kind, CLOSED_TYPE["close"])))
     elif status == "upcoming":
         meta.append(label(STATUS_LABEL["upcoming"]))
     meta_html = f'<span class="n-meta">{" · ".join(meta)}</span>' if meta else ""
@@ -1217,7 +1218,15 @@ def page_store(site, store, ctx):
     head_extra, scripts = "", ["assets/store.js"] + (["assets/profile.js"] if bowls_html else [])
     alias = search_alias(store)
     if st == "closed":
-        title = L(f"ラーメン二郎 {name}（閉店・移転）", f"Ramen Jiro {name} (closed)")
+        kind = CLOSED_TYPE.get(store.get("closed_type"), CLOSED_TYPE["close"])
+        year = (store.get("closed") or "")[:4]
+        # 通称（新橋二郎など）を付ける。店名がかっこで終わる店（「高田馬場店（旧店舗）」）や「赤羽（初代）二郎」のような呼び名には付けない
+        head = store["name"] + (f"（{alias}）" if store["name"].startswith("ラーメン二郎") and alias and "（" not in alias + store["name"] else "")
+        when_ja = f"{year}年{kind[0]}" if year else kind[0]
+        when_en = f"{kind[1].lower()} {year}".strip()
+        fn = full_name(store)
+        title = L(head + ("" if head.endswith("）") else " ") + when_ja,
+                  f"{fn[:-1]}, {when_en})" if fn.endswith(")") else f"{fn} ({when_en})")
     elif st == "upcoming":
         title = L(f"ラーメン二郎 {name}（開店予定）", f"Ramen Jiro {name} (coming soon)")
     else:
@@ -1261,7 +1270,7 @@ def store_jsonld(site, store, pg, geo):
             hb = int(b[:2])
             hours.append({"@type": "OpeningHoursSpecification", "dayOfWeek": f"https://schema.org/{day}",
                           "opens": a, "closes": f"{hb - 24:02d}{b[2:]}" if hb >= 24 else b})
-    prices = [m["price"] for m in live_menu(store) if isinstance(m.get("price"), int) and menu_kind(m["name"], m["price"]) == "main"]
+    prices = [m["price"] for m in live_menu(store) if is_bowl(m)]
     sns = store.get("sns") or {}
     obj = {"@context": "https://schema.org", "@type": "Restaurant", "name": full_name(store), "url": url,
            "servesCuisine": L("ラーメン", "Ramen"),
@@ -1276,7 +1285,7 @@ def store_jsonld(site, store, pg, geo):
     if hours and store.get("status") == "open":
         obj["openingHoursSpecification"] = hours
     if prices:
-        obj["priceRange"] = f"¥{min(prices):,}–{max(prices):,}"
+        obj["priceRange"] = f"¥{min(prices):,}" if min(prices) == max(prices) else f"¥{min(prices):,}–{max(prices):,}"
     same = [u for u in (sns.get("x"), sns.get("instagram"), sns.get("web")) if u]
     if same:
         obj["sameAs"] = same
@@ -2047,7 +2056,7 @@ def page_index(site, stores, ctx):
     shown = shown_season()
     sk = SEASON_KINDS[season_kind(shown)] if shown else None
     season_btn = (f'<a class="btn btn-season" href="{p}lists/{sk["slug"]}.html">{e(label(sk["short"]))}</a>' if sk else "")
-    hero_h1 = L('<span class="hero-brand">二郎ログ</span>いま開いてる<em>二郎</em>は<span class="hero-count" data-open-count>—</span>店',
+    hero_h1 = L('<span class="hero-brand">二郎ログ</span>いま開いてるラーメン<em>二郎</em>は<span class="hero-count" data-open-count>—</span>店',
                 '<span class="hero-brand">Jiro Log</span><span class="hero-count" data-open-count>—</span> <em>Jiro</em> shops are open now')
     body = f"""
 <section class="hero">
@@ -2129,7 +2138,7 @@ def page_stores(site, stores, ctx):
         groups.append(f'<section class="area-group" data-area="{e(a)}"><h2>{head} <span class="muted small">{len(items)}</span></h2>'
                       f'<ul class="store-grid">{"".join(store_card(s, p) for s in items)}</ul></section>')
     body = f"""
-<h1 class="page-title">{L('直系店舗一覧', 'Ramen Jiro shops')}</h1>
+<h1 class="page-title">{L('ラーメン二郎 直系全店舗一覧', 'All Ramen Jiro shops')}</h1>
 {stores_tabs(p, "list")}
 <p class="muted small">{L(f'全 {len([s for s in active if s.get("status") != "upcoming"])} 店（休業中を含む）', f'{len([s for s in active if s.get("status") != "upcoming"])} shops (including temporarily closed)')}</p>
 <p class="small">{L('曜日別', 'By day')}: {lists_line(p)[0]}<br>{L('条件別', 'Lists')}: {lists_line(p)[1]}</p>
@@ -2148,7 +2157,8 @@ def page_stores(site, stores, ctx):
 </form>
 {''.join(groups)}
 <p class="muted small">{L('営業時間は目安です。麺切れ・臨時休業はよくあるので、公式アカウントを確認してから行きましょう。', 'Hours are approximate. Shops often close early when noodles run out, or close for the day without notice — check the official account first.')}</p>"""
-    return pg, layout(site, pg, title=L("ラーメン二郎 直系全店舗一覧（営業時間・定休日）", "All Ramen Jiro shops: hours and closing days"), body=body, page="stores", ad=True,
+    n_shops = len([s for s in active if s.get("status") != "upcoming"])
+    return pg, layout(site, pg, title=L(f"ラーメン二郎 直系全店舗一覧（全{n_shops}店）営業時間・定休日", f"All {n_shops} Ramen Jiro shops: hours and closing days"), body=body, page="stores", ad=True,
                       description=L("直系ラーメン二郎の全店舗一覧。いま営業中・日曜営業・朝営業などで絞り込めます。",
                                     "Every official Ramen Jiro shop, filterable by open now, Sunday hours, morning or late opening."),
                       scripts=["assets/stores.js"])
@@ -2740,6 +2750,20 @@ def merge_feeds(ctx, feeds):
 
 TAKEOUT_RE = re.compile(r"持ち帰り|テイクアウト|お土産|豚一本")
 ADDON_RE = re.compile(r"変更|追加|増し|増券|トッピング|たまご|玉子|卵|味玉|うずら|ネギ|ねぎ|キムチ|生姜|しょうが|ショウガ|チーズ|マヨ|ニラ|海苔|のり|ライス|ドリンク|飲料")
+
+
+BOWL_RE = re.compile(r"ラーメン|つけ麺|つけめん|汁なし|まぜそば|沖縄そば|プチ二郎|^(?:小|大|中|並|ミニ|少なめ|半分|プチ|特盛|大盛|豚|ぶた|ブタ|麺少なめ)")
+# ADDON_RE をそのまま使うと「ミニラーメン」が「ニラ」に当たるので、ここでは別に書く
+NOT_BOWL_RE = re.compile(r"鍋|ビール|茶|エプロン|マシ|脂|学割|学生|県民|変更|追加|増し|増券|トッピング|たまご|玉子|卵|味玉|うずら|ネギ|ねぎ|"
+                         r"キムチ|生姜|しょうが|ショウガ|チーズ|マヨ|(?<!ミ)ニラ|海苔|のり|ライス|ドリンク|飲料|" + TAKEOUT_RE.pattern)
+
+
+def is_bowl(m):
+    """検索結果用の値段の幅に入れてよい、ふつうに頼める一杯か。追加券・トッピング・飲み物・鍋・持ち帰り・学割などの限られた値段は入れない。
+    名前のかっこの中（「ヤサイの代わりにネギ」などの説明）は見ない。"""
+    price = m.get("price")
+    core = re.sub(r"（[^）]*）|\([^)]*\)", "", m["name"]).strip()
+    return isinstance(price, int) and price >= 500 and bool(BOWL_RE.search(core)) and not NOT_BOWL_RE.search(core)
 
 
 def menu_kind(name, price):
