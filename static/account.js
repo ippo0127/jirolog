@@ -236,6 +236,7 @@
     $("[data-profile-on]").hidden = !on;
     drawMe();
     drawKeep();
+    drawWhere();
     $("[data-share-box]").hidden = !isPub();
     if (!on) return;
     const url = pageUrl(account.handle);
@@ -613,7 +614,8 @@
         if (r.ok) {
           if (account) return; // 待っている間にログインした
           dropDeleted();
-          account = { handle: r.data.handle, name: r.data.name, token: r.data.token, show_dates: false, public: false };
+          // here: この端末（このアプリ）で自動で作った登録。ホーム画面のアプリの案内に使う（ログインし直すと消える）
+          account = { handle: r.data.handle, name: r.data.name, token: r.data.token, show_dates: false, public: false, here: true };
           store(account);
           keepToken();
           render();
@@ -951,10 +953,75 @@
     return { ok: true };
   }
 
+  // ---- アプリの中のブラウザ・ホーム画面のアプリで開いたときの案内（どこで開いているかは app.js の where）。
+  // どちらも Safari・Chrome とは記録の保存場所が別。アプリの中では「ブラウザで開いてから記録する」か「合言葉をコピーしてブラウザでログインする」へ、
+  // ホーム画面のアプリ（まだログインしていない・自動で預けただけ）では「Safari の記録にログインする」へ送る。「このまま使う」でその端末では出さない
+  const WHERE_OK = "jirolog.where.ok";
+  let whereReady = false; // Cookie から登録を戻せるか確かめるまでは出さない（戻ったら中身が変わるので）
+  function drawWhere() {
+    const el = document.querySelector("[data-where]"), w = window.JL.where;
+    if (!el || !w) return;
+    if (!whereReady) { el.hidden = true; return; }
+    let ok = false;
+    try { ok = localStorage.getItem(WHERE_OK) === "1"; } catch (_) { /* 読めない環境 */ }
+    const homeNew = w.homeApp && (!account || (isAuto() && account.here));
+    el.hidden = ok || !(w.inApp || homeNew);
+    if (el.hidden) return;
+    const later = `<button class="btn btn-small" type="button" data-where-ok>${t("このまま使う", "Keep using this")}</button>`;
+    if (w.inApp) {
+      const app = w.inApp === "app" ? t("アプリ", "an app") : w.inApp === "Google" ? t("Google アプリ", "the Google app") : t(`${w.inApp} のアプリ`, w.inApp);
+      const u = new URL(location.href);
+      u.searchParams.set("openExternalBrowser", "1");
+      const line = w.inApp === "LINE";
+      const open = line ? `<a class="btn${account ? "" : " btn-primary"}" href="${window.JL.esc(u.pathname + u.search + u.hash)}">${t("ブラウザで開く", "Open in your browser")}</a>` : "";
+      const browser = w.ios ? "Safari" : t("ブラウザ", "browser");
+      const sep = t("ここでつけた記録は、Safari・Chrome などのブラウザで二郎ログを開いても出てきません（記録が保存される場所が別のため）。",
+        "Entries you add here won’t show up when you open Jiro Log in Safari, Chrome or another browser (they are stored separately). ");
+      let body, acts;
+      if (account) {
+        body = sep + t("ブラウザに移すときは、「合言葉をコピー」を押してから、ブラウザで二郎ログのマイログを開き、右上のボタンから「合言葉でログイン」に貼り付けてください。ブラウザにある記録とあわせて1つになります。",
+          "To move them, tap “Copy passphrase”, open My log in your browser, and paste it under “Log in with your passphrase” (top-right button). Both logs are combined.");
+        acts = `<button class="btn btn-primary" type="button" data-where-copy>${t("合言葉をコピー", "Copy passphrase")}</button>${open}${later}`;
+      } else {
+        body = sep + t("ブラウザで開いてから記録してください。", "Please open this page in your browser before logging.") +
+          (line ? "" : t(`画面の「…」などのメニューから「${browser}で開く」を選びます。`, ` Use the app’s menu (“…”) and choose “Open in ${browser}”.`));
+        acts = open + (line ? "" : `<button class="btn" type="button" data-where-link>${t("リンクをコピー", "Copy link")}</button>`) + later;
+      }
+      el.innerHTML = `<p><strong>${t(`${app}の中で開いています`, `You are in ${app}’s built-in browser`)}</strong></p><p class="small">${body}</p><div class="actions">${acts}</div>`;
+      return;
+    }
+    el.innerHTML = `<p><strong>${t("Safari でつけた記録は、ここには出てきません", "Entries from Safari don’t show up here")}</strong></p>` +
+      `<p class="small">${t("ホーム画面の二郎ログは、Safari とは記録の保存場所が別です。Safari でも記録していたときは、ログインすると、ここでつけた記録とあわせて1つになります。パスキーを作っていないときは、Safari で二郎ログのマイログを開き、右上のボタンから「合言葉」の「コピー」を押してから、ここの「合言葉でログイン」に貼り付けてください。",
+        "The Jiro Log on your Home Screen stores entries separately from Safari. If you also logged in Safari, log in here and both logs are combined. Without a passkey, open My log in Safari, tap the top-right button, copy your passphrase, then paste it here under “Log in with your passphrase”.")}</p>` +
+      `<div class="actions">${pkSupported ? `<button class="btn btn-primary" type="button" data-where-pk>${t("パスキーでログイン", "Log in with a passkey")}</button>` : ""}` +
+      `<button class="btn" type="button" data-where-token>${t("合言葉でログイン", "Log in with your passphrase")}</button>${later}</div>`;
+  }
+  const whereEl = document.querySelector("[data-where]");
+  if (whereEl) whereEl.addEventListener("click", (ev) => {
+    const b = ev.target.closest && ev.target.closest("button");
+    if (!b) return;
+    if (b.matches("[data-where-ok]")) {
+      try { localStorage.setItem(WHERE_OK, "1"); } catch (_) { /* 保存できない環境 */ }
+      drawWhere();
+    } else if (b.matches("[data-where-copy]")) {
+      if (account) copy(account.token, b);
+    } else if (b.matches("[data-where-link]")) {
+      copy(location.href, b);
+    } else if (b.matches("[data-where-pk]")) {
+      openSettings(true);
+      const pk = $("[data-pk-login-btn]");
+      if (pk) pk.click();
+    } else if (b.matches("[data-where-token]")) {
+      openSettings(true);
+      const d = $("details.restore");
+      if (d) { d.open = true; d.scrollIntoView({ block: "center" }); d.querySelector("input[name=token]").focus({ preventScroll: true }); }
+    }
+  });
+
   window.JLAccount = {
     photo: { set: setPhoto, drop: dropPhoto, url: (key) => `${API}/api/photo?k=${encodeURIComponent(key)}`,
       msg: (err) => (err === "soon" ? t("写真はまもなく貼れるようになります", "Photos are coming soon") : ERR[err] || ERR.network) },
-    changed: () => { if (account) schedule(); else autoKeep(); drawKeep(); },
+    changed: () => { if (account) schedule(); else autoKeep(); drawKeep(); drawWhere(); },
     active: () => !!account,
     isPublic: isPub,
     backup: () => (account ? { handle: account.handle, token: account.token } : null),
@@ -964,5 +1031,5 @@
   fromHash();
   if (account) { schedule(800); loadPasskeys(); }
   keepReady = restoreKept();
-  keepReady.then(autoKeep);
+  keepReady.then(() => { whereReady = true; drawWhere(); }).then(autoKeep);
 })();

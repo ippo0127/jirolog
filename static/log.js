@@ -304,7 +304,7 @@
         `<button class="btn btn-small btn-danger" type="button" data-del="${id}">${t("消す", "Delete")}</button><span class="small muted" data-photo-msg="${id}"></span></div></details></li>`;
     }).join("") || `<li class="muted">${entries.length ? t("この期間の記録はありません。", "Nothing in this period.")
       : t("まだ記録がありません。上のフォームから記録しましょう。", "Nothing logged yet. Use the form above to add your first bowl.") +
-        (API && !acct() ? " " + t('前に登録していた人は、<a href="#profile">ログイン</a>すると記録が戻ります。', 'Signed up before? <a href="#profile">Log in</a> to get your log back.') : "")}</li>`;
+        (API && !acct() ? " " + t('前に登録していた人や、ほかの端末・アプリで記録していた人は、<a href="#profile">ログイン</a>すると記録が出ます。', 'Signed up before, or logged on another device or app? <a href="#profile">Log in</a> to see your log here.') : "")}</li>`;
     for (const d of listEl.querySelectorAll("details[data-id]")) if (openIds.has(d.dataset.id)) d.open = true;
     // フォームの写真の欄: 公開している人は「写真を貼る」、そうでなければ案内
     // コメントと写真は公開している人だけ（公開しない登録の人には「公開すると貼れます」）

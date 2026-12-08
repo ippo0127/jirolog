@@ -2433,6 +2433,7 @@ def page_log(site, stores, ctx):
 <p class="small muted u-keep" data-keep-line hidden>{L('記録は非公開でサーバーにも預けています（', 'Your log is privately kept on our server (')}<button class="text-btn" type="button" data-keep-off>{L('預けない', 'stop')}</button>{L('）', ')')}</p>
 <p class="small muted u-keep" data-keep-local hidden>{L('記録はこの端末の中だけです（', 'Your log is only on this device (')}<button class="text-btn" type="button" data-keep-on>{L('サーバーに預ける', 'keep it on the server')}</button>{L('）', ')')}</p>
 <p class="small muted u-sync"><span data-sync-status></span></p>
+<div class="token-box" data-where hidden></div>
 
 {profile_notices()}
 </div>

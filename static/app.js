@@ -278,7 +278,36 @@
 
   // 公開プロフィールの顔: 写真があれば写真、なければ既定のアイコン（ヤサイを盛った丼）
   const DEFAULT_AVATAR = root + "assets/avatar.svg";
-  window.JL = { J, EN, t, esc, now, status, rangesOn, rangesText, toMin, fmt, iso, log, byId, activeStores, stampHTML, nowPeriods, periodsHTML, cardHTML, render, root, APPLE, mapsURL, WD, DAYS, sname, snick, sarea, saccess, DEFAULT_AVATAR };
+
+  // ---- どこで開いているか。アプリの中のブラウザ（LINE・X・Instagram・Google アプリなど）と、iPhone のホーム画面に追加した二郎ログは、
+  // どちらも Safari・Chrome とは記録の保存場所が別（Safari でつけた記録が出てこない）。マイログで案内する（account.js の drawWhere）
+  const UA = navigator.userAgent, IOS = /iPhone|iPad|iPod/.test(UA);
+  const standalone = navigator.standalone === true || !!(window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+  const inApp = standalone ? "" : / Line\//.test(UA) ? "LINE" : /Instagram/.test(UA) ? "Instagram" : /FBAN|FBAV|FB_IAB/.test(UA) ? "Facebook"
+    : /Twitter/.test(UA) ? "X" : /YJApp/.test(UA) ? "Yahoo! JAPAN" : IOS && /\bGSA\//.test(UA) ? "Google"
+    : (IOS && !/Safari\//.test(UA)) || (/Android/.test(UA) && /; wv\)/.test(UA)) ? "app" : "";
+  // Android はホーム画面に追加しても Chrome と同じ保存場所なので、別になるのは iPhone・iPad・Mac だけ
+  const where = { inApp, homeApp: standalone && !/Android/.test(UA), ios: IOS };
+  // LINE の中では、まだ記録のない人がマイログへのリンクを押したら、ふだんのブラウザで開く（LINE の openExternalBrowser=1）
+  const XB = "openExternalBrowser";
+  const fresh = () => { try { return !log.load().entries.length && !localStorage.getItem("jirolog.account.v1"); } catch (_) { return false; } };
+  if (inApp === "LINE") {
+    document.addEventListener("click", (ev) => {
+      const a = ev.target.closest && ev.target.closest("a[href]");
+      if (!a || !fresh()) return;
+      const u = new URL(a.href, location.href);
+      if (u.origin !== location.origin || !/^\/(en\/)?log(\.html)?$/.test(u.pathname) || u.searchParams.has(XB)) return;
+      u.searchParams.set(XB, "1");
+      a.href = u.href;
+    }, true);
+  } else if (new URLSearchParams(location.search).has(XB)) {
+    // ブラウザで開き直したあとは、アドレスから外しておく
+    const u = new URL(location.href);
+    u.searchParams.delete(XB);
+    history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+  }
+
+  window.JL = { J, EN, t, esc, now, status, rangesOn, rangesText, toMin, fmt, iso, log, byId, activeStores, stampHTML, nowPeriods, periodsHTML, cardHTML, render, root, APPLE, mapsURL, WD, DAYS, sname, snick, sarea, saccess, DEFAULT_AVATAR, where };
 
   // 広告を止めた端末（?noads=1 を開いた端末。layout の noads_js）では、下にそう出して戻すリンクを見せる
   if (document.documentElement.classList.contains("noads")) { const n = document.querySelector("[data-noads-line]"); if (n) n.hidden = false; }
