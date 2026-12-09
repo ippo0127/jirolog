@@ -6,6 +6,7 @@
   const { J, EN, t, esc, log, byId, activeStores, stampHTML, nowPeriods, periodsHTML, root, WD, sname, sarea } = window.JL;
   const F = form.elements;
   const msg = document.querySelector("[data-log-msg]");
+  const notes = new Map(); // 記録のそばに出す知らせ（「記録しました」・写真の様子）。一覧を描き直しても残し、次に記録の欄を開いたら消す
   const API = document.body.dataset.api;
   const acct = () => (window.JLAccount && window.JLAccount.active() ? window.JLAccount : null);
 
@@ -93,6 +94,7 @@
   function openAdd(open, scroll) {
     if (!addBox) return;
     addBox.hidden = !open;
+    if (open) notes.clear();
     if (addBtn) addBtn.setAttribute("aria-expanded", String(open));
     if (open && scroll) { addBox.scrollIntoView({ block: "start", behavior: "smooth" }); F.store.focus({ preventScroll: true }); }
   }
@@ -116,6 +118,7 @@
   }
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const photoNote = (id, text) => {
+    if (text) notes.set(id, text); else notes.delete(id);
     const m = document.querySelector(`[data-log-list] [data-photo-msg="${CSS.escape(id)}"]`);
     if (m) m.textContent = text;
   };
@@ -180,7 +183,7 @@
   function showEntry(id, date) {
     const listEl = document.querySelector("[data-log-list]");
     const find = () => listEl.querySelector(`details[data-id="${CSS.escape(id)}"]`);
-    if (!find()) { monthSel.value = date.slice(0, 7); draw(); }
+    if (!find()) { monthSel.value = date.slice(0, 7); monthPicked = true; draw(); }
     const d = find();
     if (!d) return;
     d.open = true;
@@ -233,28 +236,34 @@
       }
       return;
     }
+    // 記録したら欄を閉じて、一覧のその記録を開いて見せる（「記録しました」と写真の様子はその記録のそばに出す）
     const saved = t(`${sname(byId[F.store.value])} を記録しました`, `Saved: ${sname(byId[F.store.value])}`);
-    msg.textContent = saved;
+    msg.textContent = "";
     // ブラウザに記録を消さずに残してもらう（対応しているブラウザだけ。断られても何もしない）
     if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => p || navigator.storage.persist()).catch(() => {});
     clearFields();
     syncMenu();
-    monthSel.value = "recent";
+    monthPicked = false;
+    openAdd(false);
     draw();
     window.JL.render();
     changed();
+    showEntry(id, fields.date);
     const file = pendingPhoto, a = acct();
     clearPhoto();
+    photoNote(id, file && a ? saved + t("。写真を確かめています…", ". Checking the photo…") : saved);
     if (file && a) {
-      msg.textContent = saved + t("。写真を確かめています…", ". Checking the photo…");
       const r = await a.photo.set(id, file);
-      msg.textContent = r.ok ? saved + t("（写真つき）", " (with photo)") : saved + t("。写真は貼れませんでした: ", ". The photo was not added: ") + a.photo.msg(r.error);
+      photoNote(id, r.ok ? saved + t("（写真つき）", " (with photo)") : saved + t("。写真は貼れませんでした: ", ". The photo was not added: ") + a.photo.msg(r.error));
     }
   });
 
   // 記録一覧: 最初は直近1か月。それより前は年月を選ぶ（その月の分だけ出す）
   const monthSel = document.querySelector("[data-log-month]");
-  monthSel.addEventListener("change", () => draw());
+  // 本人が期間を選んだら、描き直してもその期間のまま。選んでいなければ、描くたびに「記録のある中でいちばん新しい期間」にする
+  // （サーバーから記録が戻る前に一度描いても「直近1か月（0）」のまま残らないように）
+  let monthPicked = false;
+  monthSel.addEventListener("change", () => { monthPicked = true; draw(); });
   const monthLabel = (m) => t(`${m.slice(0, 4)}年${Number(m.slice(5))}月`, m);
 
   function draw() {
@@ -276,10 +285,10 @@
     const recent = entries.filter((e) => e.date >= since);
     const months = {};
     for (const e of entries) months[e.date.slice(0, 7)] = (months[e.date.slice(0, 7)] || 0) + 1;
-    const keep = monthSel.value;
+    const keep = monthPicked ? monthSel.value : "";
     monthSel.innerHTML = `<option value="recent">${t(`直近1か月（${recent.length}）`, `Last 30 days (${recent.length})`)}</option>` +
       Object.entries(months).map(([m, n]) => `<option value="${m}">${esc(monthLabel(m))}（${n}）</option>`).join("");
-    // 前に選んでいた月を残す。初めは直近1か月（その間の記録がなければ、いちばん新しい月）
+    // 本人が選んだ期間を残す。選んでいなければ直近1か月（その間の記録がなければ、記録のあるいちばん新しい月）
     monthSel.value = keep && (keep === "recent" || months[keep]) ? keep : (recent.length || !entries.length ? "recent" : Object.keys(months)[0]);
     monthSel.hidden = !entries.length;
     const shown = monthSel.value === "recent" ? recent : entries.filter((e) => e.date.startsWith(monthSel.value));
@@ -306,6 +315,7 @@
       : t("まだ記録がありません。上のフォームから記録しましょう。", "Nothing logged yet. Use the form above to add your first bowl.") +
         (API && !acct() ? " " + t('前に登録していた人や、ほかの端末・アプリで記録していた人は、<a href="#profile">ログイン</a>すると記録が出ます。', 'Signed up before, or logged on another device or app? <a href="#profile">Log in</a> to see your log here.') : "")}</li>`;
     for (const d of listEl.querySelectorAll("details[data-id]")) if (openIds.has(d.dataset.id)) d.open = true;
+    notes.forEach((text, id) => { const m = listEl.querySelector(`[data-photo-msg="${CSS.escape(id)}"]`); if (m) m.textContent = text; });
     // フォームの写真の欄: 公開している人は「写真を貼る」、そうでなければ案内
     // コメントと写真は公開している人だけ（公開しない登録の人には「公開すると貼れます」）
     const a = acct(), on = !!a, pub = on && (!a.isPublic || a.isPublic());
