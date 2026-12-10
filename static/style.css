@@ -573,7 +573,6 @@ p .c-sp, p .c-norm, p .c-off, p .c-unk { padding: 0 4px; border-radius: 4px; }
 .btn-post { padding: 9px 22px; font-size: .95rem; }
 .btn-post[aria-expanded="true"] { background: #b0000e; border-color: #b0000e; }
 .u-sync { margin: 0 0 .6rem; }
-.log-intro { margin: .1rem 0 .5rem; }
 .u-keep { margin: 0 0 .3rem; }
 .settings-panel.is-auto { display: flex; flex-direction: column; }
 .settings-panel.is-auto > [data-profile-off] { order: 2; }

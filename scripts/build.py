@@ -2431,7 +2431,6 @@ def page_log(site, stores, ctx):
   <ul class="u-facts small" data-me-facts hidden></ul>
   <button class="btn btn-primary btn-post" type="button" data-add-btn aria-expanded="false" aria-controls="add">{L('記録する', 'Add a visit')}</button>
 </div>
-<p class="small muted log-intro" data-log-intro>{L('食べた直系ラーメン二郎を記録すると、行った店がスタンプで埋まり、全店制覇まであと何店かがわかります。登録なし・無料ですぐ使えます。', 'Log the Ramen Jiro shops you eat at: each visit fills a stamp, and you can see how many shops are left to visit them all. Free, no sign-up needed.')}</p>
 <p class="small muted u-keep" data-keep-line hidden>{L('記録は非公開でサーバーにも預けています（', 'Your log is privately kept on our server (')}<button class="text-btn" type="button" data-keep-off>{L('預けない', 'stop')}</button>{L('）', ')')}</p>
 <p class="small muted u-keep" data-keep-local hidden>{L('記録はこの端末の中だけです（', 'Your log is only on this device (')}<button class="text-btn" type="button" data-keep-on>{L('サーバーに預ける', 'keep it on the server')}</button>{L('）', ')')}</p>
 <p class="small muted u-sync"><span data-sync-status></span></p>
