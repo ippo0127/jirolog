@@ -2076,8 +2076,8 @@ def page_index(site, stores, ctx):
 <section class="hero">
   <div class="hero-text">
     <h1>{hero_h1}</h1>
-    <p class="hero-sub">{L(f'<strong>二郎ログ</strong>は、全国 <strong>{len(active)}</strong> 店{paused_ja}の直系ラーメン二郎の営業時間・定休日・ルール・系譜をまとめた非公式の情報サイトです。時刻は日本時間 <span data-clock>--:--</span> で計算。',
-                            f'<strong>Jiro Log</strong> is an unofficial guide to all <strong>{len(active)}</strong> official Ramen Jiro shops in Japan{paused_en}: hours, closing days, house rules and lineage. Now in Japan: <span data-clock>--:--</span>.')}</p>
+    <p class="hero-sub">{L(f'<strong>二郎ログ</strong>（Jiro Log）は、全国 <strong>{len(active)}</strong> 店{paused_ja}の直系ラーメン二郎の営業時間・定休日・ルール・系譜をまとめた非公式の情報サイトです。食べた店を記録して全店制覇も目指せます。時刻は日本時間 <span data-clock>--:--</span> で計算。',
+                            f'<strong>Jiro Log</strong> is an unofficial guide to all <strong>{len(active)}</strong> official Ramen Jiro shops in Japan{paused_en}: hours, closing days, house rules and lineage. You can also log the shops you eat at and work toward visiting them all. Now in Japan: <span data-clock>--:--</span>.')}</p>
     <div class="actions">
       <a class="btn btn-primary" href="{p}stores/index.html#open=1">{L('営業中の店を見る', 'Shops open now')}</a>
       <a class="btn" href="{p}map.html">{L('地図で探す', 'Map')}</a>
@@ -2130,7 +2130,7 @@ def page_index(site, stores, ctx):
         site_ld = jsonld({"@context": "https://schema.org", "@type": "Organization", "name": site["name"], "alternateName": site.get("name_en", ""),
                           "url": root_url, "logo": root_url + "assets/icon-512.png"})
         site_ld += jsonld({"@context": "https://schema.org", "@type": "WebSite", "name": site["name"],
-                          "alternateName": [site.get("name_en", ""), "jirolog"], "url": site["base_url"].rstrip("/") + "/",
+                          "alternateName": [site.get("name_en", ""), "JiroLog", "jirolog"], "url": site["base_url"].rstrip("/") + "/",
                           "inLanguage": "ja"})
     return pg, layout(site, pg, title=L("ホーム", "Home"), body=body, page="index", head_extra=site_ld)
 
@@ -2431,6 +2431,7 @@ def page_log(site, stores, ctx):
   <ul class="u-facts small" data-me-facts hidden></ul>
   <button class="btn btn-primary btn-post" type="button" data-add-btn aria-expanded="false" aria-controls="add">{L('記録する', 'Add a visit')}</button>
 </div>
+<p class="small muted log-intro" data-log-intro>{L('食べた直系ラーメン二郎を記録すると、行った店がスタンプで埋まり、全店制覇まであと何店かがわかります。登録なし・無料ですぐ使えます。', 'Log the Ramen Jiro shops you eat at: each visit fills a stamp, and you can see how many shops are left to visit them all. Free, no sign-up needed.')}</p>
 <p class="small muted u-keep" data-keep-line hidden>{L('記録は非公開でサーバーにも預けています（', 'Your log is privately kept on our server (')}<button class="text-btn" type="button" data-keep-off>{L('預けない', 'stop')}</button>{L('）', ')')}</p>
 <p class="small muted u-keep" data-keep-local hidden>{L('記録はこの端末の中だけです（', 'Your log is only on this device (')}<button class="text-btn" type="button" data-keep-on>{L('サーバーに預ける', 'keep it on the server')}</button>{L('）', ')')}</p>
 <p class="small muted u-sync"><span data-sync-status></span></p>
@@ -2550,8 +2551,8 @@ def page_log(site, stores, ctx):
   <p class="muted small">{L('書き出した JSON には合言葉も入るので、人に渡さないでください。', 'The exported JSON contains your passphrase. Do not share it.')}</p>
 </details>
 """
-    return pg, layout(site, pg, title=L("マイ二郎ログ", "My Jiro log"), body=body, page="log", scripts=["assets/log.js", "assets/account.js"], share=False,
-                      description=L("食べた直系ラーメン二郎を記録して全店制覇を目指すログ。", "Log your Ramen Jiro visits and work toward visiting every shop."), ad=True)
+    return pg, layout(site, pg, title=L("マイ二郎ログ（二郎の記録・全店制覇スタンプ）", "My Jiro log: record your Ramen Jiro visits"), body=body, page="log", scripts=["assets/log.js", "assets/account.js"], share=False,
+                      description=L("食べた直系ラーメン二郎を記録する無料のログ。登録なしですぐ使え、行った店がスタンプで埋まって全店制覇を目指せる。記録を公開すると、ランキングやひろばにも載る。", "A free log for your Ramen Jiro visits. No sign-up needed: each shop you visit fills a stamp as you work toward visiting them all. Publish your log to join the ranking and the recent bowls feed."), ad=True)
 
 
 def page_news(site, stores, ctx):

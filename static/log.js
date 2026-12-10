@@ -269,6 +269,8 @@
   function draw() {
     const entries = log.load().entries.slice().sort((a, b) => (b.date + b.created).localeCompare(a.date + a.created));
     const counts = log.counts();
+    const intro = document.querySelector("[data-log-intro]"); // はじめての人（と検索）向けの1行。記録があれば出さない
+    if (intro) intro.hidden = entries.length > 0;
     const act = activeStores();
     const done = act.filter((s) => counts[s.id]);
 
