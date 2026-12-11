@@ -277,7 +277,8 @@
   offlineNote();
 
   // 公開プロフィールの顔: 写真があれば写真、なければ既定のアイコン（ヤサイを盛った丼）
-  const DEFAULT_AVATAR = root + "assets/avatar.svg";
+  // 画像は言語の根（英語版は en/）ではなく、共通の assets/ にある
+  const DEFAULT_AVATAR = (document.body ? document.body.dataset.assets || "" : "") + "assets/avatar.svg";
 
   // ---- どこで開いているか。アプリの中のブラウザ（LINE・X・Instagram・Google アプリなど）と、iPhone のホーム画面に追加した二郎ログは、
   // どちらも Safari・Chrome とは記録の保存場所が別（Safari でつけた記録が出てこない）。マイログで案内する（account.js の drawWhere）
