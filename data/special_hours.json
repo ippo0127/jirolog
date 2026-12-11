@@ -13,7 +13,7 @@
    "core_to": "2027-01-04",
    "show_from": "2026-12-20",
    "show_to": "2027-01-10",
-   "checked": "2026-12-04",
+   "checked": "2026-12-12",
    "trend": "例年、多くの店は12月28〜30日ごろまで営業し、1月4〜6日ごろから再開します。大晦日と三が日に開いている店は数店です。昨シーズンの大晦日（2025年12月31日）に営業した直系は8店（小滝橋通り・立川・仙台・新潟・越谷・前橋千代田町・一橋学園・柏）、その前のシーズンの1月2日（2025年）に営業した直系は6店でした（いずれも直系二郎大好きマン調べ）。今シーズンも同じとは限りません。",
    "trend_en": "Most shops usually stay open until around 28–30 December and reopen around 4–6 January; only a handful open on New Year's Eve and the first three days of January. Last season, 8 shops opened on 31 Dec 2025 (Otakibashi-dori, Tachikawa, Sendai, Niigata, Koshigaya, Maebashi Chiyodamachi, Hitotsubashi-gakuen and Kashiwa), and the season before only 6 opened on 2 Jan 2025 (counts by Jiro Daisuki Man). This season may differ.",
    "sources": [
@@ -45,6 +45,162 @@
       "label": "公式 X（12月の営業カレンダー）",
       "url": "https://x.com/Jiro_Yaenkaido2/status/2127540879477162490",
       "date": "2026-12-01"
+     }
+    },
+    "nishidai": {
+     "days": {
+      "2026-12-29": "normal",
+      "2026-12-30": [],
+      "2026-12-31": [],
+      "2027-01-01": [],
+      "2027-01-02": [],
+      "2027-01-03": [],
+      "2027-01-04": "normal"
+     },
+     "note": "12/29は昼・夜とも100食限定。12/30は持ち帰りのみ",
+     "note_en": "29 Dec: 100 bowls each for lunch and dinner. 30 Dec: takeout only",
+     "source": {
+      "label": "公式 X（年末年始の営業予定）",
+      "url": "https://x.com/jiro_nishidai/status/2127938361998676338",
+      "date": "2026-12-02"
+     }
+    },
+    "kawasaki": {
+     "days": {
+      "2026-12-26": [
+       [
+        "11:00",
+        "14:00"
+       ]
+      ],
+      "2026-12-27": [],
+      "2026-12-28": [],
+      "2026-12-29": [],
+      "2026-12-30": [],
+      "2026-12-31": [],
+      "2027-01-01": [],
+      "2027-01-02": [],
+      "2027-01-03": [],
+      "2027-01-04": [],
+      "2027-01-05": [],
+      "2027-01-06": [],
+      "2027-01-07": []
+     },
+     "source": {
+      "label": "メルマガ（X の転載アカウント）",
+      "url": "https://x.com/jiro_kwsk_bot/status/2127556045098672519",
+      "date": "2026-12-01"
+     }
+    },
+    "tachikawa": {
+     "partial": true,
+     "days": {
+      "2026-12-26": "normal",
+      "2026-12-27": "normal",
+      "2026-12-28": "normal",
+      "2026-12-29": "normal",
+      "2026-12-30": "normal",
+      "2026-12-31": "normal"
+     },
+     "note": "12/30・31の営業時間は後日発表",
+     "note_en": "Hours for 30–31 Dec to be announced",
+     "source": {
+      "label": "公式 X（12月の営業日）",
+      "url": "https://x.com/jirotachikawa/status/2129735560764043569",
+      "date": "2026-12-07"
+     }
+    },
+    "chiba": {
+     "partial": true,
+     "days": {
+      "2026-12-26": "normal",
+      "2026-12-27": "normal",
+      "2026-12-28": "normal",
+      "2026-12-29": "normal",
+      "2026-12-30": "normal",
+      "2026-12-31": []
+     },
+     "note": "12/30は通し営業（時間は未発表）",
+     "note_en": "30 Dec: open all day without a break (hours not announced)",
+     "source": {
+      "label": "公式 X（12月の予定）",
+      "url": "https://x.com/jiro_chiba/status/2127183556053225497",
+      "date": "2026-11-30"
+     }
+    },
+    "mejirodai": {
+     "partial": true,
+     "days": {
+      "2026-12-26": "normal",
+      "2026-12-27": "normal",
+      "2026-12-28": [
+       [
+        "11:00",
+        "15:00"
+       ]
+      ],
+      "2026-12-29": [],
+      "2026-12-30": [],
+      "2026-12-31": []
+     },
+     "source": {
+      "label": "公式 X（12月の予定）",
+      "url": "https://x.com/mejirodai_jiro/status/2127540348880928969",
+      "date": "2026-12-01"
+     }
+    },
+    "ichinoe": {
+     "partial": true,
+     "days": {
+      "2026-12-26": "normal",
+      "2026-12-27": "normal",
+      "2026-12-28": [],
+      "2026-12-29": [],
+      "2026-12-30": [],
+      "2026-12-31": []
+     },
+     "source": {
+      "label": "公式 X（12月の営業予定）",
+      "url": "https://x.com/ichinoejiro/status/2127127533049258264",
+      "date": "2026-11-30"
+     }
+    },
+    "aizu": {
+     "partial": true,
+     "days": {
+      "2026-12-26": "normal",
+      "2026-12-27": [
+       [
+        "11:00",
+        "15:00"
+       ],
+       [
+        "17:00",
+        "20:00"
+       ]
+      ],
+      "2026-12-28": [],
+      "2026-12-29": [],
+      "2026-12-30": [],
+      "2026-12-31": []
+     },
+     "source": {
+      "label": "公式 X（12月の予定）",
+      "url": "https://x.com/aizu_jiro/status/2127378223579476411",
+      "date": "2026-11-30"
+     }
+    },
+    "hitachinaka": {
+     "partial": true,
+     "days": {
+      "2026-12-27": []
+     },
+     "note": "12/27は持ち帰りのみ",
+     "note_en": "27 Dec: takeout only",
+     "source": {
+      "label": "公式 X",
+      "url": "https://x.com/26_hitachinaka/status/2129679813560717549",
+      "date": "2026-12-07"
      }
     }
    }

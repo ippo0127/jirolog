@@ -518,8 +518,12 @@ table.rank-table td.rank-n b { color: var(--ink); font-size: 1.05rem; font-weigh
 .btn-season { border-color: var(--red); color: var(--red-ink); }
 .chip-season { border-color: var(--red); color: var(--red-ink); font-weight: 700; }
 .day-jump { margin-bottom: 8px; }
-.day-list { list-style: none; padding: 0; margin: 0 0 14px; columns: 2 16em; column-gap: 24px; }
-.day-list li { padding: 2px 0; break-inside: avoid; }
+.day-list { list-style: none; padding: 0; margin: 0 0 6px; columns: 2 20em; column-gap: 32px; }
+.day-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--line); break-inside: avoid; }
+.day-hours { text-align: right; font-variant-numeric: tabular-nums; }
+.day-hours .nw { white-space: nowrap; }
+.day-hours .nw + .nw { margin-left: 8px; }
+.day-off { margin: 4px 0 14px; }
 table.cal-table { border-collapse: collapse; font-size: .8rem; min-width: 760px; width: 100%; }
 table.cal-table th, table.cal-table td { border-bottom: 1px solid var(--line); padding: 4px 5px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
 table.cal-table thead th { font-size: .72rem; color: var(--muted); line-height: 1.3; }

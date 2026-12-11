@@ -1955,11 +1955,13 @@ def page_season(site, stores, ctx, kind):
         link = f'<a href="{p}lists/holiday.html">{L("祝日に営業しているラーメン二郎", "Ramen Jiro shops open on public holidays")}</a>'
         notice += f'<p class="small">{L(K["hint"][0], K["hint"][1]).format(link=link)}</p>'
 
-    # 日付ごと: その日に開いている店（発表済みの店だけ。未発表の店は数だけ）
-    usual = f' <span class="muted small">{L("（ふだんどおり）", "(usual hours)")}</span>'
+    # 日付ごと: その日に開いている店（発表済みの店だけ。未発表の店は数だけ）。店名は左、時間は右にそろえ、
+    # 特別な営業は赤字（「ふだんどおり」を行ごとに書くと読みにくいので、色で分ける）。休む店は1行にまとめる
+    def shop_link(s):
+        return f'<a href="{p}stores/{e(s["id"])}.html">{e(short_name(s))}</a>'
     jump, day_parts = [], []
     for d in dates:
-        opened, closed, check, unknown = [], 0, 0, 0
+        opened, closed, check, unknown = [], [], 0, 0
         for s in shops:
             kind, r = season_day(season, s, d, hol)
             if kind == "unknown":
@@ -1967,27 +1969,32 @@ def page_season(site, stores, ctx, kind):
             elif kind == "check":
                 check += 1
             elif not r:
-                closed += 1
+                closed.append(s)
             else:
                 opened.append((s, kind, r))
-        counts = L(f"営業 {len(opened)} 店 · 休み {closed} 店" + (f" · 要確認 {check} 店" if check else "") + (f" · 未発表 {unknown} 店" if unknown else ""),
-                   f"open {len(opened)} · closed {closed}" + (f" · check {check}" if check else "") + (f" · not announced {unknown}" if unknown else ""))
-        items = "".join(f'<li><a href="{p}stores/{e(s["id"])}.html">{e(short_name(s))}</a> {e(fmt_ranges(r))}{"" if kind == "special" else usual}</li>'
+        counts = L(f"営業 {len(opened)} 店 · 休み {len(closed)} 店" + (f" · 要確認 {check} 店" if check else "") + (f" · 未発表 {unknown} 店" if unknown else ""),
+                   f"open {len(opened)} · closed {len(closed)}" + (f" · check {check}" if check else "") + (f" · not announced {unknown}" if unknown else ""))
+        items = "".join(f'<li>{shop_link(s)}<span class="day-hours{" c-sp" if kind == "special" else ""}">'
+                        + " ".join(f'<span class="nw">{e(fmt_ranges([x]))}</span>' for x in r) + '</span></li>'
                         for s, kind, r in opened)
         empty = L("営業を発表した店はまだありません。", "No shop has announced opening on this day yet.") if unknown else L("営業する店はありません。", "No shop opens on this day.")
+        off = (f'<p class="small muted day-off">{L("休み", "Closed")}: {L("・", ", ").join(shop_link(s) for s in closed)}</p>' if closed else "")
         jump.append(f'<a class="chip chip-link" href="#d-{d}">{e(day_label(d))}</a>')
         day_parts.append(f'<h3 id="d-{d}">{e(day_label(d))} <span class="muted small">{counts}</span></h3>'
-                         + (f'<ul class="day-list">{items}</ul>' if items else f'<p class="muted small">{empty}</p>'))
+                         + (f'<ul class="day-list">{items}</ul>' if items else f'<p class="muted small">{empty}</p>') + off)
 
-    # 店ごとのカレンダー（エリアごと）
+    # 店ごとのカレンダー（エリアごと）。表には発表のあった店だけを載せ、まだの店は表の下に名前だけ並べる（「?」だけの行が続くと読みにくい）
     head = "".join(f'<th scope="col"{" class=wkend" if dt.date.fromisoformat(d).weekday() >= 5 or d in hol else ""}>{day_head(d)}</th>' for d in dates)
     rows, cur = [], None
-    for s in shops:
+    waiting = [s for s in shops if s["id"] not in ents]
+    waiting_html = (f'<p class="small">{L(f"まだ発表のない店（{len(waiting)} 店）", f"Not announced yet ({len(waiting)} shops)")}: '
+                    f'{L("・", ", ").join(shop_link(s) for s in waiting)}</p>' if waiting else "")
+    for s in announced:
         if area_of(s) != cur:
             cur = area_of(s)
             rows.append(f'<tr class="cal-area"><th scope="rowgroup" colspan="{len(dates) + 1}">{e(area_label(cur))}</th></tr>')
         cells = "".join(cal_cell(*season_day(season, s, d, hol)) for d in dates)
-        rows.append(f'<tr><th scope="row"><a href="{p}stores/{e(s["id"])}.html">{e(short_name(s))}</a></th>{cells}</tr>')
+        rows.append(f'<tr><th scope="row">{shop_link(s)}</th>{cells}</tr>')
     legend = L(f'<span class="c-sp">11–15</span> {K["noun"][0]}の特別な営業 · <span class="c-norm">11–15</span> ふだんどおり · <span class="c-off">休</span> 休み · <span class="c-unk">?</span> 未発表・要確認',
                '<span class="c-sp">11–15</span> special hours · <span class="c-norm">11–15</span> usual hours · <span class="c-off">off</span> closed · <span class="c-unk">?</span> not announced / check')
 
@@ -2004,6 +2011,7 @@ def page_season(site, stores, ctx, kind):
 <section class="block">
   <h2>{L('日付で探す', 'By date')}</h2>
   <div class="chips day-jump">{''.join(jump)}</div>
+  <p class="small muted"><span class="c-sp">{L('赤字', 'Red')}</span> {L(f'は{K["noun"][0]}の特別な営業、黒字はふだんどおりの時間です。', 'marks special hours; black is the usual hours.')}</p>
   {''.join(day_parts)}
 </section>
 <section class="block">
@@ -2013,6 +2021,7 @@ def page_season(site, stores, ctx, kind):
     <thead><tr><th scope="col">{L('店', 'Shop')}</th>{head}</tr></thead>
     <tbody>{''.join(rows)}</tbody>
   </table></div>
+  {waiting_html}
 </section>"""
     body = f"""
 <nav class="crumb" aria-label="{L('パンくず', 'Breadcrumb')}"><a href="{p}index.html">{L('ホーム', 'Home')}</a> › <a href="{p}stores/index.html">{L('店舗', 'Shops')}</a> › {e(label(K['short']))}</nav>
