@@ -104,7 +104,9 @@
   if (addClose) addClose.addEventListener("click", () => { if (editing) toAddMode(); openAdd(false); if (addBtn) addBtn.focus(); });
   const fromAddHash = () => { if (location.hash === "#add") openAdd(true, true); };
   window.addEventListener("hashchange", fromAddHash);
-  if (params.get("store") || !log.load().entries.length) openAdd(true);
+  // 記録の欄を最初から開くのは、記録しに来たとき（店のページの「この店を記録する」= ?store=、ひろばの「記録する」= #add）だけ。
+  // 記録がまだない人にも、最初は閉じたまま（開いたとたんに入力欄が並ぶとわかりにくい）
+  if (params.get("store")) openAdd(true);
   fromAddHash();
 
   // 公開のコメントに入れられないもの（Worker の okComment と同じ決まり）: URL・@・ひどい言葉
