@@ -2542,6 +2542,7 @@ def page_log(site, stores, ctx):
   <summary class="block-head"><h2>{L('記録一覧', 'Your visits')}</h2><span class="small muted" data-log-count></span></summary>
   <p class="log-filter"><select data-log-month aria-label="{L('表示する期間', 'Period to show')}" hidden></select></p>
   <ol class="log-list" data-log-list></ol>
+  <p class="log-more" data-log-more hidden><button class="btn" type="button"></button></p>
 </details>
 
 <details class="block fold" id="more">

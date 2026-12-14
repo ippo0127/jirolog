@@ -181,12 +181,15 @@
     addSubmit.textContent = t("保存する", "Save changes");
     openAdd(true, true);
   }
-  // 編集のあと、その記録を記録一覧で開いて見せる（いま選んでいる期間に入らなければ、その月に切りかえる）
+  // 記録・編集のあと、その記録を記録一覧で開いて見せる（いま選んでいる年・年月に入らなければその月に切りかえ、
+  // 50件より後ろなら、そこまで「もっと見る」を押した形にする）
   function showEntry(id, date) {
     const listEl = document.querySelector("[data-log-list]");
-    const find = () => listEl.querySelector(`details[data-id="${CSS.escape(id)}"]`);
-    if (!find()) { monthSel.value = date.slice(0, 7); monthPicked = true; draw(); }
-    const d = find();
+    if (!inFilter(date, filter)) { filter = date.slice(0, 7); limit = PAGE; }
+    const i = sortedEntries().filter((e) => inFilter(e.date, filter)).findIndex((e) => e.id === id);
+    if (i >= limit) limit = Math.ceil((i + 1) / PAGE) * PAGE;
+    draw();
+    const d = listEl.querySelector(`details[data-id="${CSS.escape(id)}"]`);
     if (!d) return;
     d.open = true;
     const fold = d.closest("details.fold");
@@ -245,7 +248,6 @@
     if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => p || navigator.storage.persist()).catch(() => {});
     clearFields();
     syncMenu();
-    monthPicked = false;
     openAdd(false);
     draw();
     window.JL.render();
@@ -260,16 +262,20 @@
     }
   });
 
-  // 記録一覧: 最初は直近1か月。それより前は年月を選ぶ（その月の分だけ出す）
+  // 記録一覧: 全部の記録を新しい順に50件ずつ出し、「もっと見る」でさらに50件。年・年月を選ぶとその分だけにする
+  // （選んだ年・年月と「もっと見る」で広げた件数は、描き直しても残す。選び直したら50件に戻す）
   const monthSel = document.querySelector("[data-log-month]");
-  // 本人が期間を選んだら、描き直してもその期間のまま。選んでいなければ、描くたびに「記録のある中でいちばん新しい期間」にする
-  // （サーバーから記録が戻る前に一度描いても「直近1か月（0）」のまま残らないように）
-  let monthPicked = false;
-  monthSel.addEventListener("change", () => { monthPicked = true; draw(); });
+  const moreBox = document.querySelector("[data-log-more]");
+  const PAGE = 50;
+  let filter = "all", limit = PAGE; // filter: "all"、年（"2026"）、年月（"2026-12"）
+  monthSel.addEventListener("change", () => { filter = monthSel.value; limit = PAGE; draw(); });
+  moreBox.querySelector("button").addEventListener("click", () => { limit += PAGE; draw(); });
   const monthLabel = (m) => t(`${m.slice(0, 4)}年${Number(m.slice(5))}月`, m);
+  const inFilter = (date, f) => f === "all" || date.startsWith(f);
+  const sortedEntries = () => log.load().entries.slice().sort((a, b) => (b.date + b.created).localeCompare(a.date + a.created));
 
   function draw() {
-    const entries = log.load().entries.slice().sort((a, b) => (b.date + b.created).localeCompare(a.date + a.created));
+    const entries = sortedEntries();
     const counts = log.counts();
     const act = activeStores();
     const done = act.filter((s) => counts[s.id]);
@@ -283,17 +289,31 @@
     document.querySelector("[data-stamps]").innerHTML = stampHTML(counts);
 
     document.querySelector("[data-log-count]").textContent = entries.length ? t(`${entries.length} 件`, `${entries.length} entries`) : "";
-    const since = window.JL.iso(new Date(Date.now() + 9 * 3600e3 - 30 * 864e5)); // 日本時間で30日前
-    const recent = entries.filter((e) => e.date >= since);
-    const months = {};
-    for (const e of entries) months[e.date.slice(0, 7)] = (months[e.date.slice(0, 7)] || 0) + 1;
-    const keep = monthPicked ? monthSel.value : "";
-    monthSel.innerHTML = `<option value="recent">${t(`直近1か月（${recent.length}）`, `Last 30 days (${recent.length})`)}</option>` +
-      Object.entries(months).map(([m, n]) => `<option value="${m}">${esc(monthLabel(m))}（${n}）</option>`).join("");
-    // 本人が選んだ期間を残す。選んでいなければ直近1か月（その間の記録がなければ、記録のあるいちばん新しい月）
-    monthSel.value = keep && (keep === "recent" || months[keep]) ? keep : (recent.length || !entries.length ? "recent" : Object.keys(months)[0]);
+    // 選ぶ欄: すべて・年月（新しい順）。2年以上にまたがるときは、各年の月の前に「2026年」も入れる
+    const months = {}, years = {};
+    for (const e of entries) {
+      const m = e.date.slice(0, 7), y = e.date.slice(0, 4);
+      months[m] = (months[m] || 0) + 1; years[y] = (years[y] || 0) + 1;
+    }
+    const multiYear = Object.keys(years).length > 1;
+    const opt = (v, label, n) => `<option value="${v}">${esc(label)}${t(`（${n}）`, ` (${n})`)}</option>`;
+    let opts = opt("all", t("すべて", "All"), entries.length), lastY = "";
+    for (const [m, n] of Object.entries(months)) {
+      const y = m.slice(0, 4);
+      if (multiYear && y !== lastY) opts += opt(y, t(`${y}年`, y), years[y]);
+      lastY = y;
+      opts += opt(m, monthLabel(m), n);
+    }
+    monthSel.innerHTML = opts;
+    // 消したなどで選んでいた年・年月の記録がなくなったら、すべてに戻す
+    if (filter !== "all" && !(months[filter] || (multiYear && years[filter]))) { filter = "all"; limit = PAGE; }
+    monthSel.value = filter;
     monthSel.hidden = !entries.length;
-    const shown = monthSel.value === "recent" ? recent : entries.filter((e) => e.date.startsWith(monthSel.value));
+    const matched = entries.filter((e) => inFilter(e.date, filter));
+    const shown = matched.slice(0, limit);
+    const rest = matched.length - shown.length;
+    moreBox.hidden = rest <= 0;
+    moreBox.querySelector("button").textContent = t(`もっと見る（あと ${rest} 件）`, `Show more (${rest} left)`);
     const listEl = document.querySelector("[data-log-list]");
     const openIds = new Set([...listEl.querySelectorAll("details[open][data-id]")].map((d) => d.dataset.id));
     listEl.innerHTML = shown.map((e) => {
