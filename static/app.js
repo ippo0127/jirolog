@@ -150,11 +150,39 @@
   }
   // 今週・今月・今年・通算を4つ並べる（分からない期間は「—」）
   // 今週・今月・今年・通算の杯数を1行に（X の「フォロー中・フォロワー」のような並び）
-  function periodsHTML(pc, total) {
+  // ranks: ランキングで5位以内に入っている期間の順位（{week: 2, all: 1} など）。入っている期間だけ、杯数の横に「2位」
+  function periodsHTML(pc, total, ranks) {
     const n = (v) => (v === undefined || v === null ? "—" : Number(v) || 0);
-    return [[n(pc.week), t("今週", "this week")], [n(pc.month), t("今月", "this month")],
-      [n(pc.year), t("今年", "this year")], [Number(total) || 0, t("通算", "all time")]]
-      .map(([v, l]) => (EN ? `<span><b>${v}</b> ${l}</span>` : `<span>${l} <b>${v}</b>杯</span>`)).join("");
+    const rk = ranks || {};
+    return [[n(pc.week), t("今週", "this week"), rk.week], [n(pc.month), t("今月", "this month"), rk.month],
+      [n(pc.year), t("今年", "this year"), rk.year], [Number(total) || 0, t("通算", "all time"), rk.all]]
+      .map(([v, l, r]) => {
+        const badge = r ? ` <span class="u-rank">${t(`${r}位`, `#${r}`)}</span>` : "";
+        return EN ? `<span><b>${v}</b> ${l}${badge}</span>` : `<span>${l} <b>${v}</b>杯${badge}</span>`;
+      }).join("");
+  }
+
+  // ランキングの並びと順位（杯数の多い順。同じ杯数なら同じ順位で、並びはサーバーの順のまま）。ランキングのページ・マイログ・公開ページで同じ数え方
+  function rankRows(users) {
+    const rows = (users || []).map((u) => ({ ...u, n: Number(u.bowls) || 0 })).sort((x, y) => y.n - x.n);
+    let rank = 0, prev = null;
+    rows.forEach((u, i) => { if (u.n !== prev) { rank = i + 1; prev = u.n; } u.rank = rank; });
+    return rows;
+  }
+  // その人が5位以内に入っている期間の順位（週間・月間・年間・通算）。読めなかった期間は入れない
+  const RANK_TOP = 5;
+  async function topRanks(handle) {
+    const api = document.body.dataset.api, out = {};
+    if (!api || !handle) return out;
+    await Promise.all(["week", "month", "year", "all"].map(async (period) => {
+      try {
+        const r = await fetch(api + "/api/ranking" + (period === "all" ? "" : `?period=${period}`));
+        if (!r.ok) return;
+        const me = rankRows((await r.json()).users).find((u) => u.handle === handle);
+        if (me && me.n > 0 && me.rank <= RANK_TOP) out[period] = me.rank;
+      } catch (_) { /* 読めなければ出さない */ }
+    }));
+    return out;
   }
 
   // 制覇状況の店ごとの一覧（counts は {店id: 杯数}）。1店だけの地方は「そのほか」にまとめ、閉店した店は行ったところだけ出す
@@ -308,7 +336,7 @@
     history.replaceState(history.state, "", u.pathname + u.search + u.hash);
   }
 
-  window.JL = { J, EN, t, esc, now, status, rangesOn, rangesText, toMin, fmt, iso, log, byId, activeStores, stampHTML, nowPeriods, periodsHTML, cardHTML, render, root, APPLE, mapsURL, WD, DAYS, sname, snick, sarea, saccess, DEFAULT_AVATAR, where };
+  window.JL = { J, EN, t, esc, now, status, rangesOn, rangesText, toMin, fmt, iso, log, byId, activeStores, stampHTML, nowPeriods, periodsHTML, rankRows, topRanks, RANK_TOP, cardHTML, render, root, APPLE, mapsURL, WD, DAYS, sname, snick, sarea, saccess, DEFAULT_AVATAR, where };
 
   // 広告を止めた端末（?noads=1 を開いた端末。layout の noads_js）では、下にそう出して戻すリンクを見せる
   if (document.documentElement.classList.contains("noads")) { const n = document.querySelector("[data-noads-line]"); if (n) n.hidden = false; }

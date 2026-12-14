@@ -280,7 +280,7 @@
     const act = activeStores();
     const done = act.filter((s) => counts[s.id]);
 
-    document.querySelector("[data-periods]").innerHTML = periodsHTML(nowPeriods(entries), entries.length);
+    document.querySelector("[data-periods]").innerHTML = periodsHTML(nowPeriods(entries), entries.length, window.JL.myRanks);
     document.querySelector("[data-stats]").innerHTML = [
       [`${done.length}<small>/${act.length}</small>`, t("訪問 店", "shops visited")],
     ].map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");

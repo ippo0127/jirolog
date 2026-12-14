@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   const API = document.body.dataset.api;
-  const { EN, t, esc, byId, activeStores, stampHTML, periodsHTML, root, WD, sname, DEFAULT_AVATAR } = window.JL;
+  const { EN, t, esc, byId, activeStores, stampHTML, periodsHTML, rankRows, RANK_TOP, root, WD, sname, DEFAULT_AVATAR } = window.JL;
   // 顔: 写真があれば写真、なければ既定のアイコン
   const avatarUrl = (h, av) => `${API}/api/avatar?h=${encodeURIComponent(h)}&v=${Number(av) || 0}`;
   function face(handle, _icon, av, big, size) {
@@ -137,9 +137,12 @@
     ].filter(Boolean).join(" · ");
 
     // 今週（月曜から）・今月・今年・通算の杯数。数え方はランキングと同じ
-    const drawPeriods = (pc) => { page.querySelector("[data-user-periods]").innerHTML = periodsHTML(pc, u.bowls); };
-    drawPeriods(u.periods || {});
-    if (!u.periods) periodsFromRanking(u.handle).then(drawPeriods);
+    // ランキングで5位以内に入っている期間は、杯数の横に順位を出す
+    let pcNow = u.periods || {}, ranks = {};
+    const drawPeriods = () => { page.querySelector("[data-user-periods]").innerHTML = periodsHTML(pcNow, u.bowls, ranks); };
+    drawPeriods();
+    if (!u.periods) periodsFromRanking(u.handle).then((pc) => { pcNow = pc; drawPeriods(); });
+    window.JL.topRanks(u.handle).then((rk) => { ranks = rk; drawPeriods(); });
 
     const visited = (u.stores || []).filter((x) => byId[x.id]);
     const counts = Object.fromEntries(visited.map((x) => [x.id, x.n]));
@@ -247,12 +250,17 @@
   // ---------------------------------------------------------------- ランキング
   // 週間・月間・年間・通算。どれも杯数だけで並べる（同じ杯数なら同じ順位）。表の見出しは付けず、各行の右に「3杯」。最初は週間
   const PERIODS = ["week", "month", "year", "all"];
+  // 最初は5位まで。「全体を見る」を押すと、サーバーが返す上位50人まで（押したあとは期間を替えても全体のまま）
   async function rankingPage(tbody) {
     const tabs = document.querySelector("[data-rank-tabs]");
     const totalEl = document.querySelector("[data-ranking-total]");
+    const moreBox = document.querySelector("[data-rank-more]"), moreBtn = moreBox && moreBox.querySelector("button");
     const row = (text) => `<tr><td colspan="3" class="muted">${text}</td></tr>`;
-    let seq = 0;
+    let seq = 0, showAll = false, current = "week";
+    if (moreBtn) moreBtn.addEventListener("click", () => { showAll = true; show(current); });
     async function show(period) {
+      current = period;
+      if (moreBox) moreBox.hidden = true;
       if (tabs) tabs.querySelectorAll("a").forEach((a) => a.classList.toggle("on", a.dataset.period === period));
       const my = ++seq;
       const all = period === "all";
@@ -261,12 +269,15 @@
       const r = await get("/api/ranking" + (period === "all" ? "" : `?period=${period}`));
       if (my !== seq) return; // 途中でタブを替えたとき
       if (!r.ok) { tbody.innerHTML = row(t("読み込めませんでした。時間をおいて開き直してください。", "Could not load. Please try again later.")); return; }
-      // サーバーの並びが古くても杯数の順になるよう、ここでも並べ直す（同じ杯数ならサーバーの順のまま）
-      const users = (r.data.users || []).map((u) => ({ ...u, n: Number(u.bowls) || 0 })).sort((x, y) => y.n - x.n);
-      let rank = 0, prev = null;
-      tbody.innerHTML = users.map((u, i) => {
-        const a = u.n;
-        if (a !== prev) { rank = i + 1; prev = a; } // 同じ杯数なら同じ順位
+      // サーバーの並びが古くても杯数の順になるよう、ここでも並べ直す。同じ杯数なら同じ順位で、5位の同点の人までは最初から出す
+      const ranked = rankRows(r.data.users);
+      const users = showAll ? ranked : ranked.filter((u) => u.rank <= RANK_TOP);
+      if (moreBox && users.length < ranked.length) {
+        moreBtn.textContent = t(`全体を見る（${ranked.length}人）`, `See all (${ranked.length})`);
+        moreBox.hidden = false;
+      }
+      tbody.innerHTML = users.map((u) => {
+        const a = u.n, rank = u.rank;
         const fav = byId[u.fav] ? ` <span class="small muted">${t("ホーム", "home")}: ${esc(sname(byId[u.fav]))}</span>` : "";
         return `<tr${rank <= 3 ? ` class="top${rank}"` : ""}><td>${rank}</td><th>${face(u.handle, u.icon, u.av)} <a href="${root}u/?h=${esc(u.handle)}">${esc(u.name)}</a> <span class="small muted">@${esc(u.handle)}</span>${fav}</th>` +
           `<td class="rank-n">${t(`<b>${a}</b>杯`, `<b>${a}</b> ${a === 1 ? "bowl" : "bowls"}`)}</td></tr>`;

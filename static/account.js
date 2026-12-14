@@ -227,6 +227,7 @@
 
   function render(newToken) {
     const on = !!account;
+    drawRanks();
     if (window.JLLog) window.JLLog.draw(); // 記録の「写真を貼る」は公開している人だけ
     drawSettings();
     tidyBox();
@@ -875,29 +876,17 @@
     });
   }
 
-  // ---- マイログの上の入口に、自分の順位といちばん新しい記録を出す
-  async function drawHub() {
-    const rankEl = document.querySelector("[data-hub-rank]"), feedEl = document.querySelector("[data-hub-feed]");
-    if (!rankEl || !feedEl) return;
-    const [rk, fd] = await Promise.all([call("/api/ranking?period=week"), call("/api/feed")]);
-    if (rk.ok && Array.isArray(rk.data.users)) {
-      const users = rk.data.users;
-      const total = Number(rk.data.total) || users.length;
-      let pos = 0;
-      if (account) {
-        // 同じ杯数なら同じ順位（ランキングのページと同じ数え方）
-        let rank = 0, prev = null;
-        users.forEach((u, i) => { if (u.bowls !== prev) { rank = i + 1; prev = u.bowls; } if (u.handle === account.handle) pos = rank; });
-      }
-      rankEl.innerHTML = pos ? t(`あなたは今週 <strong>${pos}位</strong>・${total}人中`, `You are <strong>#${pos}</strong> this week (of ${total})`)
-        : total ? t(`今週 ${total}人が記録中`, `${total} logging this week`) : t("今週の記録はまだありません", "No bowls this week yet");
-    }
-    if (fd.ok && Array.isArray(fd.data.items)) {
-      const x = fd.data.items.find((it) => window.JL.byId[it.store]);
-      if (x) feedEl.textContent = t(`新着: ${x.name}・${window.JL.sname(window.JL.byId[x.store])}`, `New: ${x.name} at ${window.JL.sname(window.JL.byId[x.store])}`);
-    }
+  // ---- ランキングで5位以内に入っている期間は、マイログの杯数の横に順位を出す（公開している人だけ。登録・ログイン・公開の切りかえで読み直す）
+  let ranksFor = null;
+  async function drawRanks() {
+    const key = account && account.public !== false ? account.handle : "";
+    if (key === ranksFor) return;
+    ranksFor = key;
+    const ranks = key ? await window.JL.topRanks(key) : {};
+    if (ranksFor !== key) return;
+    window.JL.myRanks = ranks;
+    if (window.JLLog) window.JLLog.draw();
   }
-  drawHub();
 
   // ---- 記録の写真（公開している人だけ。端末で長い辺 800px ほどに縮め、位置情報などは落としてから送る）
   async function shrinkPhoto(file) {

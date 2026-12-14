@@ -2282,14 +2282,6 @@ def hiroba_tabs(p, current):
             "".join(f'<a href="{href}"{" class=on aria-current=page" if k == current else ""}>{label}</a>' for k, href, label in items) + "</nav>")
 
 
-def hub_nav(p):
-    """マイログと公開プロフィールの上に出す、ランキングとみんなの最近の一杯への入口。"""
-    return f'''<nav class="hub" aria-label="{L('みんなの記録', 'Community')}">
-  <a class="hub-item" href="{p}ranking.html#week"><span class="hub-label">{L('ランキング', 'Ranking')}</span><span class="hub-sub" data-hub-rank>{L('週間・月間・年間・通算', 'Week, month, year, all time')}</span></a>
-  <a class="hub-item" href="{p}feed.html"><span class="hub-label">{L('みんなの最近の一杯', 'Recent bowls')}</span><span class="hub-sub" data-hub-feed>{L('公開している人の新しい記録', 'Latest from everyone')}</span></a>
-</nav>'''
-
-
 def profile_guest(p, a):
     """マイログ右上の「登録・ログイン」で開く欄（ニックネーム＋合言葉。メールアドレスは使わない）。"""
     return f"""  <div class="profile-guest" data-profile-off hidden>
@@ -2364,7 +2356,6 @@ def page_profile(site, stores, ctx):
     </div>
     <p class="small muted" data-user-since></p>
     <p class="u-counts" data-user-periods></p>
-    {hub_nav(p)}
     <details class="block fold">
       <summary class="block-head"><h2>{L('制覇状況', 'Progress')}</h2></summary>
       <div class="stats" data-user-stats></div>
@@ -2402,6 +2393,7 @@ def page_ranking(site, stores, ctx):
   <div class="table-scroll"><table class="area-table rank-table">
     <tbody data-ranking><tr><td colspan="3" class="muted">{L('読み込み中…', 'Loading…')}</td></tr></tbody>
   </table></div>
+  <p class="log-more" data-rank-more hidden><button class="btn" type="button"></button></p>
   <p class="small muted" data-ranking-total></p>
 </section>
 <div class="actions"><a class="btn btn-primary" href="{p}log.html#profile" data-guest-only>{L('自分の記録を公開してランキングに参加する', 'Publish your log and join')}</a></div>"""
@@ -2527,8 +2519,6 @@ def page_log(site, stores, ctx):
 </section>
 
 <p class="u-counts" data-periods></p>
-
-{hub_nav(p)}
 
 <details class="block fold">
   <summary class="block-head"><h2>{L('制覇状況', 'Progress')}</h2></summary>

@@ -270,6 +270,7 @@ html[lang="en"] table.week tr.is-today th::after { content: "Today"; }
 /* 今週・今月・今年・通算の杯数（1行） */
 .u-counts { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 4px 0 18px; font-size: .9rem; color: var(--muted); }
 .u-counts b { color: var(--ink); font-weight: 900; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.u-counts .u-rank { color: var(--red-ink); font-weight: 900; }
 .stamp-box { margin-top: 12px; font-size: .9rem; }
 .stamp-row { display: grid; grid-template-columns: 6.5em 1fr; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
 .stamp-area { font-weight: 700; font-size: .85rem; line-height: 1.4; }
@@ -586,21 +587,6 @@ p .c-sp, p .c-norm, p .c-off, p .c-unk { padding: 0 4px; border-radius: 4px; }
 .publish-box { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 4px; }
 .u-sync:has(span:empty) { display: none; }
 .add-box .block-head { align-items: center; }
-/* マイログの上の入口（ランキング・みんなの最近の一杯）。大きく押しやすく、中身の一部も見せる */
-.hub { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 24px; }
-.hub-item { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 76px; padding: 12px 34px 12px 14px;
-  text-decoration: none; background: var(--yellow-soft); border: 1px solid var(--line-strong); border-left: 4px solid var(--red); border-radius: 4px; }
-.hub-item::after { content: "›"; position: absolute; right: 12px; top: 50%; transform: translateY(-52%); font-size: 1.7rem; font-weight: 700; color: var(--ink); }
-.hub-item:hover { border-color: var(--ink); border-left-color: var(--red); }
-.hub-label { font-weight: 900; font-size: 1.08rem; line-height: 1.3; }
-.hub-sub { font-size: .8rem; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; }
-.hub-sub strong { color: var(--red-ink); }
-@media (max-width: 560px) {
-  /* スマホでは縦に積んで、見出しと中身を1行に収める */
-  .hub { grid-template-columns: 1fr; gap: 8px; }
-  .hub-item { min-height: 58px; padding: 9px 34px 9px 12px; }
-  .hub-label, .hub-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-}
 .u-name { font-size: 1.45rem; font-weight: 900; margin: 0; line-height: 1.3; }
 .u-handle { margin: 0; color: var(--muted); font-size: .92rem; }
 .u-meta { margin: 2px 0 0; color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: .78rem; }
