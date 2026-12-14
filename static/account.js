@@ -214,13 +214,18 @@
     if (!settings) return;
     settings.hidden = !open;
     if (settingsBtn) settingsBtn.setAttribute("aria-expanded", String(open));
-    if (open) { if (account && !isAuto()) loadProfileForm(); settings.scrollIntoView({ block: "start", behavior: "smooth" }); }
+    if (open) {
+      if (account && !isAuto()) loadProfileForm();
+      const more = settings.querySelector(".settings-more"); // パスキー・合言葉などは、開くたびに閉じた形から
+      if (more) more.open = false;
+      settings.scrollIntoView({ block: "start", behavior: "smooth" });
+    }
   }
   if (settingsBtn) settingsBtn.addEventListener("click", () => openSettings(settings.hidden));
   // ほかのページの「自分の記録も公開する」（log.html#profile）から来たときは開いておく
   const fromHash = () => { if (location.hash === "#profile") openSettings(true); };
   window.addEventListener("hashchange", fromHash);
-  // 「閉じる」は欄の右上と一番下の2か所
+  // 「閉じる」は欄の右上と、プロフィールの「保存する」の横
   document.querySelectorAll("[data-settings-close]").forEach((b) => b.addEventListener("click", () => openSettings(false)));
 
   function tidyBox() {

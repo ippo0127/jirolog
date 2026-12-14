@@ -553,6 +553,14 @@ p .c-sp, p .c-norm, p .c-off, p .c-unk { padding: 0 4px; border-radius: 4px; }
 .settings-panel h3 { font-size: .95rem; margin: 18px 0 8px; }
 .settings-panel .settings-head { margin: 10px 0 12px; }
 .settings-panel .settings-head h2 { margin: 0; padding: 0; border: 0; }
+/* パスキー・合言葉・ログアウトなどは、押すと開く（ふだんは閉じておく） */
+.settings-more { border-top: 1px solid var(--line); margin: 16px 0 4px; }
+.settings-more > summary { cursor: pointer; padding: 12px 0; font-weight: 700; }
+.settings-more > summary .small { display: block; font-weight: 400; margin: 2px 0 0 1.1em; }
+/* プロフィールの「保存する」「閉じる」は大きく並べる（狭い画面では半分ずつ） */
+.profile-actions .btn { flex: 1 1 0; max-width: 220px; justify-content: center; padding: 11px 14px; font-size: 1rem; }
+.profile-actions [data-profile-msg] { flex-basis: 100%; }
+.settings-more[open] > summary { padding-bottom: 4px; }
 .profile-guest > p:first-child { margin-top: 12px; }
 .profile-notices { margin-top: 12px; }
 /* 押すと開く欄（記録する・記録一覧・最近の記録） */
@@ -585,7 +593,6 @@ p .c-sp, p .c-norm, p .c-off, p .c-unk { padding: 0 4px; border-radius: 4px; }
 .u-keep { margin: 0 0 .3rem; }
 .settings-panel.is-auto { display: flex; flex-direction: column; }
 .settings-panel.is-auto > [data-profile-off] { order: 2; }
-.settings-panel.is-auto > :last-child { order: 3; }
 .publish-box { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 4px; }
 .u-sync:has(span:empty) { display: none; }
 .add-box .block-head { align-items: center; }

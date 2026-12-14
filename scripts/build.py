@@ -2474,8 +2474,10 @@ def page_log(site, stores, ctx):
         <label>{L('ホーム二郎', 'Home Jiro')}<select name="fav0" data-fav></select></label>
         <label>{L('X の ID', 'X handle')}<input name="x" maxlength="16" placeholder="@jirolog_fan" autocapitalize="off" spellcheck="false"></label>
         <label class="full">{L('ひとこと', 'Bio')}<textarea name="bio" rows="2" maxlength="80" placeholder="{L('例: 週3で三田。目標は全店制覇', 'e.g. Mita three times a week; aiming for every shop')}"></textarea></label>
-        <div class="full actions"><button class="btn btn-primary" type="submit">{L('保存する', 'Save')}</button><span class="small muted" data-profile-msg></span></div>
+        <div class="full actions profile-actions"><button class="btn btn-primary" type="submit">{L('保存する', 'Save')}</button><button class="btn" type="button" data-settings-close>{L('閉じる', 'Close')}</button><span class="small muted" data-profile-msg></span></div>
       </form>
+      <details class="settings-more">
+      <summary>{L('その他の設定', 'More settings')}<span class="small muted">{L('パスキー・合言葉・ログアウト', 'Passkeys, passphrase, log out')}</span></summary>
       <label class="check" data-public-only><input type="checkbox" data-show-dates> {L('日付まで公開する', 'Show exact dates')}</label>
       <div class="profile-settings">
       <div data-pk-manage hidden>
@@ -2488,9 +2490,9 @@ def page_log(site, stores, ctx):
       <div class="actions"><button class="btn btn-small" type="button" data-unlink>{L('ログアウト', 'Log out')}</button>
         <button class="btn btn-small btn-danger" type="button" data-unpublish>{L('登録を消す', 'Delete account')}</button></div>
       </div>
+      </details>
     </div>
   </div>
-  <div class="actions"><button class="btn btn-small" type="button" data-settings-close>{L('閉じる', 'Close')}</button></div>
 </section>
 
 <section class="block add-box" id="add" data-add-box hidden>
