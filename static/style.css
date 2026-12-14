@@ -204,7 +204,7 @@ main { padding-top: 16px; padding-bottom: 48px; }
 .store-tabs a:hover, .tabs a:hover { color: var(--ink); }
 .store-tabs a.on, .tabs a.on { color: var(--ink); border-bottom-color: var(--red); }
 .store section[id] { scroll-margin-top: calc(var(--head-h, 58px) + 50px); }
-.add-box { scroll-margin-top: 96px; } /* 「記録する」で開いたとき、見出しがヘッダーに隠れないように */
+.add-box, .settings-panel { scroll-margin-top: 96px; } /* 「記録する」「プロフィールを編集」で開いたとき、見出し（右に「閉じる」）がヘッダーに隠れないように */
 .prose [id] { scroll-margin-top: 96px; } /* はじめての二郎の「用語集」などへ飛んだとき、見出しがヘッダーに隠れないように */
 .store-head { margin-bottom: 20px; }
 .store-head { padding-bottom: 6px; }
@@ -551,6 +551,8 @@ p .c-sp, p .c-norm, p .c-off, p .c-unk { padding: 0 4px; border-radius: 4px; }
 .settings-panel h2 { font-size: 1rem; border-bottom: 2px solid var(--ink); padding-bottom: 4px; margin: 14px 0 10px; }
 .settings-panel .profile-settings { margin-top: 12px; }
 .settings-panel h3 { font-size: .95rem; margin: 18px 0 8px; }
+.settings-panel .settings-head { margin: 10px 0 12px; }
+.settings-panel .settings-head h2 { margin: 0; padding: 0; border: 0; }
 .profile-guest > p:first-child { margin-top: 12px; }
 .profile-notices { margin-top: 12px; }
 /* 押すと開く欄（記録する・記録一覧・最近の記録） */

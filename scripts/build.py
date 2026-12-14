@@ -2441,6 +2441,7 @@ def page_log(site, stores, ctx):
 {profile_notices()}
 </div>
 <section class="settings-panel" id="profile" data-settings hidden>
+  <div class="block-head settings-head"><h2 data-settings-title>{L('登録・ログイン', 'Sign up / Log in')}</h2><button class="text-btn" type="button" data-settings-close>{L('閉じる', 'Close')}</button></div>
 {profile_guest(p, a)}  <div data-settings-profile hidden>
     <div class="profile-edit" data-profile-edit>
       <label class="check public-switch"><input type="checkbox" data-public> {L('記録を公開する（公開ページ・ひろば・ランキングに載る）', 'Publish my log (your page, recent bowls and the ranking)')}</label>

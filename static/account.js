@@ -187,6 +187,8 @@
     if (!settings || !settingsBtn) return;
     settingsBtn.textContent = !account ? t("登録・ログイン", "Sign up / Log in") : isAuto() ? t("設定・ログイン", "Settings / Log in")
       : isPub() ? t("プロフィールを編集", "Edit profile") : t("設定", "Settings");
+    const title = settings.querySelector("[data-settings-title]"); // 欄の上の見出し（右に「閉じる」）は、開いたボタンと同じ名前
+    if (title) title.textContent = settingsBtn.textContent;
     const prof = settings.querySelector("[data-settings-profile]");
     if (prof) prof.hidden = !account;
     // 公開していない人には、公開の切り替え・パスキー・合言葉だけを出す
@@ -212,14 +214,14 @@
     if (!settings) return;
     settings.hidden = !open;
     if (settingsBtn) settingsBtn.setAttribute("aria-expanded", String(open));
-    if (open) { if (account && !isAuto()) loadProfileForm(); settings.scrollIntoView({ block: "nearest" }); }
+    if (open) { if (account && !isAuto()) loadProfileForm(); settings.scrollIntoView({ block: "start", behavior: "smooth" }); }
   }
   if (settingsBtn) settingsBtn.addEventListener("click", () => openSettings(settings.hidden));
   // ほかのページの「自分の記録も公開する」（log.html#profile）から来たときは開いておく
   const fromHash = () => { if (location.hash === "#profile") openSettings(true); };
   window.addEventListener("hashchange", fromHash);
-  const settingsClose = document.querySelector("[data-settings-close]");
-  if (settingsClose) settingsClose.addEventListener("click", () => openSettings(false));
+  // 「閉じる」は欄の右上と一番下の2か所
+  document.querySelectorAll("[data-settings-close]").forEach((b) => b.addEventListener("click", () => openSettings(false)));
 
   function tidyBox() {
     box.hidden = ![...box.querySelectorAll(".token-box")].some((b) => !b.hidden);
@@ -402,7 +404,11 @@
       if (r.data.name) { account.name = r.data.name; store(account); render(); }
       if (!r.data.profile) { msg.textContent = t("この機能はまもなく使えるようになります。もう少しお待ちください", "Coming soon. Please try again a little later"); return; }
       keepProfile(r.data.profile);
-      msg.innerHTML = `${t("保存しました。", "Saved.")} <a href="${pageUrl(account.handle)}">${t("公開ページで見る", "View my page")}</a>`;
+      // 保存したら欄を閉じて上に戻り、直したプロフィール（名前・ひとこと・ホーム二郎）を見せる
+      msg.textContent = "";
+      openSettings(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      setStatus(t("プロフィールを保存しました", "Profile saved"));
     });
   }
 
