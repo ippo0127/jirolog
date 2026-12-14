@@ -153,8 +153,10 @@
     page.querySelector("[data-user-stamps]").innerHTML = stampHTML(counts);
 
 
-    // 記録一覧: 最初は最近の分（日付を公開している人は直近1か月、年月だけの人は先月と今月）。それより前は年月を選ぶ
+    // 記録一覧: 全部の記録を新しい順に50件ずつ出し、「もっと見る」でさらに50件。年・年月を選ぶとその分だけにする（マイログと同じ）。
+    // サーバーは新しい50件と月ごとの杯数を返すので、それより前は、出す件数に届くまでの月だけ ?m= で読みに行く
     const listEl = page.querySelector("[data-user-recent]"), monthSel = page.querySelector("[data-user-month]");
+    const moreBox = page.querySelector("[data-user-more]"), moreBtn = moreBox.querySelector("button");
     // 押すと開く: 閉じているときは日付と店だけ。開くとメニュー・コールと店のページ
     const item = (x) => {
       const s = byId[x.store];
@@ -166,10 +168,6 @@
     };
     const drawList = (list, empty) => { listEl.innerHTML = list.filter((x) => byId[x.store]).map(item).join("") || `<li class="muted">${empty}</li>`; };
     const latest = u.recent || []; // 新しい50件
-    const today = window.JL.now().date;
-    const since = u.show_dates ? window.JL.iso(new Date(Date.now() + 9 * 3600e3 - 30 * 864e5))
-      : window.JL.iso(new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 2, 1))).slice(0, 7);
-    const recent = latest.filter((x) => x.when >= since);
     // 月ごとの杯数。サーバーが返さない版では手元の50件から数え、50件ちょうどならいちばん古い月は途中までかもしれないので外す
     let months = u.months;
     const full = !!months;
@@ -179,27 +177,52 @@
       if (latest.length >= 50) delete months[latest[latest.length - 1].when.slice(0, 7)];
     }
     const keys = Object.keys(months).sort().reverse();
-    const recentLabel = u.show_dates ? t("直近1か月", "Last 30 days") : t("先月と今月", "Last month and this month");
-    monthSel.innerHTML = `<option value="recent">${recentLabel}（${recent.length}）</option>` +
-      keys.map((m) => `<option value="${m}">${esc(whenText(m))}（${months[m]}）</option>`).join("");
-    monthSel.value = recent.length || !keys.length ? "recent" : keys[0];
-    monthSel.hidden = !latest.length;
-    const byMonth = {};
-    async function showMonth() {
-      const m = monthSel.value;
-      if (m === "recent") {
-        drawList(recent, latest.length ? t("この期間の記録はありません。", "Nothing in this period.") : t("まだ記録がありません。", "Nothing logged yet."));
-        return;
-      }
-      let list = latest.filter((x) => x.when.startsWith(m));
-      if (full && list.length < months[m]) { // 新しい50件に入っていない分は、その月だけ読みに行く
-        if (!(m in byMonth)) { const r2 = await get(`/api/user?h=${encodeURIComponent(u.handle)}&m=${m}`); byMonth[m] = r2.ok ? r2.data.recent || [] : null; }
-        if (byMonth[m]) list = byMonth[m];
-      }
-      if (monthSel.value === m) drawList(list, t("この期間の記録はありません。", "Nothing in this period."));
+    // 選ぶ欄: すべて・年月（新しい順）。2年以上にまたがるときは、各年の月の前に「2026年」も入れる
+    const years = {};
+    for (const m of keys) years[m.slice(0, 4)] = (years[m.slice(0, 4)] || 0) + months[m];
+    const multiYear = Object.keys(years).length > 1;
+    const opt = (v, label, n) => `<option value="${v}">${esc(label)}${t(`（${n}）`, ` (${n})`)}</option>`;
+    let opts = opt("all", t("すべて", "All"), keys.reduce((a, m) => a + months[m], 0)), lastY = "";
+    for (const m of keys) {
+      const y = m.slice(0, 4);
+      if (multiYear && y !== lastY) opts += opt(y, t(`${y}年`, y), years[y]);
+      lastY = y;
+      opts += opt(m, whenText(m), months[m]);
     }
-    monthSel.addEventListener("change", showMonth);
-    showMonth();
+    monthSel.innerHTML = opts;
+    monthSel.value = "all";
+    monthSel.hidden = !latest.length;
+    const PAGE = 50;
+    let limit = PAGE, seq = 0;
+    const byMonth = {}; // 読みに行った月の記録（読めなかった月は入れず、次にまた読む）
+    async function monthList(m) {
+      const have = latest.filter((x) => x.when.startsWith(m));
+      if (!full || have.length >= months[m]) return have;
+      if (!(m in byMonth)) {
+        const r2 = await get(`/api/user?h=${encodeURIComponent(u.handle)}&m=${m}`);
+        if (r2.ok) byMonth[m] = r2.data.recent || [];
+      }
+      return byMonth[m] || have;
+    }
+    async function showList() {
+      const f = monthSel.value, my = ++seq;
+      const ms = keys.filter((m) => f === "all" || m.startsWith(f));
+      const count = ms.reduce((a, m) => a + months[m], 0);
+      const need = [];
+      for (let n = 0, i = 0; i < ms.length && n < limit; i++) { need.push(ms[i]); n += months[ms[i]]; }
+      if (!moreBox.hidden) { moreBtn.disabled = true; moreBtn.textContent = t("読み込み中…", "Loading…"); }
+      // 最初の50件は、サーバーが最初に返した新しい50件のまま（読みに行かない）
+      const list = f === "all" && limit <= latest.length ? latest.slice(0, limit) : (await Promise.all(need.map(monthList))).flat().slice(0, limit);
+      if (my !== seq) return; // 読んでいる間に選び直したとき
+      drawList(list, latest.length ? t("この期間の記録はありません。", "Nothing in this period.") : t("まだ記録がありません。", "Nothing logged yet."));
+      const rest = Math.max(0, count - limit);
+      moreBox.hidden = rest <= 0;
+      moreBtn.disabled = false;
+      moreBtn.textContent = t(`もっと見る（あと ${rest} 件）`, `Show more (${rest} left)`);
+    }
+    monthSel.addEventListener("change", () => { limit = PAGE; showList(); });
+    moreBtn.addEventListener("click", () => { limit += PAGE; showList(); });
+    showList();
 
     page.querySelector("[data-user-report]").href = `${root}report?` + new URLSearchParams({ page: `u/?h=${u.handle}`, kind: "profile" });
     status.hidden = true;

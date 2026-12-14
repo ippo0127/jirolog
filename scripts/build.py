@@ -2375,6 +2375,7 @@ def page_profile(site, stores, ctx):
       <summary class="block-head"><h2>{L('記録一覧', 'Visits')}</h2></summary>
       <p class="log-filter"><select data-user-month aria-label="{L('表示する期間', 'Period to show')}" hidden></select></p>
       <ol class="log-list" data-user-recent></ol>
+      <p class="log-more" data-user-more hidden><button class="btn" type="button"></button></p>
     </details>
     <details class="block fold" id="more">
       <summary class="block-head"><h2>{L('その他', 'More')}</h2></summary>
