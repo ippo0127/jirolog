@@ -1016,8 +1016,8 @@ def page_store(site, store, ctx):
     elif st != "open":
         status_note = f'<p class="status-note b-{st}">{label(STATUS_LABEL[st])}: {L("最新情報は公式アカウントで確認してください。", "check the official account for the latest.")}</p>'
     formers = []   # このページにまとめた移転前の店舗
-    # 店名の下の段落は「通称・場所」と「営業状況」の2つだけにする。前身や（英語版の）日本語の店名を別の段落にすると、
-    # AdSense の自動広告が店名のすぐ下に入る（2026-12-18）。だから「通称・場所」と同じ段落の中で改行する
+    # 店名の下の段落は、全店で「通称・場所」と「営業状況」の2つにそろえる。前身や（英語版の）日本語の店名は、同じ段落の中で改行する。
+    # AdSense の除外エリア（営業時間より上に自動広告を入れない）が「レイアウトが似たページ」に効くため（2026-12-18）
     former_lines = ""
     for x in ctx["stores"]:
         if x.get("successor_id") == sid:
