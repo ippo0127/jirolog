@@ -1016,11 +1016,18 @@ def page_store(site, store, ctx):
     elif st != "open":
         status_note = f'<p class="status-note b-{st}">{label(STATUS_LABEL[st])}: {L("最新情報は公式アカウントで確認してください。", "check the official account for the latest.")}</p>'
     formers = []   # このページにまとめた移転前の店舗
+    # 店名の下の段落は「通称・場所」と「営業状況」の2つだけにする。前身や（英語版の）日本語の店名を別の段落にすると、
+    # AdSense の自動広告が店名のすぐ下に入る（2026-12-18）。だから「通称・場所」と同じ段落の中で改行する
+    former_lines = ""
     for x in ctx["stores"]:
         if x.get("successor_id") == sid:
             kind = label(CLOSED_TYPE.get(x.get("closed_type"), CLOSED_TYPE["move"]))
             href = f'#former-{e(x["id"])}' if x["id"] in MERGED else f'{p}stores/{e(x["id"])}.html'
-            status_note += f'<p class="small">{L("前身", "Previously")}: <a href="{href}">{e(short_name(x))}</a>（{e(x.get("closed") or "")} {e(kind)}）</p>'
+            line = f'{L("前身", "Previously")}: <a href="{href}">{e(short_name(x))}</a>（{e(x.get("closed") or "")} {e(kind)}）'
+            if st == "closed":
+                status_note += f'<p class="small">{line}</p>'
+            else:
+                former_lines += f'<span class="meta-line small">{line}</span>'
             if x["id"] in MERGED:
                 formers.append(x)
     formers.sort(key=lambda x: x.get("closed") or "", reverse=True)
@@ -1148,8 +1155,7 @@ def page_store(site, store, ctx):
 <article class="store" data-store-page="{e(sid)}">
   <header class="store-head">
     <h1 class="signboard"><span class="sb-ramen">{L('ラーメン', 'Ramen')}</span><span class="sb-jiro">{L('二郎', ' Jiro')}</span> <span class="sb-shop">{e(name)}</span></h1>
-    {'' if LANG == 'ja' else f'<p class="small muted" lang="ja">{e(store["name"])}</p>'}
-    <p class="store-meta">{meta}</p>
+    <p class="store-meta">{'' if LANG == 'ja' else f'<span class="meta-name small" lang="ja">{e(store["name"])}</span>'}{meta}{former_lines}</p>
     {status_note}
     {'' if st == 'closed' else f'<p class="live-line" data-live-line="{e(sid)}">{L("営業状況を計算中…", "Checking hours…")}</p>'}
     <div class="actions">

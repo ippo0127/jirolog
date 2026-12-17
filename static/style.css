@@ -214,6 +214,9 @@ main { padding-top: 16px; padding-bottom: 48px; }
 .signboard .sb-ramen { color: var(--red-ink); font-size: .62em; }
 .signboard .sb-shop { margin-left: .25em; }
 .store-meta { color: var(--muted); margin: 0; }
+.meta-line { display: block; margin: 14px 0; color: var(--ink); }   /* 前身。段落を分けない理由は build.py の former_lines */
+.meta-line + .meta-line { margin-top: 0; }
+.meta-name { display: block; margin: 14px 0; }   /* 英語版の日本語の店名 */
 .live-line { display: inline-block; font-weight: 700; border-radius: 3px; padding: 1px 8px; margin: 10px 0 0; }
 .status-note { display: inline-block; font-weight: 700; border-radius: 3px; padding: 1px 8px; }
 .visited-pill { font-size: .8rem; font-weight: 700; border: 1px solid var(--red-ink); color: var(--red-ink); border-radius: 3px; padding: 2px 8px; }
