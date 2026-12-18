@@ -506,7 +506,7 @@ table.rank-table td.rank-n b { color: var(--ink); font-size: 1.05rem; font-weigh
 .tl-item { display: grid; grid-template-columns: 40px 1fr; gap: 0 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .tl-face .u-photo { width: 40px; height: 40px; }
 .tl-body { min-width: 0; }
-.tl-body p { margin: 0 0 2px; overflow-wrap: anywhere; }
+.tl-body > div { margin: 0 0 2px; overflow-wrap: anywhere; }
 .tl-head { font-size: .9rem; }
 .tl-name { font-weight: 900; color: var(--ink); text-decoration: none; }
 .tl-name:hover { text-decoration: underline; }
@@ -514,7 +514,7 @@ table.rank-table td.rank-n b { color: var(--ink); font-size: 1.05rem; font-weigh
 .tl-what { font-weight: 700; }
 .tl-menu { font-weight: 400; }
 .tl-call { font-size: .88rem; color: var(--muted); }
-.tl-comment { margin-top: 4px !important; white-space: pre-line; }
+.tl-body > .tl-comment { margin-top: 4px; white-space: pre-line; }
 .tl-photo { display: block; width: 100%; max-width: 480px; height: auto; margin-top: 8px; border-radius: 3px; border: 1px solid var(--line); background: var(--surface-2); }
 
 /* 年末年始などの特別営業（data/special_hours.json） */

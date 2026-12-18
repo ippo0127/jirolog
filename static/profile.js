@@ -345,12 +345,13 @@
     const menu = menuText(x), call = callText(x.call), comment = commentText(x.comment);
     const pic = /^[a-z0-9]{20}$/.test(x.photo || "")
       ? `<img class="tl-photo" src="${API}/api/photo?k=${x.photo}" alt="${t("写真", "Photo")}" loading="lazy" decoding="async">` : "";
-    const what = here ? (menu ? `<p class="tl-what"><span class="tl-menu">${esc(menu)}</span></p>` : "")
-      : `<p class="tl-what">${storeLink(byId[x.store])}${menu ? ` <span class="tl-menu">${esc(menu)}</span>` : ""}</p>`;
+    // 投稿の中の行は <p> にしない（div）。AdSense の自動広告は段落のあとに入るので、<p> だと投稿の途中（名前と店のあいだ、コールとコメントのあいだ）に広告が入っていた（2026-12-18）
+    const what = here ? (menu ? `<div class="tl-what"><span class="tl-menu">${esc(menu)}</span></div>` : "")
+      : `<div class="tl-what">${storeLink(byId[x.store])}${menu ? ` <span class="tl-menu">${esc(menu)}</span>` : ""}</div>`;
     return `<li class="tl-item"><a class="tl-face" href="${href}" tabindex="-1" aria-hidden="true">${face(x.handle, x.icon, x.av, false, 40)}</a><div class="tl-body">` +
-      `<p class="tl-head"><a class="tl-name" href="${href}">${esc(x.name)}</a> <span class="tl-handle">@${esc(x.handle)}</span> <span class="tl-when">· ${esc(tlWhen(x.when))}</span></p>` +
-      what + (call ? `<p class="tl-call">${t("コール", "Call")}: ${esc(call)}</p>` : "") +
-      (comment ? `<p class="tl-comment">${esc(comment)}</p>` : "") + pic + `</div></li>`;
+      `<div class="tl-head"><a class="tl-name" href="${href}">${esc(x.name)}</a> <span class="tl-handle">@${esc(x.handle)}</span> <span class="tl-when">· ${esc(tlWhen(x.when))}</span></div>` +
+      what + (call ? `<div class="tl-call">${t("コール", "Call")}: ${esc(call)}</div>` : "") +
+      (comment ? `<div class="tl-comment">${esc(comment)}</div>` : "") + pic + `</div></li>`;
   }
 
   // ---------------------------------------------------------------- 店のページの「みんなの一杯」
